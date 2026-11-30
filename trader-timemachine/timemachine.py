@@ -94,6 +94,10 @@ HIST_BINS = 24
 COIN_FLIP = 0.05     # verdict thresholds, see the docstring
 STRONG = 0.15
 MANY_NEITHER = 0.40
+DEFAULT_COST = 0.02  # round trip a share: ~1 cent of slippage each side; most US brokers charge no commission
+SMALL_SAMPLE = 30    # fewer history trades than this that hit a side: a hint, not evidence
+VOL_MIN, VOL_MAX = 0.5, 2.5          # --vol-scale is kept inside these
+VOL_WARN_LO, VOL_WARN_HI = 0.75, 1.33  # outside these, the report suggests --vol-scale auto
 EPOCH = datetime.datetime(1970, 1, 1)
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 NYSE_EARLY_CLOSE = {  # 1:00 p.m. ET, from https://www.nyse.com/markets/hours-calendars (read 2026-10-13)
@@ -346,6 +350,39 @@ def pct(a, q):
     return a[min(len(a) - 1, int(q * len(a)))]
 
 
+def wilson(k, n, z=1.96):
+    """95 % Wilson score interval for k successes out of n, as (low, high). None when n is 0.
+    Honest for small samples: 13 out of 28 is not "46 %", it is "somewhere from 29 % to 64 %"."""
+    if not n:
+        return None
+    p = k / float(n)
+    den = 1 + z * z / n
+    mid = (p + z * z / (2 * n)) / den
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return round(max(0.0, mid - half), 4), round(min(1.0, mid + half), 4)
+
+
+def bar_range(b, prev_close):
+    return (b["h"] - b["l"]) / prev_close
+
+
+def vol_ratio(entry_day, sessions, k):
+    """Today's volatility against the pool's: the mean (high - low) / previous close of
+    today's bars 1..k, over the same bars of every past session. 1.0 = a normal day,
+    1.5 = today has moved 50 % more than usual by the entry. None when it cannot be told."""
+    if k < 1 or any(i not in entry_day for i in range(k + 1)):
+        return None
+    today = statistics.mean(bar_range(entry_day[i], entry_day[i - 1]["c"]) for i in range(1, k + 1))
+    past = [bar_range(D[i], D[i - 1]["c"]) for _, D in sessions for i in range(1, k + 1)]
+    base = statistics.mean(past) if past else 0
+    return round(today / base, 3) if base > 0 else None
+
+
+def scale_pool(pool, s):
+    """Stretch every bar's move away from 1.0 by s (s > 1: a wilder day, s < 1: a calmer one)."""
+    return [[tuple(1 + (x - 1) * s for x in bar) for bar in col] for col in pool]
+
+
 def simulate(pool, entry, stop, target, k, last, replays=10000, seed=19, window=2, side="buy"):
     """Monte Carlo replays of bars k+1..last. Same draws and order as the reel's sim.py."""
     long = side == "buy"
@@ -479,15 +516,33 @@ def history_replay(sessions, rule, last, side="buy"):
             ((cl - e) if long else (e - cl)) / risk
         trades.append({"date": d, "time": clock12(OPEN_MIN + 5 * (kk + 1)), "entry": e, "stop": s, "target": t,
                        "outcome": oc or "close", "R": round(R, 2)})
+    nt = sum(1 for x in trades if x["outcome"] == "target")
+    ns = sum(1 for x in trades if x["outcome"] == "stop")
+    ng = sum(1 for x in trades if x["R"] > 0)
     return {
         "sessions": len(sessions), "triggered": len(trades),
-        "target": sum(1 for x in trades if x["outcome"] == "target"),
-        "stop": sum(1 for x in trades if x["outcome"] == "stop"),
+        "target": nt, "stop": ns,
         "close": sum(1 for x in trades if x["outcome"] == "close"),
-        "green": sum(1 for x in trades if x["R"] > 0),
+        "green": ng,
         "avg_R": round(statistics.mean(x["R"] for x in trades), 3) if trades else None,
+        # how sure can we be? 95 % intervals: the target's share of the trades that hit a side, and the win rate
+        "target_share": round(nt / float(nt + ns), 4) if nt + ns else None,
+        "target_share_ci95": wilson(nt, nt + ns),
+        "green_ci95": wilson(ng, len(trades)),
         "rule": rule, "trades": trades,
     }
+
+
+def apply_costs(mc, history, risk, cost):
+    """Round-trip cost per share (commission + slippage, both sides) in R: every trade pays it,
+    win or lose. Adds avg_R_net to the replays and to the history."""
+    mc["cost_per_share"] = cost
+    mc["cost_R"] = round(cost / risk, 4) if risk > 0 else None
+    mc["avg_R_net"] = round(mc["avg_R"] - cost / risk, 3) if risk > 0 else None
+    trades = history.get("trades") or []
+    if trades:
+        net = [t["R"] - cost / (abs(t["entry"] - t["stop"]) or risk) for t in trades]
+        history["avg_R_net"] = round(statistics.mean(net), 3)
 
 
 # ---------------------------------------------------------------- the plan
@@ -676,8 +731,13 @@ def verdict_notes(mc):
     return notes
 
 
-def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=None, source="yahoo"):
-    """Chart JSON text + a normalized plan -> the timemachine.json document."""
+def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=None, source="yahoo",
+                 cost=DEFAULT_COST, vol_scale="off"):
+    """Chart JSON text + a normalized plan -> the timemachine.json document.
+    cost: round-trip dollars a share (commission + slippage). vol_scale: "off" (the reel's
+    numbers), "auto" (stretch the pool to today's volatility so far) or a number."""
+    if cost < 0:
+        raise TMError("--cost cannot be negative")
     if not 1 <= replays <= 1000000:
         raise TMError("--replays must be between 1 and 1,000,000")
     if not 0 <= window <= 10:
@@ -721,9 +781,23 @@ def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=No
         raise TMError("only %d full session(s) of %s before %s in the data; the time machine needs at least %d"
                       % (len(sessions), sym, plan["date"], MIN_SESSIONS))
     pool = build_pool(sessions)
+    vr = vol_ratio(entry_day, sessions, k)
+    if vol_scale in (None, "off"):
+        scale = 1.0
+    elif vol_scale == "auto":
+        scale = min(VOL_MAX, max(VOL_MIN, vr)) if vr else 1.0
+    else:
+        try:
+            scale = float(vol_scale)
+        except (TypeError, ValueError):
+            raise TMError("--vol-scale wants off, auto or a number like 1.3")
+        if not VOL_MIN <= scale <= VOL_MAX:
+            raise TMError("--vol-scale must be between %g and %g" % (VOL_MIN, VOL_MAX))
+    if scale != 1.0:
+        pool = scale_pool(pool, scale)
     mc = simulate(pool, plan["entry"], plan["stop"], plan["target"], k, last, replays, seed, window, plan["side"])
     mc = dict(mc, until=clock24(until_min), pool_sessions=len(sessions), pool_from=sessions[0][0],
-              pool_to=sessions[-1][0],
+              pool_to=sessions[-1][0], vol_ratio_today=vr, vol_scale=round(scale, 3),
               band_times=[clock24(OPEN_MIN + 5 * (j + 1)) for j in range(k, last + 1)])
     rule = resolve_rule(plan, entry_day)
     plan_out = {kk: v for kk, v in plan.items() if v is not None}
@@ -734,6 +808,8 @@ def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=No
         history = {"sessions": len(sessions), "triggered": 0, "rule": None, "trades": [],
                    "note": "skipped: the history replay knows the opening-range breakout (orb) only, "
                            "this plan's setup is %r" % plan["setup"]}
+    risk = abs(plan["entry"] - plan["stop"])
+    apply_costs(mc, history, risk, cost)
     last_bar = bars[-1]
     return {
         "created_by": "trader-timemachine",
@@ -796,10 +872,33 @@ def report(doc):
                          "those %d real sessions fired %d times: %d target, %d stop, %d neither. Average R %+.3f."
                          % (ru["or_minutes"], stop_words, ru["target_r"], h["sessions"], h["triggered"],
                             h["target"], h["stop"], h["close"], h["avg_R"]))
+            ci = h.get("target_share_ci95")
+            if ci:
+                lines.append("  Margin of error: target first in %s of the %d trades that hit a side; with so "
+                             "few, the true rate could be anywhere from %s to %s (95 %% interval)."
+                             % (pc(h["target_share"]), h["target"] + h["stop"], pc(ci[0]), pc(ci[1])))
+                if h["target"] + h["stop"] < SMALL_SAMPLE:
+                    lines.append("  Under %d trades: treat the history as a hint, not as evidence."
+                                 % SMALL_SAMPLE)
         else:
             lines.append("History: the same rule never fired in those %d sessions." % h["sessions"])
     else:
         lines.append("History: " + h.get("note", "skipped."))
+    if m.get("avg_R_net") is not None and m.get("cost_per_share"):
+        lines.append("Costs: %.3f a share round trip (commission + slippage) is %.3fR on this trade. Average R "
+                     "after costs: %+.3f in the replays%s."
+                     % (m["cost_per_share"], m["cost_R"], m["avg_R_net"],
+                        (", %+.3f in the history" % h["avg_R_net"]) if h.get("avg_R_net") is not None else ""))
+    vr = m.get("vol_ratio_today")
+    if vr:
+        if m.get("vol_scale", 1.0) != 1.0:
+            lines.append("Volatility: today has moved %.2fx a usual session by the entry; the replays were "
+                         "stretched %.2fx to match." % (vr, m["vol_scale"]))
+        elif vr > VOL_WARN_HI or vr < VOL_WARN_LO:
+            lines.append("Volatility: today has moved %.2fx a usual session by the entry, so these replays "
+                         "(built from usual days) may be off. Try --vol-scale auto." % vr)
+        else:
+            lines.append("Volatility: today has moved %.2fx a usual session by the entry (close to normal)." % vr)
     lines += ["", doc["verdict"]] + list(doc.get("verdict_notes") or []) + [""]
     for w in doc.get("warnings") or []:
         lines.append("Note: " + w + ".")
@@ -874,7 +973,8 @@ def compute(a):
         text, source = read_offline(a.offline, plan["symbol"]), "offline"
     else:
         text, source = fetch_chart(plan["symbol"]), "yahoo"
-    return time_machine(text, plan, now, a.replays, a.seed, a.window, a.until, source)
+    return time_machine(text, plan, now, a.replays, a.seed, a.window, a.until, source,
+                        cost=a.cost, vol_scale=a.vol_scale)
 
 
 def cmd_run(a):
@@ -929,6 +1029,10 @@ def main(argv=None):
         p.add_argument("--seed", type=int, default=19)
         p.add_argument("--window", type=int, default=2, help="draw from the same time of day +- this many bars")
         p.add_argument("--until", help="end each replay at this time (default 16:00, the close)")
+        p.add_argument("--cost", type=float, default=DEFAULT_COST,
+                       help="round-trip commission + slippage, dollars a share (default %.2f)" % DEFAULT_COST)
+        p.add_argument("--vol-scale", default="off",
+                       help="off (default), auto (match today's volatility so far) or a number like 1.3")
         p.add_argument("--offline", metavar="FILE", help="a saved Yahoo chart JSON (.json or .json.gz), no network")
         p.add_argument("--now", help='pretend it is this time ("2026-10-19 10:15" New York, or ISO with Z)')
 

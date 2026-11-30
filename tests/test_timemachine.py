@@ -610,5 +610,73 @@ class Cli(unittest.TestCase):
         self.assertEqual(again, text)
 
 
+class Precision(unittest.TestCase):
+    """Margin of error, costs and today's volatility: added on top of the reel's numbers,
+    which stay exactly as they were (the Reel class above still passes unchanged)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = machine()
+
+    def test_wilson_interval(self):
+        self.assertIsNone(tm.wilson(0, 0))
+        self.assertEqual(tm.wilson(13, 28), (0.2953, 0.6419))
+        lo, hi = tm.wilson(5000, 10000)
+        self.assertTrue(0.49 < lo < 0.5 < hi < 0.51)       # many trades: a narrow interval
+        self.assertEqual(tm.wilson(0, 10)[0], 0.0)
+        self.assertEqual(tm.wilson(10, 10)[1], 1.0)
+
+    def test_the_history_carries_its_margin_of_error(self):
+        h = self.doc["history"]
+        self.assertEqual(h["target_share"], 0.4643)          # 13 of the 28 that hit a side
+        self.assertEqual(h["target_share_ci95"], (0.2953, 0.6419))
+        self.assertEqual(h["green_ci95"], tm.wilson(15, 33))
+
+    def test_costs_lower_the_average_r(self):
+        m, h = self.doc["mc"], self.doc["history"]
+        self.assertEqual(m["cost_per_share"], 0.02)
+        self.assertEqual(m["cost_R"], round(0.02 / 5.86, 4))
+        self.assertEqual(m["avg_R_net"], 0.031)
+        self.assertLess(h["avg_R_net"], h["avg_R"])
+        free = machine(cost=0.0)
+        self.assertEqual(free["mc"]["avg_R_net"], free["mc"]["avg_R"])
+        with self.assertRaises(tm.TMError):
+            machine(cost=-0.01)
+
+    def test_volatility_is_measured_and_off_by_default(self):
+        m = self.doc["mc"]
+        self.assertEqual(m["vol_ratio_today"], 1.199)
+        self.assertEqual(m["vol_scale"], 1.0)
+        self.assertEqual((m["p_target"], m["p_stop"]), (0.2938, 0.2548))   # the reel's numbers
+
+    def test_vol_scale_auto_and_a_number(self):
+        auto = machine(vol_scale="auto")["mc"]
+        self.assertEqual(auto["vol_scale"], 1.199)
+        self.assertEqual((auto["p_target"], auto["p_stop"]), (0.3727, 0.3377))   # wider swings: fewer "neither"
+        self.assertLess(auto["p_neither"], self.doc["mc"]["p_neither"])
+        calm = machine(vol_scale="0.6")["mc"]
+        self.assertGreater(calm["p_neither"], self.doc["mc"]["p_neither"])
+        for bad in ("9", "0.1", "wild"):
+            with self.assertRaises(tm.TMError):
+                machine(vol_scale=bad)
+
+    def test_the_report_says_it_plainly(self):
+        text = "\n".join(tm.report(self.doc))
+        for line in ("the true rate could be anywhere from 29.5 % to 64.2 % (95 % interval)",
+                     "Under 30 trades: treat the history as a hint, not as evidence.",
+                     "Average R after costs: +0.031 in the replays",
+                     "today has moved 1.20x a usual session by the entry (close to normal)"):
+            self.assertIn(line, text)
+        self.assertIn("stretched 1.20x", "\n".join(tm.report(machine(vol_scale="auto"))))
+
+    def test_the_cli_flags(self):
+        code, out, err = run(["run", "--symbol", "TSLA", "--date", "2026-10-19", "--entry", "364.18",
+                              "--stop", "358.32", "--target", "370.04", "--entry-time", "10:15 AM",
+                              "--offline", TSLA, "--now", NOW, "--cost", "0.05", "--vol-scale", "auto", "--json"])
+        self.assertEqual(code, 0, err)
+        doc = json.loads(out)
+        self.assertEqual((doc["mc"]["cost_per_share"], doc["mc"]["vol_scale"]), (0.05, 1.199))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -99,6 +99,15 @@ A closing-high breakout fires more often than an intraday-high one (KO on
 Oct 16 broke its 20-day closing high, not its 20-day intraday high). Hits are
 listed most traded first (price times volume).
 
+**Market trend and relative strength** (`--benchmark SPY`, the default;
+`--benchmark none` skips it). The scan also reads the benchmark's closes and
+prints the market's trend: UP (above its 50-day average and the 20-day
+average over the 50-day), DOWN (below its 50-day average) or MIXED. Bullish
+setups fail more often in a DOWN market, so say the trend with the hits. Each
+hit gets `rs20`: its 20-day return minus the benchmark's, in points. A
+positive number means it has been stronger than the market. `--min-rs 0`
+keeps only the hits at least as strong as the market.
+
 ## The opening-range breakout scan (during the session)
 
 The opening range is the first `--or-minutes` (15) of the session: the 9:30,
@@ -130,6 +139,20 @@ bar counts only once it is complete (start + 5 minutes). Before 9:50 AM, on a
 weekend or holiday, after the close, or after `no_entries_after` (an expired
 setup) it prints one plain line and writes nothing. The 1:00 PM early closes
 are in the calendar.
+
+**Breakout quality.** Every ORB hit also carries the two checks intraday
+traders lean on most:
+
+- `vwap` and `above_vwap`: the session's volume-weighted average price
+  through the breakout bar, and whether the breakout closed above it.
+- `bar_rvol`: the breakout bar's volume over the average bar since 9:35 (the
+  9:30 bar is left out: it is always huge). 1.5 means 50 % more than usual.
+  A breakout on thin volume fails more often.
+
+They are shown on every hit. To keep only the strong ones, add
+`--min-bar-rvol 1.5` and/or `--above-vwap`; the scan says how many it
+dropped. On the reel's 10:15 scan these two filters keep 11 of the 42
+breakouts (TSLA's bar traded 1.19x, so it is dropped at 1.5).
 
 ## Data and limits
 

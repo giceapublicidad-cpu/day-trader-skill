@@ -261,7 +261,7 @@ class Daily(unittest.TestCase):
         self.assertEqual({h["symbol"]: h["setups"] for h in hits}, self.EXPECT)
         self.assertEqual(last, D(2026, 10, 16))
         self.assertEqual(counts, {"requested": 19, "fetched": 19, "illiquid": 0, "short": 0, "scanned": 19,
-                                  "hits": 15})
+                                  "weak": 0, "hits": 15})
         for sym, tag in self.REEL.items():
             self.assertIn(tag, self.EXPECT[sym], sym)
         blk = [h for h in hits if h["symbol"] == "BLK"][0]
@@ -325,7 +325,7 @@ class Orb(unittest.TestCase):
         tsla = [h for h in hits if h["symbol"] == "TSLA"][0]
         self.assertEqual(tsla, {"symbol": "TSLA", "setups": ["orb"], "price": 364.18, "at": "10:15 AM",
                                 "bar_start": "10:10", "bar_index": 8, "or_high": 362.18, "or_low": 354.47,
-                                "pct_over": 0.55})
+                                "pct_over": 0.55, "vwap": 360.22, "above_vwap": True, "bar_rvol": 1.19})
         self.assertEqual(hits[0]["symbol"], "AMC")         # sorted by time, then symbol
         self.assertEqual([h["at"] for h in hits], sorted([h["at"] for h in hits], key=lambda x: scan.parse_hhmm(
             x[:-3]).hour % 12 * 60 + int(x[-5:-3])))
@@ -454,7 +454,7 @@ class LiveFiveMinute(unittest.TestCase):
         # range 9:30 to 9:45: high 370.49 (the 9:30 bar), low 363.64; the 9:55 bar closed 370.585
         self.assertEqual(hits, [{"symbol": "TSLA", "setups": ["orb"], "price": 370.58, "at": "10:00 AM",
                                  "bar_start": "09:55", "bar_index": 5, "or_high": 370.49, "or_low": 363.64,
-                                 "pct_over": 0.03}])
+                                 "pct_over": 0.03, "vwap": 367.05, "above_vwap": True, "bar_rvol": 0.38}])
         self.assertEqual(counts["illiquid"], 1)            # AMC under the $5 floor
 
     def test_stage_two_cap_takes_the_most_traded(self):
@@ -524,7 +524,8 @@ class Cli(unittest.TestCase):
                           "as_of": "2026-10-19 10:15 ET", "universe": 234, "scanned": 231, "source": "yahoo"})
         self.assertEqual(len(doc["hits"]), 42)
         self.assertIn({"symbol": "TSLA", "setups": ["orb"], "price": 364.18, "at": "10:15 AM", "bar_start": "10:10",
-                       "bar_index": 8, "or_high": 362.18, "or_low": 354.47, "pct_over": 0.55}, doc["hits"])
+                       "bar_index": 8, "or_high": 362.18, "or_low": 354.47, "pct_over": 0.55, "vwap": 360.22,
+                       "above_vwap": True, "bar_rvol": 1.19}, doc["hits"])
 
         # the hits read back as a watchlist, with --at instead of --now
         code, text, _ = run(["orb", "--offline", WALL, "--at", "10:15", "--watchlist", self.wl, "--min-price", "0",
@@ -640,6 +641,66 @@ class Cli(unittest.TestCase):
         out = json.loads(text)
         self.assertEqual(len(out["hits"]), 15)
         self.assertEqual(out["note"], "A scan is a list of charts that match a rule, not a list of stocks to buy.")
+
+
+class Quality(unittest.TestCase):
+    """VWAP and breakout-bar volume for the ORB, market trend and relative strength for daily."""
+
+    def bars(self, closes, vols):
+        day = "2026-10-19"
+        s = bars_series(day, closes)
+        s["v"] = list(vols)
+        d = datetime.date(2026, 10, 19)
+        return scan.session_bars(s, d, datetime.datetime(2026, 10, 19, 15, 0))
+
+    def test_breakout_quality_by_hand(self):
+        # bars: h = c + 0.1, l = c - 0.1, so the typical price is the close
+        b = self.bars([10, 11, 12, 13], [100, 100, 100, 300])
+        q = scan.breakout_quality(b, 3)
+        self.assertEqual(q["vwap"], round((10 * 100 + 11 * 100 + 12 * 100 + 13 * 300) / 600.0, 2))
+        self.assertTrue(q["above_vwap"])
+        self.assertEqual(q["bar_rvol"], 3.0)              # 300 over the average of bars 1..2 (100)
+        none = scan.breakout_quality(self.bars([10, 11, 12], [0, 0, 0]), 2)
+        self.assertEqual(none, {"vwap": None, "above_vwap": None, "bar_rvol": None})
+
+    def test_passes_quality(self):
+        h = {"bar_rvol": 1.2, "above_vwap": True}
+        self.assertTrue(scan.passes_quality(h))
+        self.assertTrue(scan.passes_quality(h, 1.0, True))
+        self.assertFalse(scan.passes_quality(h, 1.5))
+        self.assertFalse(scan.passes_quality(dict(h, above_vwap=False), 0, True))
+        self.assertFalse(scan.passes_quality({"bar_rvol": None, "above_vwap": None}, 1.5))
+
+    def test_the_reel_scan_with_filters(self):
+        data, errors = scan.load_offline(WALL)
+        syms = sorted(set(data) | set(errors))
+        day, cutoff = scan.orb_window(scan.parse_now("2026-10-19 10:15"), None, 15, datetime.time(15, 30))
+        hits, counts, _ = scan.scan_orb(data, syms, day, cutoff, 15, 0, 0, min_bar_rvol=1.5, need_vwap=True)
+        self.assertEqual(len(hits) + counts["weak"], 42)   # the 42 breakouts, split by the filters
+        self.assertTrue(all(h["bar_rvol"] >= 1.5 and h["above_vwap"] for h in hits))
+        self.assertNotIn("TSLA", [h["symbol"] for h in hits])   # its breakout bar traded 1.19x: dropped
+        self.assertIn("RCL", [h["symbol"] for h in hits])       # 2.7x and above VWAP: kept
+
+    def test_market_regime(self):
+        self.assertIsNone(scan.market_regime([100.0] * 49))
+        up = [100.0 + i for i in range(60)]
+        self.assertEqual(scan.market_regime(up)["trend"], "up")
+        self.assertEqual(scan.market_regime(list(reversed(up)))["trend"], "down")
+        self.assertAlmostEqual(scan.ret([100.0, 110.0], 1), 10.0)
+        self.assertIsNone(scan.ret([100.0], 1))
+
+    def test_relative_strength_on_the_daily_fixture(self):
+        data, _ = scan.load_offline(DAILY)
+        syms = sorted(data)
+        now = scan.parse_now("2026-10-19 09:00")
+        bench = data["KO"]                                    # any series stands in for SPY here
+        hits, counts, _ = scan.scan_daily(data, syms, now, 0, 0, bench)
+        self.assertEqual(len(hits), 15)                       # same hits as without a benchmark
+        ko = [h for h in hits if h["symbol"] == "KO"][0]
+        self.assertEqual(ko["rs20"], 0.0)                     # against itself
+        strong, counts2, _ = scan.scan_daily(data, syms, now, 0, 0, bench, min_rs=0)
+        self.assertEqual(len(strong) + counts2["weak"], 15)
+        self.assertTrue(all(h["rs20"] >= 0 for h in strong))
 
 
 if __name__ == "__main__":
