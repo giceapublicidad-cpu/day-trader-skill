@@ -258,6 +258,38 @@ explain: the verdict, the slot (inside the cap or not), the measured
 probability with its interval, the plan and the size at their risk. Say
 when there is no signal. Not financial advice.
 
+## Monthly stock factors (`factors.py`)
+
+Stocks are ranked against each other once a month, not timed one by one
+like crypto. `factors.py backtest` reads today's ~1,000 most traded US
+common stocks, and each month takes the 500 most traded at THAT date
+(price $5 or more), so the universe is chosen with what was known then.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/factors.py" backtest                 # ~2 minutes with a cold cache
+python3 "${CLAUDE_SKILL_DIR}/factors.py" backtest --top 300 --pool 600
+```
+
+Phase 1 factors, from prices only: 12-1 month momentum, 1-month reversal,
+low volatility, distance to the 52-week high, and the 200-day trend. For
+each: the monthly rank correlation with next month's return (IC) and its
+t-statistic across months, in the first two thirds and the last third, and
+the top fifth minus the bottom fifth. Weights come only from factors with
+t >= 2 in the first two thirds. If none qualifies there is no score and the
+report says so instead of pretending to pick stocks.
+
+What it found (Nov 2026, Nov 2017 to Oct 2026, out of sample from Nov
+2023): **no price factor worked** in the 500 most traded US stocks. Every
+IC was between -0.05 and +0.02 with t under 2 in both periods. The S&P 500
+did +16.9 % a year out of sample; buying the whole universe equally did
++15.9 %. A test plants a factor in synthetic stocks and checks that the
+backtest finds it, so the empty result is not a blind spot.
+
+Phase 2 (pending): the company's own numbers from SEC EDGAR, point in time
+(profitability, growth, valuation, earnings surprises, insider buying).
+SEC requires a User-Agent with a real name and email; ask the user which
+to use before calling it, and never put their email in a commit.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
