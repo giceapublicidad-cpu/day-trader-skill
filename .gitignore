@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# your working files: plans, orders, alerts, state (personal, never shared)
+trader/
