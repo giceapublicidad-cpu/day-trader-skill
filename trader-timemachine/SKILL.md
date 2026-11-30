@@ -353,7 +353,13 @@ and judged at 20 and 60 sessions against SPY over the same days, minus
 0.10 %. The log (`insider-log.json`) lives on the `panel` branch next to the
 page `acciones.html`; market holidays are skipped. The workflow needs the
 repository secret `SEC_USER_AGENT` (Settings, Secrets and variables,
-Actions); without it the page is written from the log with a note. To read
+Actions); without it the page is written from the log with a note. The
+page also shows the S&P 500's trend (SPY against its 50- and 200-day
+averages), its return this year and over 12 months, its worst drop and the
+VIX; the purchases that stand out ($1M or more, several insiders, the CEO
+or CFO: highlighted for attention, NOT because they did better in the
+backtest, they did not); and the cumulative forward record at 20 and 60
+sessions as a curve. To read
 the latest without running anything:
 `gh api "repos/<owner>/day-trader-skill/contents/insider-log.json?ref=panel" -H "Accept: application/vnd.github.raw"`.
 

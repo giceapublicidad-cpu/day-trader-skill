@@ -119,5 +119,60 @@ class Log(unittest.TestCase):
         self.assertEqual(ip.business_days(D(2026, 11, 27), D(2026, 11, 30)), [D(2026, 11, 27), D(2026, 11, 30)])
 
 
+
+class Improvements(unittest.TestCase):
+    def bars(self, closes, start=D(2025, 1, 1)):
+        ds, d = [], start
+        while len(ds) < len(closes):
+            if d.weekday() < 5:
+                ds.append(d)
+            d += datetime.timedelta(days=1)
+        return {"d": ds, "o": list(closes), "c": list(closes)}
+
+    def test_market_context(self):
+        up = self.bars([100.0 * 1.001 ** k for k in range(500)])
+        m = ip.market_context(up, {"c": [12.0]})
+        self.assertEqual((m["trend"], m["vix"], m["vix_level"]), ("up", 12.0, "calm"))
+        self.assertGreater(m["y1_pct"], 0)
+        self.assertEqual(m["y1_drawdown_pct"], 0.0)
+        last = up["d"][-1]
+        first_of_year = next(k for k, d in enumerate(up["d"]) if d.year == last.year)
+        self.assertAlmostEqual(m["ytd_pct"], round((up["c"][-1] / up["c"][first_of_year - 1] - 1) * 100, 2))
+        down = self.bars([100.0 * 0.999 ** k for k in range(500)])
+        m = ip.market_context(down, None)
+        self.assertEqual(m["trend"], "down")
+        self.assertNotIn("vix", m)
+        self.assertLess(m["y1_drawdown_pct"], -20)
+
+    def test_highlight_and_curve(self):
+        x = {"value": 2e6, "insiders": [["A", "ceo_cfo"], ["B", "director"]]}
+        self.assertEqual(ip.highlight(x), ["1M+", "2 directivos", "CEO/CFO"])
+        self.assertEqual(ip.highlight({"value": 5e4, "insiders": [["A", "director"]]}), [])
+        L = ip.new_log()
+        L["events"] = [{"out": {"20": {"date": "2026-02-01", "excess": 2.0}}},
+                       {"out": {"20": {"date": "2026-01-15", "excess": -1.0}}}, {"out": {}}]
+        self.assertEqual(ip.curve(L, 20), [("2026-01-15", -1.0), ("2026-02-01", 1.0)])
+        self.assertEqual(ip.curve(L, 60), [])
+
+    def test_page_with_everything(self):
+        L = ip.new_log()
+        L["pool"] = {"date": "2026-11-20", "symbols": {"BIG": 1, "SMALLBUY": 2}}
+        big = dict(ip.parse_form4(form4(shares="40000")), filed="2026-11-25", file="f1")
+        small = dict(ip.parse_form4(form4(symbol="SMALLBUY", title="", officer="0", director="1")),
+                     filed="2026-11-25", file="f2")
+        ip.add_events(L, [big, small])
+        L["events"][0]["out"] = {"20": {"date": "2026-11-26", "ret": 1, "spy": 0, "excess": 0.9}}
+        L["events"][1]["out"] = {"20": {"date": "2026-11-27", "ret": 1, "spy": 0, "excess": -0.4}}
+        L["days_read"] = ["2026-11-25"]
+        L["market"] = {"date": "2026-11-27", "spy": 700.0, "sma50": 710.0, "sma200": 690.0, "trend": "mixed",
+                       "ytd_pct": 5.0, "y1_pct": 6.0, "y1_drawdown_pct": -9.0, "vix": 22.0, "vix_level": "nervous"}
+        html = ip.page(ip.render(L, datetime.datetime(2026, 11, 29, 20, 0)))
+        for text in ("El mercado hoy", "MIXTO", "nervioso", "+5.0 %", "Compras destacadas", "1M+", "CEO/CFO",
+                     "Todas las compras de los últimos 45 días (2)", "<svg", "A 20 sesiones"):
+            self.assertIn(text, html)
+        top = html.split("Compras destacadas")[1].split("Todas las compras")[0]
+        self.assertIn("BIG", top)
+        self.assertNotIn("SMALLBUY", top)                 # an ordinary purchase is only in the full list
+
 if __name__ == "__main__":
     unittest.main()
