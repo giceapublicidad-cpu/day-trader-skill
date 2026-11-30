@@ -279,6 +279,59 @@ def market_context(spy, vix):
     return out
 
 
+_MC = []
+
+
+def _mc():
+    if not _MC:
+        _MC.append(_load("macro"))
+    return _MC[0]
+
+
+def load_gpr(cache, today):
+    """Caldara and Iacoviello's daily geopolitical risk (macro.py source), or None (no xlrd, no network)."""
+    mc = _mc()
+    try:
+        g = mc.parse_gpr(mc.cached(cache, "gpr", today.isoformat(), lambda: mc._get(mc.GPR_URL)))
+    except (OSError, ValueError) as ex:
+        print("insider_panel.py: geopolitical risk not read: %s" % ex, file=sys.stderr)
+        return None
+    if not g:
+        print("insider_panel.py: geopolitical risk not read: install xlrd", file=sys.stderr)
+        return None
+    return {k: mc.Daily(v) for k, v in g.items()}
+
+
+def gpr_status(G, day):
+    """The geopolitical risk as macro.py's states see it on `day` (values up to the day before)."""
+    mc = _mc()
+    w = G["gpr"].window(day, 30)
+    if not w:
+        return None
+    hist = G["gpr"].window(day, 3 * 365 + 30) or []
+    cur = sum(w) / float(len(w))
+    means = [sum(hist[j - 29:j + 1]) / 30.0 for j in range(29, len(hist) - 30, 15)]
+    return {"date": G["gpr"].d[mc.bisect.bisect_left(G["gpr"].d, day) - 1].isoformat(), "gpr30": round(cur, 1),
+            "pct3y": round(sum(1 for m in means if m < cur) / float(len(means)), 3) if means else None,
+            "high": mc.rolling_stat_state(G["gpr"], day, 30, 3 * 365, pct=0.9),
+            "threat_spike": mc.rolling_stat_state(G["threat"], day, 7, 365, ratio=2.0),
+            "act_spike": mc.rolling_stat_state(G["act"], day, 7, 365, ratio=2.0)}
+
+
+def tag_geo(log, G):
+    """Mark each event with the geopolitical state of its filing day, once, for the forward record."""
+    mc = _mc()
+    for e in log["events"]:
+        if "gpr_high" not in e:
+            e["gpr_high"] = mc.rolling_stat_state(G["gpr"], datetime.date.fromisoformat(e["filed"]), 30, 3 * 365,
+                                                  pct=0.9)
+
+
+def record_by(log, h, high):
+    xs = [e["out"][str(h)]["excess"] for e in log["events"] if str(h) in e["out"] and e.get("gpr_high") is high]
+    return {"n": len(xs), "mean": round(statistics.mean(xs), 3) if xs else None}
+
+
 def highlight(x):
     """Why a purchase stands out (empty: an ordinary one): $1M or more, several insiders, CEO/CFO."""
     why = []
@@ -368,6 +421,32 @@ def render(log, now):
                      db.pct(m.get("y1_pct")), db.pct(m.get("y1_drawdown_pct")), vix))
     else:
         market = ""
+    g = log.get("geo")
+    if g:
+        high = g.get("high")
+        geo = ("<h2>Riesgo geopolítico</h2><div class='card%s'><p>Índice de riesgo geopolítico (Caldara e Iacoviello, "
+               "medido en prensa): <span class='badge %s'>%s</span> media de 30 días %s, por encima del %.0f %% de los "
+               "últimos 3 años (datos hasta el %s).%s%s</p>%s</div>"
+               % (" warn" if high else "", "no" if high else "ok", "ALTO" if high else "NORMAL", g["gpr30"],
+                  100 * (g.get("pct3y") or 0), e(g["date"]),
+                  " <b>Pico de amenazas</b> esta semana." if g.get("threat_spike") else "",
+                  " <b>Pico de hechos</b> esta semana." if g.get("act_spike") else "",
+                  "<p><b>Cuidado:</b> en el backtest, las compras de directivos hechas con riesgo geopolítico alto "
+                  "rindieron PEOR a 60 sesiones en 7 de 8 episodios (2017 a 2026). Es una pista, no una regla: se "
+                  "comprueba en el registro de abajo.</p>" if high else
+                  "<p class='sub'>Con riesgo alto, en el backtest las compras de directivos rindieron peor a 60 "
+                  "sesiones en 7 de 8 episodios. Hoy no es el caso.</p>"))
+    else:
+        geo = ""
+    hi20, lo20 = record_by(log, 20, True), record_by(log, 20, False)
+    hi60, lo60 = record_by(log, 60, True), record_by(log, 60, False)
+
+    def split_line(h, hi, lo):
+        def one(r):
+            return ("%+.2f %% (%d)" % (r["mean"], r["n"])) if r["n"] else "aún sin datos"
+        return "<li>A %d sesiones: con riesgo geopolítico alto %s; con riesgo normal %s.</li>" % (h, one(hi), one(lo))
+    geo_record = ("<p><b>¿Se cumple la pista geopolítica?</b></p><ul>%s%s</ul>"
+                  % (split_line(20, hi20, lo20), split_line(60, hi60, lo60)))
     years = "".join("<td class='num %s'>%+.1f</td>" % ("up" if v > 0 else "down", v) for _, v in BACKTEST["years"])
     started = log["days_read"][0] if log["days_read"] else "n/d"
     body = ["<div class='tdash'><style>%s</style>" % db.CSS,
@@ -381,6 +460,7 @@ def render(log, now):
             "registro comprueba si sigue funcionando con datos nuevos.</div>"
             % ("{:,}".format(BACKTEST["events"]), BACKTEST["excess_20"], BACKTEST["excess_60"]),
             market,
+            geo,
             "<h2>Compras destacadas (últimos 45 días)</h2><div class='card tbl'><table>%s%s</table>"
             "<p class='sub'>Destacada = 1 millón USD o más, varios directivos a la vez, o el CEO/CFO. Ojo: en el "
             "backtest estas variantes NO funcionaron mejor que cualquier compra; se destacan porque son las que más "
@@ -394,7 +474,7 @@ def render(log, now):
             "<p class='sub'>Curva: suma de los resultados frente al S&amp;P 500, en el orden en que se cumplen. Si "
             "sube, las compras están superando al índice. Cada compra se cuenta desde la apertura siguiente a su "
             "publicación, menos 0,10 %% de costos. Con pocas señales el resultado es ruido: hacen falta cientos.</p>"
-            "</div>" % (e(started), kpi(r20, 20), kpi(r60, 60), chart(20), chart(60)),
+            "%s</div>" % (e(started), kpi(r20, 20), kpi(r60, 60), chart(20), chart(60), geo_record),
             "<h2>El backtest, año por año</h2><div class='card tbl'><table><tr>%s</tr><tr>%s</tr></table>"
             "<p class='sub'>Diferencia media frente al mercado a 20 sesiones, %%. * 2026: solo el primer trimestre. "
             "Medido en %s.</p></div>" % ("".join("<th>%s</th>" % y for y, _ in BACKTEST["years"]), years,
@@ -479,6 +559,10 @@ def main(argv=None):
         except (ly.LYError, scan.ScanError):
             vix = None
         log["market"] = market_context(spy, vix)
+        G = load_gpr(a.cache, today)
+        if G:
+            log["geo"] = gpr_status(G, today)
+            tag_geo(log, G)
     except fd.FDError as ex:
         status = "SEC: %s" % ex
         say("insider_panel.py: %s (the page is written from the log as it is)" % ex)

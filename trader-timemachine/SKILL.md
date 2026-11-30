@@ -486,6 +486,18 @@ inflation fear, mixed. Companies that talk more about geopolitics in their
 
 When a state lasts weeks, judge it by episodes, not by days.
 
+The insider page (`acciones.html`) shows today's geopolitical risk (GPR
+30-day average, its place in the last 3 years, spikes of threats or acts)
+and warns when it is high; every logged purchase carries `gpr_high` for its
+filing day, and the forward record is split by it, so the 7-of-8 lead is
+checked on new data. The panel workflow installs xlrd for the .xls.
+
+`.github/workflows/research.yml` reruns `macro.py backtest --insiders` from
+GitHub's servers (where GDELT answers) on the 2nd of every month and on
+demand, and force-pushes `macro-report.txt`, `macro.json` and the log to the
+`research` branch. Read it with
+`gh api "repos/<owner>/day-trader-skill/contents/macro-report.txt?ref=research" -H "Accept: application/vnd.github.raw"`.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there

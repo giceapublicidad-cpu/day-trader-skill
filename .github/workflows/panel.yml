@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Reader for the geopolitical risk file (.xls)
+        run: pip install -q xlrd
       - name: Build the dashboard
         run: python3 trader-timemachine/dashboard.py --site site --out site-tmp/d.html --fragment site-tmp/f.html --json-out site-tmp/d.json
       - name: Restore the insider log from the last publication

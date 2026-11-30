@@ -1,0 +1,49 @@
+# Repeats the policy, geopolitics and news study (macro.py) from GitHub's own servers,
+# where GDELT answers (it refuses the shared address of the cloud session), once a month
+# and on demand. The results go to the `research` branch, replaced each time:
+#   macro-report.txt  the report as printed
+#   macro.json        every number, for Claude to read back
+name: Investigación (clima y noticias)
+
+on:
+  schedule:
+    - cron: "37 7 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research
+  cancel-in-progress: false
+
+jobs:
+  macro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Reader for the geopolitical risk file (.xls)
+        run: pip install -q xlrd
+      - name: Policy, geopolitics and news study
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          mkdir -p research
+          python3 trader-timemachine/macro.py backtest --insiders --cache cache --write research/macro.json \
+            > research/macro-report.txt 2> research/macro-log.txt || true
+          tail -5 research/macro-log.txt
+          cat research/macro-report.txt
+      - name: Publish to the research branch
+        run: |
+          cd research
+          date -u +"%Y-%m-%d %H:%M UTC" > generated.txt
+          git init -q -b research
+          git config user.name "research-bot"
+          git config user.email "research-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Research $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" research
