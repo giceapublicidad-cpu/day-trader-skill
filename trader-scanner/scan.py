@@ -539,10 +539,40 @@ def find_setups(closes):
                   "run_pct": run * 100, "range5_pct": rng5 * 100}
 
 
-def scan_daily(data, symbols, now_utc, min_price, min_volume):
-    """Pure. data = {SYM: series}. Returns (hits, counts, last_date)."""
+def ret(closes, n):
+    """Percent change over the last n closes, or None when there are too few."""
+    return (closes[-1] / closes[-1 - n] - 1) * 100 if len(closes) > n and closes[-1 - n] else None
+
+
+def market_regime(closes):
+    """The benchmark's trend from its daily closes: "up" when it is above its 50-day average
+    and the 20-day average is above the 50-day, "down" when it is below the 50-day,
+    "mixed" otherwise. None with under 50 closes."""
+    if len(closes) < 50:
+        return None
+    ma20 = sum(closes[-20:]) / 20.0
+    ma50 = sum(closes[-50:]) / 50.0
+    last = closes[-1]
+    if last > ma50 and ma20 > ma50:
+        trend = "up"
+    elif last < ma50:
+        trend = "down"
+    else:
+        trend = "mixed"
+    return {"trend": trend, "close": round(last, 2), "ma20": round(ma20, 2), "ma50": round(ma50, 2),
+            "ret20": round(ret(closes, 20), 2) if ret(closes, 20) is not None else None}
+
+
+def scan_daily(data, symbols, now_utc, min_price, min_volume, benchmark=None, min_rs=None):
+    """Pure. data = {SYM: series}. Returns (hits, counts, last_date).
+    benchmark: the benchmark's series (SPY): each hit gets rs20, its 20-day return minus the
+    benchmark's (relative strength, in points). min_rs drops hits weaker than that."""
     hits, dates = [], {}
-    counts = {"requested": len(symbols), "fetched": 0, "illiquid": 0, "short": 0, "scanned": 0}
+    counts = {"requested": len(symbols), "fetched": 0, "illiquid": 0, "short": 0, "scanned": 0, "weak": 0}
+    bench_ret = None
+    if benchmark:
+        bc = [c for _, c in daily_closes(benchmark, now_utc)]
+        bench_ret = ret(bc, 20)
     for sym in symbols:
         s = data.get(sym)
         if not s:
@@ -566,9 +596,16 @@ def scan_daily(data, symbols, now_utc, min_price, min_volume):
         closes = [c for _, c in bars]
         tags, nums = find_setups(closes)
         if tags:
-            hits.append({"symbol": sym, "setups": tags, "price": round(closes[-1], 2),
-                         "close_date": d_last.isoformat(), "rsi": round(nums["rsi"], 1),
-                         "volume": int(vol) if vol is not None else None})
+            hit = {"symbol": sym, "setups": tags, "price": round(closes[-1], 2),
+                   "close_date": d_last.isoformat(), "rsi": round(nums["rsi"], 1),
+                   "volume": int(vol) if vol is not None else None}
+            if bench_ret is not None:
+                r20 = ret(closes, 20)
+                hit["rs20"] = round(r20 - bench_ret, 2) if r20 is not None else None
+                if min_rs is not None and (hit["rs20"] is None or hit["rs20"] < min_rs):
+                    counts["weak"] += 1
+                    continue
+            hits.append(hit)
     hits.sort(key=lambda h: (-(h["price"] * (h["volume"] or 0)), h["symbol"]))  # most dollars traded first
     last_date = max(dates, key=lambda d: (dates[d], d)) if dates else None
     counts["hits"] = len(hits)
@@ -637,11 +674,38 @@ def orb_hit(bars, n_range):
         b = bars[k]
         if b["c"] > oh:
             closes_at = b["start"] + datetime.timedelta(minutes=BAR_MIN)
-            return {"price": round(b["c"], 2), "at": clock_label(closes_at),
-                    "bar_start": b["start"].strftime("%H:%M"), "bar_index": k,
-                    "or_high": round(oh, 2), "or_low": round(ol, 2),
-                    "pct_over": round((b["c"] / oh - 1) * 100, 2), "_t": closes_at}
+            hit = {"price": round(b["c"], 2), "at": clock_label(closes_at),
+                   "bar_start": b["start"].strftime("%H:%M"), "bar_index": k,
+                   "or_high": round(oh, 2), "or_low": round(ol, 2),
+                   "pct_over": round((b["c"] / oh - 1) * 100, 2), "_t": closes_at}
+            hit.update(breakout_quality(bars, k))
+            return hit
     return None
+
+
+def breakout_quality(bars, k):
+    """Volume and VWAP at the breakout bar k, the two checks intraday traders lean on most.
+    vwap: the session's volume-weighted average price through bar k ((h + l + c) / 3 per bar).
+    bar_rvol: bar k's volume over the average of bars 1..k-1 (the 9:30 bar is left out: it is
+    always huge). None for both when the data has no volume."""
+    upto = bars[:k + 1]
+    vol = sum(b["v"] or 0 for b in upto)
+    if vol <= 0 or any(b["h"] is None or b["l"] is None for b in upto):
+        return {"vwap": None, "above_vwap": None, "bar_rvol": None}
+    vwap = sum((b["h"] + b["l"] + b["c"]) / 3.0 * (b["v"] or 0) for b in upto) / vol
+    prior = [b["v"] or 0 for b in bars[1:k]]
+    avg = sum(prior) / len(prior) if prior else 0
+    return {"vwap": round(vwap, 2), "above_vwap": bars[k]["c"] > vwap,
+            "bar_rvol": round((bars[k]["v"] or 0) / avg, 2) if avg > 0 else None}
+
+
+def passes_quality(hit, min_bar_rvol=0.0, need_vwap=False):
+    """The optional ORB filters. A hit without volume data fails a filter that needs it."""
+    if min_bar_rvol and (hit.get("bar_rvol") is None or hit["bar_rvol"] < min_bar_rvol):
+        return False
+    if need_vwap and not hit.get("above_vwap"):
+        return False
+    return True
 
 
 def orb_window(now_utc, at, or_minutes, until, explicit_day=None):
@@ -684,14 +748,14 @@ def orb_window(now_utc, at, or_minutes, until, explicit_day=None):
 
 
 def scan_orb(stage1, symbols, day, cutoff, or_minutes, min_price=0.0, min_volume=0, confirm=None,
-             max_confirm=None):
+             max_confirm=None, min_bar_rvol=0.0, need_vwap=False):
     """stage1 = {SYM: series} with closes (spark or v8). confirm(sym) -> series with highs/lows
     (None = use the stage-1 series). With confirm and max_confirm, only the max_confirm most
     traded candidates (price x volume so far) are confirmed; the rest are counted as unconfirmed.
     Returns (hits, counts, failed {sym: why})."""
     n_range = or_minutes // BAR_MIN
     counts = {"requested": len(symbols), "fetched": 0, "unusable": 0, "illiquid": 0, "scanned": 0,
-              "candidates": 0, "confirmed": 0, "unconfirmed": 0}
+              "candidates": 0, "confirmed": 0, "unconfirmed": 0, "weak": 0}
     hits, failed, cands = [], {}, []
     for sym in symbols:
         s = stage1.get(sym)
@@ -729,6 +793,9 @@ def scan_orb(stage1, symbols, day, cutoff, or_minutes, min_price=0.0, min_volume
         counts["confirmed"] += 1
         h = orb_hit(full, n_range)
         if h:
+            if not passes_quality(h, min_bar_rvol, need_vwap):
+                counts["weak"] += 1
+                continue
             hits.append(dict({"symbol": sym, "setups": ["orb"]}, **h))
     hits.sort(key=lambda x: (x["_t"], x["symbol"]))
     for h in hits:
@@ -892,13 +959,24 @@ def cmd_daily(a):
         progress(a, "Fetching daily closes for %s symbols (%d spark requests)..."
                  % ("{:,}".format(len(symbols)), (len(symbols) + SPARK_MAX - 1) // SPARK_MAX))
         data, failed = fetch_spark(symbols, "3mo", "1d", a.pause, a)
-    hits, counts, last_date = scan_daily(data, symbols, now, a.min_price, a.min_volume)
+    bench = None
+    bsym = (a.benchmark or "").upper()
+    if bsym and bsym != "NONE":
+        bench = data.get(bsym)
+        if bench is None and not a.offline:
+            got, _ = fetch_spark([bsym], "3mo", "1d", 0, a)
+            bench = got.get(bsym)
+    hits, counts, last_date = scan_daily(data, symbols, now, a.min_price, a.min_volume, bench, a.min_rs)
+    regime = market_regime([c for _, c in daily_closes(bench, now)]) if bench else None
     nfailed = len(symbols) - counts["fetched"]
     as_of = ("%s close" % last_date.isoformat()) if last_date else None
     doc = {"created_by": "trader-scanner", "created_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "mode": "daily",
            "as_of": as_of, "universe": len(symbols), "scanned": counts["scanned"], "failed": nfailed,
-           "source": "yahoo", "filters": {"min_price": a.min_price, "min_volume": a.min_volume},
+           "source": "yahoo", "filters": {"min_price": a.min_price, "min_volume": a.min_volume,
+                                          "min_rs": a.min_rs},
            "note": NOTE, "hits": hits}
+    if regime:
+        doc["market"] = dict(regime, symbol=bsym)
     if a.offline:
         doc["offline"] = os.path.basename(a.offline.rstrip("/"))
     if not a.no_write:
@@ -916,6 +994,16 @@ def cmd_daily(a):
                            "{:,}".format(a.min_volume),
                            (", %d had under %d days" % (counts["short"], MIN_DAILY_BARS)) if counts["short"] else "",
                            "{:,}".format(counts["scanned"])))
+    if regime:
+        words = {"up": "UP (above its 50-day average, 20-day over 50-day): breakouts have the wind behind them",
+                 "down": "DOWN (below its 50-day average): bullish setups fail more often, be pickier",
+                 "mixed": "MIXED (no clear trend)"}[regime["trend"]]
+        print("Market: %s %s. %s 20-day %+.2f %%." % (bsym, words, bsym, regime["ret20"] or 0))
+    elif bsym and bsym != "NONE":
+        print("Market: no %s data, so no trend or relative strength this time." % bsym)
+    if counts["weak"]:
+        print("%d hit%s dropped for relative strength under %+g points against %s."
+              % (counts["weak"], "" if counts["weak"] == 1 else "s", a.min_rs, bsym))
     if hits:
         per = [(k, sum(1 for h in hits if k in h["setups"])) for k, _ in SETUPS]
         print("%d chart%s matched a setup: %s." % (len(hits), "" if len(hits) == 1 else "s",
@@ -924,8 +1012,9 @@ def cmd_daily(a):
     else:
         print("No setups.")
     for h in hits[:a.show]:
-        print("  %-6s %10s  RSI %5.1f  %s" % (h["symbol"], money(h["price"]), h["rsi"],
-                                              ", ".join(LABEL[t] for t in h["setups"])))
+        rs = ("  RS %+6.1f" % h["rs20"]) if h.get("rs20") is not None else ""
+        print("  %-6s %10s  RSI %5.1f%s  %s" % (h["symbol"], money(h["price"]), h["rsi"], rs,
+                                                ", ".join(LABEL[t] for t in h["setups"])))
     if len(hits) > a.show:
         print("  ... and %d more in the watchlist (--show N for more)." % (len(hits) - a.show))
     if not a.no_write:
@@ -978,7 +1067,7 @@ def cmd_orb(a):
                 progress(a, "  stage 2: %d v8 charts so far" % len(done))
             return parse_chart(yahoo_get(chart_path(sym, rng, "%dm" % BAR_MIN)), sym)
     hits, counts, failed2 = scan_orb(data, symbols, day, cutoff, a.or_minutes, a.min_price, a.min_volume, confirm,
-                                     a.max_confirm)
+                                     a.max_confirm, a.min_bar_rvol, a.above_vwap)
     failed = dict(failed or {})
     failed.update(failed2)
     nfailed = len([s for s in symbols if s in failed])
@@ -987,7 +1076,8 @@ def cmd_orb(a):
            "as_of": as_of, "universe": len(symbols), "scanned": counts["scanned"], "failed": nfailed,
            "unconfirmed": counts["unconfirmed"], "source": "yahoo", "or_minutes": a.or_minutes,
            "interval": "%dm" % BAR_MIN,
-           "filters": {"min_price": a.min_price, "min_volume": a.min_volume}, "note": NOTE, "hits": hits}
+           "filters": {"min_price": a.min_price, "min_volume": a.min_volume, "min_bar_rvol": a.min_bar_rvol,
+                       "above_vwap": a.above_vwap}, "note": NOTE, "hits": hits}
     if a.offline:
         doc["offline"] = os.path.basename(a.offline.rstrip("/"))
     if not a.no_write:
@@ -1006,13 +1096,22 @@ def cmd_orb(a):
     if counts["unconfirmed"]:
         print("PARTIAL: %s more candidates were not checked (only the %s most traded are; --max-confirm 0 "
               "checks all)." % ("{:,}".format(counts["unconfirmed"]), "{:,}".format(a.max_confirm)))
+    if counts["weak"]:
+        print("%d breakout%s dropped by the quality filters (%s)." % (
+            counts["weak"], "" if counts["weak"] == 1 else "s",
+            ", ".join(x for x in (("breakout bar volume under %gx" % a.min_bar_rvol) if a.min_bar_rvol else "",
+                                  "closed under VWAP" if a.above_vwap else "") if x)))
     if hits:
         print("%d of %s charts closed above their opening-range high by %s:"
               % (len(hits), ("the %s checked" % "{:,}".format(counts["confirmed"])) if counts["unconfirmed"]
                  else "{:,}".format(counts["scanned"]), clock_label(cutoff)))
         for h in hits[:a.show]:
-            print("  %8s  %-6s %10s  range %s to %s  %+.2f%% over" % (
-                h["at"], h["symbol"], money(h["price"]), _p(h["or_low"]), _p(h["or_high"]), h["pct_over"]))
+            q = ""
+            if h.get("vwap") is not None:
+                q = "  vol %sx  %s VWAP %s" % ("%.1f" % h["bar_rvol"] if h.get("bar_rvol") is not None else "?",
+                                              "above" if h["above_vwap"] else "UNDER", _p(h["vwap"]))
+            print("  %8s  %-6s %10s  range %s to %s  %+.2f%% over%s" % (
+                h["at"], h["symbol"], money(h["price"]), _p(h["or_low"]), _p(h["or_high"]), h["pct_over"], q))
         if len(hits) > a.show:
             print("  ... and %d more in the watchlist (--show N for more)." % (len(hits) - a.show))
     else:
@@ -1057,8 +1156,15 @@ def main(argv=None):
 
     p = sub.add_parser("daily", help="pre-market setups from daily closes")
     common(p, 5.0, 1000000)
+    p.add_argument("--benchmark", default="SPY",
+                   help="market trend and relative strength against this ticker (SPY; none to skip)")
+    p.add_argument("--min-rs", type=float,
+                   help="drop hits whose 20-day return trails the benchmark's by more than this (points, e.g. 0)")
     p = sub.add_parser("orb", help="opening-range breakouts so far today")
     common(p, 5.0, 0)
+    p.add_argument("--min-bar-rvol", type=float, default=0.0,
+                   help="keep breakouts whose bar traded at least this many times the session's average bar (e.g. 1.5)")
+    p.add_argument("--above-vwap", action="store_true", help="keep breakouts that closed above VWAP only")
     p.add_argument("--or-minutes", type=int, default=15)
     p.add_argument("--max-confirm", type=int, default=MAX_CONFIRM,
                    help="v8 charts to fetch in stage 2, most traded first (%d; 0 = all)" % MAX_CONFIRM)

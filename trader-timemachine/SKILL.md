@@ -41,7 +41,9 @@ python3 "${CLAUDE_SKILL_DIR}/timemachine.py" chart --from           # ASCII fan 
 
 Other flags: `--replays N`, `--seed N` (default 19), `--window N` (default 2
 bars), `--offline FILE` (a saved Yahoo chart JSON, `.json` or `.json.gz`),
-`--now "2026-10-19 10:15"` (New York time) to pin the clock.
+`--now "2026-10-19 10:15"` (New York time) to pin the clock,
+`--cost 0.02` (round-trip commission + slippage, dollars a share),
+`--vol-scale off|auto|1.3` (match the replays to today's volatility).
 
 ## What it reads and writes
 
@@ -95,6 +97,26 @@ plain line, when there are fewer than 20 full sessions, when the entry bar is
 not in the data (wrong date, not closed yet, a future day), or when the plan
 does not make sense (a stop above a buy's entry, an entry off the 5-minute
 grid). A live in-progress bar is never used.
+
+**Margin of error.** The history is a handful of real trades (33 in the
+reel), so its rate is uncertain. The report gives the 95 % interval (Wilson)
+for the target's share of the trades that hit a side: in the reel, 13 of 28
+is 46 %, but the true rate could be anywhere from 29.5 % to 64.2 %. Under 30
+such trades it says to treat the history as a hint, not as evidence. Always
+pass the interval on with the number.
+
+**Costs.** Every trade pays commission and slippage, win or lose. `--cost`
+(default 0.02 a share, round trip) is turned into R and taken off the
+average: "Average R after costs". On a tight stop the cost is a bigger
+share of the risk, so it matters most there. Raise it for thin stocks or
+fast markets.
+
+**Today's volatility.** The pool is built from usual days. The report says
+how much today has moved by the entry against the same bars of the pool
+(1.20x in the reel). Outside 0.75x to 1.33x it suggests `--vol-scale auto`,
+which stretches (or calms) every drawn bar by that ratio, kept between 0.5
+and 2.5. The default is `off`, so the reel's numbers stay the same; in the
+reel, `auto` moves target first to 37.3 % and stop first to 33.8 %.
 
 ## Steps
 
