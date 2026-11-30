@@ -251,27 +251,90 @@ def money(x):
     return "{:,.0f}".format(x) if x >= 1000 else "{:,.2f}".format(x)
 
 
+def market_context(spy, vix):
+    """S&P 500 (SPY) trend, its return this year and over 12 months, its worst drop over 12 months,
+    and the VIX. Kept in the log so the page can be written even when prices fail."""
+    c, d = spy["c"], spy["d"]
+    i = len(c) - 1
+    s50, s200 = ly.sma(c, 50)[i], ly.sma(c, 200)[i]
+    ytd0 = next((k for k in range(i, -1, -1) if d[k].year < d[i].year), None)
+    y1 = next((k for k in range(i, -1, -1) if (d[i] - d[k]).days >= 365), None)
+    peak, dd = 0.0, 0.0
+    for x in c[y1 if y1 is not None else 0:]:
+        peak = max(peak, x)
+        dd = min(dd, x / peak - 1)
+    if s50 and s200:
+        trend = "up" if c[i] > s200 and s50 > s200 else "down" if c[i] < s200 else "mixed"
+    else:
+        trend = None
+    out = {"date": d[i].isoformat(), "spy": round(c[i], 2), "sma50": round(s50, 2) if s50 else None,
+           "sma200": round(s200, 2) if s200 else None, "trend": trend,
+           "ytd_pct": round((c[i] / c[ytd0] - 1) * 100, 2) if ytd0 is not None else None,
+           "y1_pct": round((c[i] / c[y1] - 1) * 100, 2) if y1 is not None else None,
+           "y1_drawdown_pct": round(dd * 100, 1)}
+    if vix and vix.get("c"):
+        v = vix["c"][-1]
+        out["vix"] = round(v, 2)
+        out["vix_level"] = "calm" if v < 15 else "normal" if v < 20 else "nervous" if v < 30 else "fear"
+    return out
+
+
+def highlight(x):
+    """Why a purchase stands out (empty: an ordinary one): $1M or more, several insiders, CEO/CFO."""
+    why = []
+    if x["value"] >= 1e6:
+        why.append("1M+")
+    if len(x["insiders"]) >= 2:
+        why.append("%d directivos" % len(x["insiders"]))
+    if any(r == "ceo_cfo" for _, r in x["insiders"]):
+        why.append("CEO/CFO")
+    return why
+
+
+def curve(log, h):
+    """Cumulative excess % of the settled events at horizon h, in the order their result came in."""
+    done = sorted((x["out"][str(h)]["date"], x["out"][str(h)]["excess"]) for x in log["events"] if str(h) in x["out"])
+    out, acc = [], 0.0
+    for d, v in done:
+        acc += v
+        out.append((d, round(acc, 3)))
+    return out
+
+
+def _row(e, x):
+    roles = ", ".join(sorted({ROLE_ES.get(r, r) for _, r in x["insiders"]}))
+    ent, last = x.get("entry"), x.get("last")
+    chg = (last["price"] / ent["price"] - 1) * 100 if ent and last else None
+    res = []
+    for h in HORIZONS:
+        o = x["out"].get(str(h))
+        res.append("<span class='%s'>%+.1f %%</span>" % ("up" if o["excess"] > 0 else "down", o["excess"])
+                   if o else "<span class='sub'>pendiente</span>")
+    why = highlight(x)
+    tag = "".join(" <span class='badge ok'>%s</span>" % e(w) for w in why)
+    return ("<tr><td><b>%s</b>%s<br><span class='sub'>%s</span></td><td>%s</td><td>%s</td>"
+            "<td class='num'>%s</td><td class='num'>%s</td><td class='num %s'>%s</td><td class='num'>%s</td>"
+            "<td class='num'>%s</td></tr>"
+            % (e(x["symbol"]), tag, e(x["issuer"][:28]), e(x["filed"]), e(roles), money(x["value"]),
+               money(ent["price"]) if ent else "<span class='sub'>mañana</span>",
+               "up" if chg and chg > 0 else "down" if chg and chg < 0 else "",
+               ("%+.1f %%" % chg) if chg is not None else "", res[0], res[1]))
+
+
+HEAD = ("<tr><th>Acción</th><th>Publicada</th><th>Quién</th><th>Importe USD</th><th>Entrada*</th>"
+        "<th>Desde entrada</th><th>20 ses.**</th><th>60 ses.**</th></tr>")
+TREND_ES = {"up": ("ALCISTA", "ok", "sobre su media de 200 días y con la de 50 por encima"),
+            "down": ("BAJISTA", "no", "bajo su media de 200 días"),
+            "mixed": ("MIXTO", "wait", "sin una tendencia clara")}
+VIX_ES = {"calm": "tranquilo", "normal": "normal", "nervous": "nervioso", "fear": "miedo"}
+
+
 def render(log, now):
     e = db.e
     today = now.date()
     recent = [x for x in log["events"] if (today - datetime.date.fromisoformat(x["filed"])).days <= 45]
     recent.sort(key=lambda x: (x["filed"], x["value"]), reverse=True)
-    rows = []
-    for x in recent:
-        roles = ", ".join(sorted({ROLE_ES.get(r, r) for _, r in x["insiders"]}))
-        ent, last = x.get("entry"), x.get("last")
-        chg = (last["price"] / ent["price"] - 1) * 100 if ent and last else None
-        res = []
-        for h in HORIZONS:
-            o = x["out"].get(str(h))
-            res.append("<span class='%s'>%+.1f %%</span>" % ("up" if o["excess"] > 0 else "down", o["excess"])
-                       if o else "<span class='sub'>pendiente</span>")
-        rows.append("<tr><td><b>%s</b><br><span class='sub'>%s</span></td><td>%s</td><td>%s</td>"
-                    "<td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
-                    "<td class='num'>%s</td></tr>"
-                    % (e(x["symbol"]), e(x["issuer"][:28]), e(x["filed"]), e(roles), money(x["value"]),
-                       money(ent["price"]) if ent else "<span class='sub'>mañana</span>",
-                       ("%+.1f %%" % chg) if chg is not None else "", res[0], res[1]))
+    top = [x for x in recent if highlight(x)]
     r20, r60 = record(log, 20), record(log, 60)
 
     def kpi(r, h):
@@ -281,6 +344,30 @@ def render(log, now):
         return ("<div class='kpi'><b>%+.2f %%</b><span>media frente al S&amp;P 500 a %d sesiones, %d señales%s; "
                 "superaron al índice el %.0f %%</span></div>"
                 % (r["mean"], h, r["n"], (" [%+.2f a %+.2f]" % ci) if ci else "", 100 * r["beat"]))
+
+    def chart(h):
+        cv = curve(log, h)
+        if len(cv) < 2:
+            return ("<p class='sub'>La curva aparecerá cuando haya al menos 2 resultados a %d sesiones.</p>" % h)
+        return "<p><b>A %d sesiones</b></p>%s" % (h, db.svg_curve(cv))
+    m = log.get("market") or {}
+    if m:
+        tl, tc, tw = TREND_ES.get(m.get("trend"), ("n/d", "wait", ""))
+        vix = ("<div class='kpi'><b>%s</b><span>VIX (volatilidad esperada): %s</span></div>"
+               % (m["vix"], VIX_ES.get(m.get("vix_level"), "")) if m.get("vix") is not None else "")
+        market = ("<h2>El mercado hoy</h2><div class='card'><p>S&amp;P 500 <span class='badge %s'>%s</span> %s "
+                  "(SPY %s, media 50: %s, media 200: %s; datos del %s).</p><div class='grid'>"
+                  "<div class='kpi'><b>%s</b><span>S&amp;P 500 en lo que va del año</span></div>"
+                  "<div class='kpi'><b>%s</b><span>S&amp;P 500 en 12 meses</span></div>"
+                  "<div class='kpi'><b>%s</b><span>peor caída en 12 meses</span></div>%s</div>"
+                  "<p class='sub'>Es la referencia: una señal solo vale si supera esto. En el periodo de validación "
+                  "de los estudios, ningún método de selección de acciones superó al índice salvo las compras de "
+                  "directivos.</p></div>"
+                  % (tc, tl, tw, money(m["spy"]), money(m["sma50"]) if m.get("sma50") else "n/d",
+                     money(m["sma200"]) if m.get("sma200") else "n/d", e(m["date"]), db.pct(m.get("ytd_pct")),
+                     db.pct(m.get("y1_pct")), db.pct(m.get("y1_drawdown_pct")), vix))
+    else:
+        market = ""
     years = "".join("<td class='num %s'>%+.1f</td>" % ("up" if v > 0 else "down", v) for _, v in BACKTEST["years"])
     started = log["days_read"][0] if log["days_read"] else "n/d"
     body = ["<div class='tdash'><style>%s</style>" % db.CSS,
@@ -293,15 +380,21 @@ def render(log, now):
             "sesiones y <b>%+.2f %%</b> a 60, ya descontados los costos; pero fallaron en 2017, 2019 y 2020. Este "
             "registro comprueba si sigue funcionando con datos nuevos.</div>"
             % ("{:,}".format(BACKTEST["events"]), BACKTEST["excess_20"], BACKTEST["excess_60"]),
-            "<h2>Registro hacia adelante (desde %s)</h2><div class='card'><div class='grid'>%s%s</div>"
-            "<p class='sub'>Cada compra se cuenta desde la apertura siguiente a su publicación y se compara con el "
-            "S&amp;P 500 en las mismas fechas, menos 0,10 %% de costos. Con pocas señales el resultado es ruido: "
-            "hacen falta cientos para sacar conclusiones.</p></div>" % (e(started), kpi(r20, 20), kpi(r60, 60)),
-            "<h2>Compras recientes (últimos 45 días)</h2><div class='card tbl'><table><tr><th>Acción</th>"
-            "<th>Publicada</th><th>Quién</th><th>Importe USD</th><th>Entrada*</th><th>Desde entrada</th>"
-            "<th>20 ses.**</th><th>60 ses.**</th></tr>%s</table><p class='sub'>* Apertura de la sesión siguiente a la "
-            "publicación. ** Resultado frente al S&amp;P 500, menos costos.</p></div>"
-            % ("".join(rows) or "<tr><td colspan='8'>Aún no hay compras registradas.</td></tr>"),
+            market,
+            "<h2>Compras destacadas (últimos 45 días)</h2><div class='card tbl'><table>%s%s</table>"
+            "<p class='sub'>Destacada = 1 millón USD o más, varios directivos a la vez, o el CEO/CFO. Ojo: en el "
+            "backtest estas variantes NO funcionaron mejor que cualquier compra; se destacan porque son las que más "
+            "llaman la atención, no porque rindan más. * Apertura de la sesión siguiente a la publicación. "
+            "** Frente al S&amp;P 500, menos costos.</p></div>"
+            % (HEAD, "".join(_row(e, x) for x in top) or "<tr><td colspan='8'>Ninguna en estos días.</td></tr>"),
+            "<details><summary>Todas las compras de los últimos 45 días (%d)</summary><div class='tbl'><table>%s%s"
+            "</table></div></details>" % (len(recent), HEAD, "".join(_row(e, x) for x in recent)
+                                          or "<tr><td colspan='8'>Aún no hay compras registradas.</td></tr>"),
+            "<h2>Registro hacia adelante (desde %s)</h2><div class='card'><div class='grid'>%s%s</div>%s%s"
+            "<p class='sub'>Curva: suma de los resultados frente al S&amp;P 500, en el orden en que se cumplen. Si "
+            "sube, las compras están superando al índice. Cada compra se cuenta desde la apertura siguiente a su "
+            "publicación, menos 0,10 %% de costos. Con pocas señales el resultado es ruido: hacen falta cientos.</p>"
+            "</div>" % (e(started), kpi(r20, 20), kpi(r60, 60), chart(20), chart(60)),
             "<h2>El backtest, año por año</h2><div class='card tbl'><table><tr>%s</tr><tr>%s</tr></table>"
             "<p class='sub'>Diferencia media frente al mercado a 20 sesiones, %%. * 2026: solo el primer trimestre. "
             "Medido en %s.</p></div>" % ("".join("<th>%s</th>" % y for y, _ in BACKTEST["years"]), years,
@@ -379,8 +472,13 @@ def main(argv=None):
                 say("    %d new events" % add_events(log, found))
             log["days_read"].append(d.isoformat())
         get = ly._getter(a, now)
-        spy = get("SPY", "1y")
+        spy = get("SPY", "2y")
         settle(log, lambda s: get(s, "1y"), spy, today)
+        try:
+            vix = get("^VIX", "1y")
+        except (ly.LYError, scan.ScanError):
+            vix = None
+        log["market"] = market_context(spy, vix)
     except fd.FDError as ex:
         status = "SEC: %s" % ex
         say("insider_panel.py: %s (the page is written from the log as it is)" % ex)
