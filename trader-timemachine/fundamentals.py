@@ -367,8 +367,10 @@ def build_panel(sym, b, splits, F):
     return p
 
 
-def run(panels, spy, top=500, months_min=24):
-    """panels = {SYM: panel}. Same test as factors.run, with missing values allowed."""
+def run(panels, spy, top=500, months_min=24, names=None):
+    """panels = {SYM: panel}. Same test as factors.run, with missing values allowed.
+    names: the factors to test (default ALL: the fundamental and price factors)."""
+    names = list(names or ALL)
     spy_end = fx.month_end_index(spy["d"])
     spy_s200 = ly.sma(spy["c"], 200)
     months = sorted(k for k in spy_end if spy_end[k] >= 252)
@@ -390,7 +392,7 @@ def run(panels, spy, top=500, months_min=24):
         nx = [x[2] for x in r["stocks"]]
         r["ew_next"] = statistics.mean(nx)
         r["ic"], r["spread"], r["cover"] = {}, {}, {}
-        for f in ALL:
+        for f in names:
             pairs = [(x[1][f], x[2]) for x in r["stocks"] if x[1].get(f) is not None]
             r["cover"][f] = len(pairs) / float(len(nx))
             r["ic"][f] = fx.spearman([a for a, _ in pairs], [b2 for _, b2 in pairs]) if len(pairs) >= 30 else None
@@ -408,15 +410,15 @@ def run(panels, spy, top=500, months_min=24):
         return {"ic": round(statistics.mean(ics), 4) if ics else None, "t": round(t, 2) if t is not None else None,
                 "spread_pct_month": round(statistics.mean(sp) * 100, 2) if sp else None, "months": len(ics),
                 "coverage": round(statistics.mean(r["cover"][f] for r in rs), 3)}
-    stats = {f: {"in": part(rows[:cut], f), "oos": part(rows[cut:], f), "all": part(rows, f)} for f in ALL}
+    stats = {f: {"in": part(rows[:cut], f), "oos": part(rows[cut:], f), "all": part(rows, f)} for f in names}
     weights = {f: (stats[f]["in"]["ic"] if stats[f]["in"]["t"] is not None and abs(stats[f]["in"]["t"]) >= fx.MIN_T
-                   else 0.0) for f in ALL}
+                   else 0.0) for f in names}
     port, port_cash, held, track = [], [], set(), []
     if any(weights.values()):
         for r in rows:
             n = len(r["stocks"])
             sc = [0.0] * n
-            for f in ALL:
+            for f in names:
                 if not weights[f]:
                     continue
                 idx = [j for j in range(n) if r["stocks"][j][1].get(f) is not None]
@@ -426,9 +428,9 @@ def run(panels, spy, top=500, months_min=24):
                     sc[j] += weights[f] * pos.get(j, 0.5)
             order = sorted(range(n), key=lambda j: -sc[j])
             pick = order[:max(1, n // 5)]
-            names = {r["stocks"][j][0] for j in pick}
-            turnover = 1.0 if not held else len(names - held) / float(len(names))
-            held = names
+            picked = {r["stocks"][j][0] for j in pick}
+            turnover = 1.0 if not held else len(picked - held) / float(len(picked))
+            held = picked
             net = statistics.mean(r["stocks"][j][2] for j in pick) - turnover * fx.COST_PCT / 100.0
             port.append(net)
             port_cash.append(net if r["regime_up"] else 0.0)
@@ -441,7 +443,7 @@ def run(panels, spy, top=500, months_min=24):
     return {"created_by": "trader-timemachine/fundamentals", "top": top, "months": len(rows),
             "from": rows[0]["date"].isoformat(), "to": rows[-1]["date"].isoformat(),
             "out_of_sample_from": rows[cut]["date"].isoformat(), "stocks_seen": len(panels),
-            "factors": stats, "weights": weights, "has_score": bool(port),
+            "factors": stats, "weights": weights, "has_score": bool(port), "names": names,
             "score_oos": {"ic": round(statistics.mean(sics), 4) if sics else None,
                           "t": round(fx.tstat(sics), 2) if fx.tstat(sics) is not None else None},
             "oos": {"portfolio": fx.perf(port[o]), "portfolio_cash_in_downtrend": fx.perf(port_cash[o]),
@@ -461,7 +463,7 @@ def report(doc):
          "Weights learned before %s only; OOS = from then on." % doc["out_of_sample_from"], "",
          "%-20s %6s %8s %6s %8s %6s %9s %9s   %s" % ("factor", "cover", "IC 1st", "t", "IC OOS", "t", "Q5-Q1 1st",
                                                    "Q5-Q1 OOS", "weight")]
-    for f in ALL:
+    for f in doc.get("names") or ALL:
         s = doc["factors"][f]
         L.append("%-20s %5.0f%% %+8.4f %6.1f %+8.4f %6.1f %8.2f%% %8.2f%%   %s" % (
             f, 100 * s["all"]["coverage"], s["in"]["ic"] or 0, s["in"]["t"] or 0, s["oos"]["ic"] or 0,
