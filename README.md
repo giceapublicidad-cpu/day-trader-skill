@@ -142,6 +142,7 @@ python3 trader-timemachine/dashboard.py                                 # crypto
 python3 trader-timemachine/factors.py backtest                          # monthly stock factors, 500 stocks
 python3 trader-timemachine/techniques.py backtest                       # 49 technical signals, year by year
 python3 trader-timemachine/fundamentals.py backtest                     # SEC fundamentals, point in time
+python3 trader-timemachine/insiders.py backtest                         # insider purchases and sales (Form 4)
 python3 trader-budget/size.py --write                                  # -> trader/orders.json
 python3 trader-risk/check.py                                           # PASS / BLOCK per order
 python3 trader-broker/ticket.py show                                   # the tickets, READY or not

@@ -305,7 +305,45 @@ leverage, low accruals, low asset growth. The closest, gross profitability
 (t 1.9 in the first two thirds), was flat out of sample. Gross profit is
 tagged by only about a third of these companies (banks and many service
 firms do not report it); the others cover 50 to 91 %. Insider buying (Form
-4) is not tested yet.
+4) is tested separately below.
+
+## Insider trades (`insiders.py`)
+
+The SEC's quarterly Insider Transactions Data Sets hold every Form 4. The
+study keeps open-market purchases and sales (sales under a 10b5-1 plan are
+left out of the sale signals; trades worth over $5 billion are dropped as
+typos) and dates each event by its FILING day, the day the public can know.
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/insiders.py" backtest   # ~4 minutes the first time
+python3 "${CLAUDE_SKILL_DIR}/insiders.py" backtest --horizon 60
+```
+
+Entry at the next open; excess over every liquid stock over the same days
+at 5, 20 and 60 sessions, after 0.10 % (large, $10M+ a day) or 0.30 %
+(small, $1M to $10M) costs; t over filing dates; the verdict rules of
+`techniques.py`.
+
+What it found (Nov 2026, filings 2017 to Q1 2026, 255,556 events, prices
+for 2,696 of 4,000 stocks):
+
+- **Open-market purchases by insiders of LARGE stocks: WORKS.** +0.52 %
+  over the market in 20 sessions (t 3.9) and +1.13 % in 60 (t 4.1), after
+  costs. Not every year: negative in 2017, 2019 and 2020, positive in every
+  year from 2021. Purchases by non-executive directors were close (+0.65 %
+  in 20 sessions, t 4.1) but less consistent across years.
+- Purchases of $100k or more, by the CEO or CFO, in clusters of 3 insiders,
+  or after a 15 % drop: no edge on their own.
+- Small stocks: nothing. A third of the stocks with insider trades have no
+  price on Yahoo any more (delisted), so small stocks are the most biased.
+- Large voluntary sales and clusters of sellers were not bearish: the stocks
+  did slightly BETTER than the market after them (insiders tend to sell
+  after a rise, and the rise went on).
+
+Say with every result: survivorship bias, overlapping 60-session windows
+make the t-statistics somewhat optimistic, 8 signals x 3 groups x 3
+horizons were tested, and an edge that fades for years can come back or
+not. Not financial advice.
 
 ## Every classic technical signal, year by year (`techniques.py`)
 
