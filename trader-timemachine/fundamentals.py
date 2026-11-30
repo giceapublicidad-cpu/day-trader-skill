@@ -397,7 +397,7 @@ def run(panels, spy, top=500, months_min=24, names=None):
             r["cover"][f] = len(pairs) / float(len(nx))
             r["ic"][f] = fx.spearman([a for a, _ in pairs], [b2 for _, b2 in pairs]) if len(pairs) >= 30 else None
             if len(pairs) >= 30:
-                pairs.sort()
+                pairs.sort(key=lambda x: x[0])        # by the factor only: ties must not be broken by the return
                 q = len(pairs) // 5
                 r["spread"][f] = statistics.mean(b2 for _, b2 in pairs[-q:]) - statistics.mean(b2 for _, b2 in pairs[:q])
             else:

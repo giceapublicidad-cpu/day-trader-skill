@@ -428,6 +428,33 @@ purchases for the splits): **no state and no split passed.**
 
 These are leads to keep in the forward record, not filters to apply.
 
+## What the annual reports say (`textsignals.py`)
+
+The 10-Ks of the 300 most traded companies since 2015 (about 3,000
+reports, ~12 minutes the first time, then cached per company), reduced to
+numbers fixed before any result: similarity with the previous 10-K on
+content words ("Lazy Prices"), tone and uncertainty (a reduced finance word
+list), and demand, innovation, supply-risk and geopolitical phrases with
+their change from the year before. Each month a stock carries its latest
+10-K filed by then. Same monthly test as `fundamentals.py`.
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/textsignals.py" backtest
+```
+
+What it found (Nov 2026, 3,020 reports, Nov 2017 to Oct 2026): **no text
+factor passed.** Text similarity (the "Lazy Prices" effect) was flat in
+these large stocks. The closest: a POSITIVE tone came before slightly WORSE
+months in both periods (IC -0.02 and -0.05, t -1.7 and -2.2), the opposite
+of the hypothesis; talk of demand leaned the right way (IC +0.02 and +0.03,
+t near 1). Whole-universe returns here (+30 % a year out of sample) show how
+much today's most traded stocks flatter the past: survivorship bias.
+
+The top-minus-bottom fifth used to break ties by the next return, which
+inflated the spread of factors with many equal values (most reports never
+say "record demand"). Fixed, with a test; the ICs and verdicts were not
+affected.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
