@@ -285,10 +285,27 @@ did +16.9 % a year out of sample; buying the whole universe equally did
 +15.9 %. A test plants a factor in synthetic stocks and checks that the
 backtest finds it, so the empty result is not a blind spot.
 
-Phase 2 (pending): the company's own numbers from SEC EDGAR, point in time
-(profitability, growth, valuation, earnings surprises, insider buying).
-SEC requires a User-Agent with a real name and email; ask the user which
-to use before calling it, and never put their email in a commit.
+Phase 2 is `fundamentals.py`: the company's own numbers from SEC EDGAR,
+point in time (each value used only from the day it was filed; cash flow
+quarters derived from year-to-date figures; prices un-adjusted for splits
+to get each day's market value).
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/fundamentals.py" backtest   # ~5 minutes
+```
+
+SEC requires a User-Agent with a real name and email. Ask the user which to
+use, pass it only in SEC_USER_AGENT (or `sec_user_agent` in the git-ignored
+trader/config.json), and never write it into the repository.
+
+What it found (Nov 2026, same months and universe as phase 1): **none of
+the 9 fundamental factors worked** either: gross profitability, ROE,
+revenue growth, earnings surprise, earnings and free-cash-flow yield, low
+leverage, low accruals, low asset growth. The closest, gross profitability
+(t 1.9 in the first two thirds), was flat out of sample. Gross profit is
+tagged by only about a third of these companies (banks and many service
+firms do not report it); the others cover 50 to 91 %. Insider buying (Form
+4) is not tested yet.
 
 ## Every classic technical signal, year by year (`techniques.py`)
 
