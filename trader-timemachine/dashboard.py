@@ -341,9 +341,24 @@ def render(d):
 
 
 def page(body):
+    """The full page. noindex keeps it out of search engines; the refresh reloads an open tab every
+    hour so a page left open picks up the 4-hourly updates."""
     return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
-            "content='width=device-width,initial-scale=1'><title>Panel cripto</title></head><body style='margin:0'>"
+            "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
+            "<meta http-equiv='refresh' content='3600'><title>Panel cripto</title></head><body style='margin:0'>"
             "%s</body></html>" % body)
+
+
+def write_site(folder, body, data):
+    """A static site for GitHub Pages: index.html, dashboard.json, robots.txt (no search engines)
+    and .nojekyll (serve the files as they are)."""
+    os.makedirs(folder, exist_ok=True)
+    files = {"index.html": page(body), "dashboard.json": json.dumps(data, indent=1, default=str, ensure_ascii=False),
+             "robots.txt": "User-agent: *\nDisallow: /", ".nojekyll": ""}
+    for name, text in files.items():
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as fh:
+            fh.write(text + ("\n" if text else ""))
+    return sorted(files)
 
 
 def main(argv=None):
@@ -352,6 +367,8 @@ def main(argv=None):
     ap.add_argument("--json-out", default="trader/dashboard.json")
     ap.add_argument("--fragment", default="trader/dashboard-fragment.html",
                     help="the same page without <html>/<head>, to paste inside another page")
+    ap.add_argument("--site", metavar="DIR", help="also write a static site (index.html, dashboard.json, "
+                                                  "robots.txt) for GitHub Pages")
     ap.add_argument("--risk", type=float, default=0.5, help="percent of capital risked per trade (0.5)")
     ap.add_argument("--max-open", type=int, default=3)
     ap.add_argument("--cache", default=ly.CACHE)
@@ -374,6 +391,8 @@ def main(argv=None):
             os.makedirs(folder, exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(text + "\n")
+    if a.site:
+        write_site(a.site, body, d)
     print("Wrote %s, %s and %s. Signals today: %s." % (a.out, a.fragment, a.json_out,
                                                          ", ".join(d["confirm"]) or "none"))
     return 0

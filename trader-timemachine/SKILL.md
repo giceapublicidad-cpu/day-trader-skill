@@ -241,6 +241,18 @@ winners, +0.17R a trade (95 % interval +0.02 to +0.32: thin), profit factor
 bitcoin and holding over the same stretch: +109 %, with a -53 % drop. The
 plan risks less, and earns less.
 
+**Automatic updates.** `.github/workflows/panel.yml` rebuilds it every 4
+hours on GitHub (00:15 UTC, right after the daily crypto close, then every 4
+hours) and force-pushes a static site (`--site`: index.html, dashboard.json,
+robots.txt that blocks search engines) to the `panel` branch, served by
+GitHub Pages (Settings, Pages, branch `panel`, folder root). The page
+carries noindex and reloads itself every hour. To embed it in another site,
+use an iframe with `sandbox` so the panel cannot run anything there. The
+latest numbers can be read without running anything:
+`gh api "repos/<owner>/day-trader-skill/contents/dashboard.json?ref=panel" -H "Accept: application/vnd.github.raw"`.
+GitHub pauses scheduled workflows in a public repository after 60 days
+without activity; re-enable it in the Actions tab if that happens.
+
 When the user asks about entries, run it, read `trader/dashboard.json` and
 explain: the verdict, the slot (inside the cap or not), the measured
 probability with its interval, the plan and the size at their risk. Say

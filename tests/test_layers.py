@@ -333,6 +333,12 @@ class Dashboard(unittest.TestCase):
                          "Bitcoin (BTC-USD)", "posiciones a la vez"):
                 self.assertIn(text, page)
             self.assertNotIn("<script", page)                   # works where scripts are stripped
+            self.assertIn("noindex", page)                     # kept out of search engines
+            site = os.path.join(tmp, "site")
+            names = db.write_site(site, fragment, d)
+            self.assertEqual(names, [".nojekyll", "dashboard.json", "index.html", "robots.txt"])
+            with open(os.path.join(site, "robots.txt")) as fh:
+                self.assertIn("Disallow: /", fh.read())
         finally:
             shutil.rmtree(tmp)
 
