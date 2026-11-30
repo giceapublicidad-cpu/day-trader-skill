@@ -136,6 +136,8 @@ python3 trader-exit/exit.py plan --stop or-mid --target 1R --write     # -> trad
 python3 trader-timemachine/timemachine.py run --write                  # 10,000 replays + the history
 python3 trader-timemachine/backtest.py daily                           # do the setups beat buying any day?
 python3 trader-timemachine/backtest.py orb                             # ORB across ~100 stocks, 60 days
+python3 trader-timemachine/layers.py backtest --write-model            # 17 layers, 65 assets, which ones matter
+python3 trader-timemachine/layers.py now BTC-USD GC=F AAPL               # today's layers, score and verdict
 python3 trader-budget/size.py --write                                  # -> trader/orders.json
 python3 trader-risk/check.py                                           # PASS / BLOCK per order
 python3 trader-broker/ticket.py show                                   # the tickets, READY or not

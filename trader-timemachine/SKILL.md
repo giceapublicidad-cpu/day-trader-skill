@@ -158,6 +158,60 @@ overlapping trades make the intervals optimistic, and only 60 days of
 5-minute bars exist for free. A past edge is not a promise. Not financial
 advice.
 
+## Multi-layer analysis on any asset (`layers.py`)
+
+17 layers a trader would check (structure, several timeframes, Ichimoku,
+moving averages, volume, price action, RSI, MACD, ADX, CCI, macro, the
+correlation with a benchmark, VIX sentiment, relative strength, 60-day
+levels with Fibonacci zones, smart-money breaks of structure, seasonality),
+each written as an exact rule that votes +1, -1 or 0 as of a close, on 65
+assets: 40 stocks, 8 indices, 6 currencies, 6 commodities, 5 cryptos. The
+rules are in the docstring of `layers.py`.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/layers.py" backtest --write-model   # 10 years, 10-session horizon (~40 s)
+python3 "${CLAUDE_SKILL_DIR}/layers.py" backtest --classes crypto --horizon 5
+python3 "${CLAUDE_SKILL_DIR}/layers.py" now BTC-USD GC=F AAPL ^GSPC EURUSD=X
+```
+
+`backtest` measures, by asset class, how each layer's vote relates to the
+next move (IC and t-statistic, in the first two thirds of the dates and in
+the last third separately), which layers repeat each other, the return by
+share of bullish layers (including "90 % or more agree"), and a score whose
+weights are learned on the first two thirds only and tested on the last
+third. `now` shows today's layers, that score, how often the price was
+higher in that score's quintile out of sample (a measured frequency with its
+95 % interval, not a guess), a plan (entry at the close, stop 1.5 ATR,
+target 3 ATR) and a verdict: CONFIRM only in the top quintile of a class
+whose score held up out of sample, REJECT in the bottom quintile, WAIT
+otherwise.
+
+What it found (Nov 2026, Aug 2017 to Nov 2026, out of sample from Oct 2023):
+
+- **Crypto**: trend and momentum layers worked in both periods (Ichimoku,
+  RSI, ADX, CCI, volume, correlation with bitcoin; IC about 0.08 to 0.13).
+  More bullish layers came before bigger average moves, and the learned score
+  held up out of sample (top quintile +2.8 % in 10 days, bottom -1.4 %). The
+  gain is in the size of the moves: the price was higher only about half the
+  time in every quintile.
+- **Indices**: the opposite. The more layers were bullish, the WORSE the next
+  10 days (+0.48 % under 30 % bullish down to -0.39 % at 90 % or more, the
+  same order out of sample): indices tended to revert.
+- **Stocks, currencies, commodities**: no layer held up in both periods;
+  no score was validated.
+- **The "90 % of layers agree" rule** fired rarely (295 times in 150,000
+  days) and only helped in crypto. In indices and commodities it came before
+  losses.
+- Many layers repeat each other (RSI ~ timeframes 0.81, Ichimoku ~
+  timeframes 0.75, CCI ~ SMC 0.75...): counting them separately overstates
+  the agreement.
+
+Say with every result: these are measured relations, not promises; the list
+is today's assets (survivors), the data is free and unofficial, and futures
+are continuous contracts with roll jumps. Layers that cannot be tested with
+free history (news, on-chain data, the fear and greed index) are not here:
+show them as context, not as evidence. Not financial advice.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
