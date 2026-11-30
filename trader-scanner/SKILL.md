@@ -147,9 +147,15 @@ traders lean on most:
   through the breakout bar, and whether the breakout closed above it.
 - `bar_rvol`: the breakout bar's volume over the average bar since 9:35 (the
   9:30 bar is left out: it is always huge). 1.5 means 50 % more than usual.
-  A breakout on thin volume fails more often.
+  Traders often say a breakout on thin volume fails more often. The pack's
+  own backtest (`trader-timemachine/backtest.py orb`) did NOT confirm it: on
+  105 large stocks over 60 days (Sep to Nov 2026), breakouts with a 1.5x
+  volume bar averaged -0.13R against -0.07R for all of them. Treat both
+  numbers as information, not as a rule that works.
 
-They are shown on every hit. To keep only the strong ones, add
+Close above VWAP filters almost nothing here: a close above the opening
+range high is nearly always above VWAP too. They are shown on every hit.
+To keep only the strong ones, add
 `--min-bar-rvol 1.5` and/or `--above-vwap`; the scan says how many it
 dropped. On the reel's 10:15 scan these two filters keep 11 of the 42
 breakouts (TSLA's bar traded 1.19x, so it is dropped at 1.5).

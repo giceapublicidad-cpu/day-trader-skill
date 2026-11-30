@@ -118,6 +118,46 @@ which stretches (or calms) every drawn bar by that ratio, kept between 0.5
 and 2.5. The default is `off`, so the reel's numbers stay the same; in the
 reel, `auto` moves target first to 37.3 % and stop first to 33.8 %.
 
+## Backtest across many stocks (`backtest.py`)
+
+The Time Machine replays ONE plan on ONE stock. `backtest.py` asks the
+question to settle first: when the rule fires on ~100 stocks over a long
+stretch, does it make money after costs, and does it hold on data the rule
+was never judged on?
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/backtest.py" daily                 # the scanner's 5 daily setups, 5 years
+python3 "${CLAUDE_SKILL_DIR}/backtest.py" daily --horizon 5     # hold 5 sessions (5, 10 or 20)
+python3 "${CLAUDE_SKILL_DIR}/backtest.py" orb                   # opening-range breakouts, 60 days
+python3 "${CLAUDE_SKILL_DIR}/backtest.py" orb --target 2 --write
+```
+
+- **daily**: the scanner's own `find_setups`, as of every past close on the
+  63 closes the live scan sees. Buy the next open, sell the close 10
+  sessions later, 0.10 % costs. One open trade per stock and setup. The
+  baseline is buying EVERY day of the same stocks: a setup matters only if
+  it beats that. Also split by the market's trend and by relative strength.
+- **orb**: the pack's ORB rule (15-minute range, midpoint stop, 1R, out at
+  3:55 PM, 0.02 a share costs), with the volume, VWAP and market filters.
+- **Two periods.** The dates are split into the first two thirds and the
+  last third. EDGE means the 95 % interval beats the baseline in BOTH.
+  ONLY EARLIER or ONLY RECENT means it held in one part: not reliable.
+- Downloads are cached for the day in `trader/cache`, 4 at a time.
+
+What it found on Nov 27 2026 (105 large US stocks), so the user hears it
+plainly: **no setup showed an edge in both periods.** Daily: the 20-day
+breakout and the 20-day average reclaim did no better than buying any day;
+the bull flag beat it only in the last third; oversold and oversold bounce
+only in the first two thirds. ORB: every version lost money after costs
+(about -0.07R a trade, 47 % winners at 1R), and the volume filter made it
+worse, not better. Run it again before relying on any of this.
+
+Say the limits with every result: the list is today's big stocks
+(survivorship bias flatters the past), the data is free and unofficial,
+overlapping trades make the intervals optimistic, and only 60 days of
+5-minute bars exist for free. A past edge is not a promise. Not financial
+advice.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
