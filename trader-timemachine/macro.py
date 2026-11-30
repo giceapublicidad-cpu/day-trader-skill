@@ -400,14 +400,18 @@ def load_all(a, now, say):
         say("GPR skipped: install xlrd to read its .xls file")
     if not a.no_gdelt:
         start, end = datetime.date(2017, 1, 1), scan.to_eastern(now).date()
-        for t, q in THEMES.items():
-            say("GDELT: %s (one request a minute)..." % t)
-            raw = cached(a.cache, "gdelt-" + t, today, lambda q=q: gdelt(q, "timelinevolraw", start, end))
-            M["news_" + t] = Daily(parse_gdelt(raw, "timelinevolraw"))
-            time.sleep(0 if os.path.exists(os.path.join(a.cache, "macro-gdelt-%s-%s.gz" % (t, today))) else 65)
-        say("GDELT: tone of news on the economy...")
-        raw = cached(a.cache, "gdelt-tone-economy", today, lambda: gdelt("economy", "timelinetone", start, end))
-        M["tone"] = Daily(parse_gdelt(raw, "timelinetone"))
+        jobs = [("news_" + t, "gdelt-" + t, q, "timelinevolraw") for t, q in THEMES.items()]
+        jobs.append(("tone", "gdelt-tone-economy", "economy", "timelinetone"))
+        for key, name, q, mode in jobs:
+            fresh = not os.path.exists(os.path.join(a.cache, "macro-%s-%s.gz" % (name, today)))
+            say("GDELT: %s (one request a minute)..." % q)
+            try:
+                raw = cached(a.cache, name, today, lambda q=q, mode=mode: gdelt(q, mode, start, end))
+                M[key] = Daily(parse_gdelt(raw, mode))
+            except MCError as e:
+                say("  skipped: %s" % e)               # one theme missing does not stop the study
+            if fresh:
+                time.sleep(65)
     get = ly._getter(a, now)
     S = cx.load_series(get, "20y")
     for k, sym in (("tnx", "^TNX"), ("irx", "^IRX"), ("tip", "TIP")):
