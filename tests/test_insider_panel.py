@@ -174,5 +174,41 @@ class Improvements(unittest.TestCase):
         self.assertIn("BIG", top)
         self.assertNotIn("SMALLBUY", top)                 # an ordinary purchase is only in the full list
 
+
+class Geopolitics(unittest.TestCase):
+    def G(self, last_days_high):
+        mc = ip._mc()
+        days = [D(2022, 1, 1) + datetime.timedelta(days=k) for k in range(1500)]
+        g = {d: 100.0 for d in days}
+        for d in days[-last_days_high:]:
+            g[d] = 400.0
+        return {"gpr": mc.Daily(g), "act": mc.Daily(g), "threat": mc.Daily(g)}, days
+
+    def test_status_and_tags(self):
+        G, days = self.G(40)
+        st = ip.gpr_status(G, days[-1] + datetime.timedelta(days=1))
+        self.assertTrue(st["high"])
+        self.assertEqual(st["gpr30"], 400.0)
+        self.assertEqual(st["date"], days[-1].isoformat())
+        calm, days2 = self.G(0)
+        self.assertFalse(ip.gpr_status(calm, days2[-1])["high"])
+        L = ip.new_log()
+        L["events"] = [{"filed": days[-1].isoformat(), "out": {"60": {"excess": -2.0, "date": "x"}}},
+                       {"filed": days[1000].isoformat(), "out": {"60": {"excess": 1.0, "date": "y"}}}]
+        ip.tag_geo(L, G)
+        self.assertEqual([e["gpr_high"] for e in L["events"]], [True, False])
+        self.assertEqual(ip.record_by(L, 60, True), {"n": 1, "mean": -2.0})
+        self.assertEqual(ip.record_by(L, 20, True), {"n": 0, "mean": None})
+
+    def test_page_warns_when_high(self):
+        L = ip.new_log()
+        L["geo"] = {"date": "2026-11-29", "gpr30": 250.0, "pct3y": 0.95, "high": True, "threat_spike": True,
+                    "act_spike": False}
+        html = ip.page(ip.render(L, datetime.datetime(2026, 11, 30, 12, 0)))
+        for text in ("Riesgo geopolítico", "ALTO", "7 de 8 episodios", "Pico de amenazas", "¿Se cumple la pista"):
+            self.assertIn(text, html)
+        L["geo"]["high"] = False
+        self.assertIn("NORMAL", ip.page(ip.render(L, datetime.datetime(2026, 11, 30, 12, 0))))
+
 if __name__ == "__main__":
     unittest.main()

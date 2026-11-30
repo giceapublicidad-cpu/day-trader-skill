@@ -218,8 +218,10 @@ def rolling_stat_state(ix, day, short, long_, pct=None, ratio=None, low=False):
         med = statistics.median(hist)
         return cur >= ratio * med if med > 0 else None
     means = [mean(hist[j - short + 1:j + 1]) for j in range(short - 1, len(hist), max(1, short // 2))]
-    rank = sum(1 for m in means if m <= cur) / float(len(means))
-    return rank <= pct if low else rank >= pct
+    # strict: "high" means above that share of the past (a flat series is neither high nor low)
+    if low:
+        return sum(1 for m in means if m > cur) / float(len(means)) >= 1 - pct
+    return sum(1 for m in means if m < cur) / float(len(means)) >= pct
 
 
 def macro_states(M, S, day):
