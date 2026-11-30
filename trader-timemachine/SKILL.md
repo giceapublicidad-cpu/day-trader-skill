@@ -392,6 +392,69 @@ The only one leaning right was a big-volume up day (+0.28 %, t 2.3, WEAK),
 which is what one in 49 would show by chance. Before costs most edges are
 under 0.1 %.
 
+## Market climate and company context (`context.py`)
+
+Ten market states and eight company or market splits, all written down in
+the code BEFORE any result was seen, with the usual strict reading (|t| >= 3
+and the same sign in both halves of the years).
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/context.py" climate                  # ~20 s with a warm cache
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/context.py" insiders   # ~50 min cold (SEC numbers)
+```
+
+`climate`: VIX over 30, under 13, a 50 % spike, VIX over the 3-month VIX;
+bond fear (MOVE in its top fifth); credit stress (high yield losing to
+Treasuries); oil +20 %, gold +8 %, dollar +3 % in 20 sessions; the S&P 500
+10 % under its high. Daily Yahoo data over 20 years (range=max returns
+MONTHLY bars, which `layers.bars_from_chart` now refuses). `insiders`:
+purchases of large stocks split by revenue growth, the last earnings
+surprise, debt, profit, cheapness, the 12-month trend, the S&P 500 trend
+and the VIX.
+
+What it found (Nov 2026, 2007 to 2026 for the climate, 18,017 insider
+purchases for the splits): **no state and no split passed.**
+
+- After VIX over 30 the S&P 500 did +1.7 % in 20 sessions against +0.8 % on
+  all days (+5.4 % against +2.5 % in 60): the "fear overshoots" direction,
+  but only 16 separate episodes and t under 1.
+- The crypto strategy did worse on signals taken during a VIX spike
+  (-0.03R over 30 trades), a dollar surge (-0.17R, 15) or an oil shock
+  (+0.09R, 29) against about +0.28R otherwise: too few trades to act on.
+- Insider purchases did better with the S&P 500 over its 200-day average
+  (+0.44 points in 20 sessions, +1.04 in 60, the same sign in both halves)
+  and when revenue was growing (+0.48 in 20), but with t under 2. Debt,
+  profit, earnings surprise, cheapness and the VIX made no difference.
+
+These are leads to keep in the forward record, not filters to apply.
+
+## What the annual reports say (`textsignals.py`)
+
+The 10-Ks of the 300 most traded companies since 2015 (about 3,000
+reports, ~12 minutes the first time, then cached per company), reduced to
+numbers fixed before any result: similarity with the previous 10-K on
+content words ("Lazy Prices"), tone and uncertainty (a reduced finance word
+list), and demand, innovation, supply-risk and geopolitical phrases with
+their change from the year before. Each month a stock carries its latest
+10-K filed by then. Same monthly test as `fundamentals.py`.
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/textsignals.py" backtest
+```
+
+What it found (Nov 2026, 3,020 reports, Nov 2017 to Oct 2026): **no text
+factor passed.** Text similarity (the "Lazy Prices" effect) was flat in
+these large stocks. The closest: a POSITIVE tone came before slightly WORSE
+months in both periods (IC -0.02 and -0.05, t -1.7 and -2.2), the opposite
+of the hypothesis; talk of demand leaned the right way (IC +0.02 and +0.03,
+t near 1). Whole-universe returns here (+30 % a year out of sample) show how
+much today's most traded stocks flatter the past: survivorship bias.
+
+The top-minus-bottom fifth used to break ties by the next return, which
+inflated the spread of factors with many equal values (most reports never
+say "record demand"). Fixed, with a test; the ICs and verdicts were not
+affected.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there

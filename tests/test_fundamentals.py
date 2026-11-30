@@ -148,5 +148,27 @@ class Run(unittest.TestCase):
         self.assertIn("Fundamental + price factors", "\n".join(fd.report(doc)))
 
 
+
+class Ties(unittest.TestCase):
+    def test_tied_values_do_not_borrow_the_return(self):
+        # half the stocks have the factor at 0 (tied), the rest at random; the return is pure noise:
+        # the top-minus-bottom spread must be noise too, not sorted by the return inside the ties
+        rnd = random.Random(9)
+        spy_d = [d for d in (D(2016, 1, 4) + datetime.timedelta(days=k) for k in range(3000)) if d.weekday() < 5][:1800]
+        spy = {"d": spy_d, "c": [100.0] * len(spy_d)}
+        ends = fd.fx.month_end_index(spy_d)
+        panels = {}
+        for s in range(100):
+            pnl = {}
+            for key, i in ends.items():
+                if i < 252:
+                    continue
+                f = dict.fromkeys(fd.ALL)
+                f["roe"] = 0.0 if s < 60 else rnd.random()
+                pnl[key] = {"f": f, "dv": 1e8 + s, "px": 50.0, "next": rnd.gauss(0, 0.05), "i": i}
+            panels["S%03d" % s] = pnl
+        doc = fd.run(panels, spy, top=100, names=["roe"])
+        self.assertLess(abs(doc["factors"]["roe"]["all"]["spread_pct_month"]), 1.0)
+
 if __name__ == "__main__":
     unittest.main()
