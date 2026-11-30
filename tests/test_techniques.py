@@ -67,6 +67,17 @@ class Signals(unittest.TestCase):
         self.assertTrue(I["s50"][i] > I["s200"][i] and I["s50"][i - 1] <= I["s200"][i - 1])
         self.assertFalse(any(tq.signals_at(b, I, k)["death_cross"] for k in range(i, len(c))))
 
+    def test_a_frozen_quote_does_not_break_the_indicators(self):
+        c = walk(400, 5)
+        for i in range(200, 220):
+            c[i] = c[199]
+        b = daily(c)
+        for i in range(200, 220):
+            b["h"][i] = b["l"][i] = b["o"][i] = c[199]
+        I = tq.indicators(b)
+        self.assertEqual(I["stk"][218], 50.0)
+        self.assertIsNotNone(I["std"][-1])
+
     def test_new_52w_high_and_three_up_days(self):
         c = [100.0 * 1.001 ** i for i in range(400)]
         c[350] *= 1.03                                  # a jump closes above every high of the past year

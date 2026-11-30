@@ -148,7 +148,8 @@ def indicators(b):
     I["macd"], I["sig"] = macd, ly.ema_opt(macd, 9)
     I["atr"], I["adx"], I["pdi"], I["mdi"] = ly.atr_adx(h, l, c)
     hi14, lo14 = rolling_max(h, 14), rolling_min(l, 14)
-    k = [None if hi14[i] is None or hi14[i] == lo14[i] else 100 * (c[i] - lo14[i]) / (hi14[i] - lo14[i])
+    # a 14-day window with no range at all (a halted or frozen quote) is neutral: 50
+    k = [None if hi14[i] is None else 50.0 if hi14[i] == lo14[i] else 100 * (c[i] - lo14[i]) / (hi14[i] - lo14[i])
          for i in range(n)]
     I["stk"] = k
     I["std"] = ly.ema_opt(k, 3)
