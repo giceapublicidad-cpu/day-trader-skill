@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""Insider purchases in large US stocks, watched day by day, with a forward record.
+Standard library only. The page it writes (acciones.html) is in Spanish.
+
+    SEC_USER_AGENT="Name email" python3 insider_panel.py --log insider-log.json --site site
+    python3 insider_panel.py --log insider-log.json --site site --backfill-days 30
+
+What insiders.py found (Nov 2026): open-market purchases by insiders of large stocks beat the
+market by about +0.5 % over 20 sessions and +1.1 % over 60, after costs, every year since 2021
+(not in 2017, 2019, 2020). This tool watches that signal going forward, so it can be checked on
+data nobody has seen:
+
+1. The pool: today's 1,000 most traded US stocks (refreshed weekly, kept in the log), mapped to
+   SEC CIK numbers.
+2. Every SEC business day not yet read: the daily form index; the Form 4s of those issuers;
+   each one parsed for open-market purchases (transaction code P, acquired). One event per stock
+   and filing day.
+3. The forward record: each event is entered at the next session's open after the filing day,
+   and at 20 and 60 sessions its return is compared with SPY's over the same days, minus 0.10 %
+   costs. (The backtest compared with all liquid stocks; SPY is the simpler yardstick here.)
+4. The page: recent purchases, the running record with its 95 % interval, the backtest year by
+   year, and what it cannot promise.
+
+The log (JSON) is the memory between runs: the GitHub workflow keeps it on the `panel` branch.
+Not financial advice.
+"""
+
+import argparse
+import datetime
+import importlib.util
+import json
+import math
+import os
+import re
+import statistics
+import sys
+import xml.etree.ElementTree as ET
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location("ip_" + name, os.path.join(HERE, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+ly = _load("layers")
+fx = _load("factors")
+fd = _load("fundamentals")
+db = _load("dashboard")
+scan = ly.scan
+
+INDEX_URL = "https://www.sec.gov/Archives/edgar/daily-index/%d/QTR%d/form.%s.idx"
+ARCHIVE = "https://www.sec.gov/Archives/"
+HORIZONS = (20, 60)
+COST_PCT = 0.10
+POOL_DAYS = 7
+BACKTEST = {  # insiders.py, large stocks, open-market purchases, measured Nov 2026
+    "measured": "2026-11", "events": 16654, "excess_20": 0.52, "t_20": 3.9, "excess_60": 1.13, "t_60": 4.1,
+    "years": [("2017", -0.4), ("2018", 0.9), ("2019", -0.9), ("2020", -0.5), ("2021", 1.3), ("2022", 0.8),
+              ("2023", 0.4), ("2024", 1.7), ("2025", 0.6), ("2026*", 3.5)]}
+ROLE_ES = {"ceo_cfo": "CEO/CFO", "officer": "Directivo", "director": "Consejero", "owner": "Accionista 10 %"}
+
+
+class IPError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- SEC: index and Form 4
+
+def parse_index(text):
+    """A daily form.idx -> [(form, cik, file)] for Form 4 rows."""
+    out = []
+    for line in text.splitlines():
+        if not line.startswith("4 "):
+            continue
+        m = re.search(r"\s(\d{1,10})\s+(\d{8})\s+(edgar/\S+)\s*$", line)
+        if m:
+            out.append(("4", int(m.group(1)), m.group(3)))
+    return out
+
+
+def _txt(node, path):
+    el = node.find(path)
+    return (el.text or "").strip() if el is not None and el.text else ""
+
+
+def parse_form4(doc):
+    """A Form 4 submission (.txt with the XML inside) -> dict, or None.
+    {"symbol", "issuer", "owners": [(cik, name, role)], "value", "shares", "price", "plan"} for the
+    open-market purchases (code P, acquired) only; None when there is none."""
+    i, j = doc.find("<ownershipDocument"), doc.find("</ownershipDocument>")
+    if i < 0 or j < 0:
+        return None
+    try:
+        root = ET.fromstring(doc[i:j + len("</ownershipDocument>")])
+    except ET.ParseError:
+        return None
+    if _txt(root, "documentType") != "4":
+        return None
+    value = shares = 0.0
+    for t in root.findall("nonDerivativeTable/nonDerivativeTransaction"):
+        code = _txt(t, "transactionCoding/transactionCode")
+        ad = _txt(t, "transactionAmounts/transactionAcquiredDisposedCode/value")
+        try:
+            sh = float(_txt(t, "transactionAmounts/transactionShares/value") or 0)
+            px = float(_txt(t, "transactionAmounts/transactionPricePerShare/value") or 0)
+        except ValueError:
+            continue
+        if code == "P" and ad == "A" and sh > 0 and px > 0 and sh * px <= 5e9:
+            value += sh * px
+            shares += sh
+    if value <= 0:
+        return None
+    owners = []
+    for o in root.findall("reportingOwner"):
+        title = _txt(o, "reportingOwnerRelationship/officerTitle").lower()
+        is_off = _txt(o, "reportingOwnerRelationship/isOfficer") in ("1", "true")
+        is_dir = _txt(o, "reportingOwnerRelationship/isDirector") in ("1", "true")
+        words = re.split(r"[^a-z]+", title)
+        if "chief executive" in title or "chief financial" in title or "ceo" in words or "cfo" in words:
+            role = "ceo_cfo"
+        elif is_off:
+            role = "officer"
+        elif is_dir:
+            role = "director"
+        else:
+            role = "owner"
+        owners.append((_txt(o, "reportingOwnerId/rptOwnerCik"), _txt(o, "reportingOwnerId/rptOwnerName"), role))
+    return {"symbol": _txt(root, "issuer/issuerTradingSymbol").upper(), "issuer": _txt(root, "issuer/issuerName"),
+            "owners": owners, "value": round(value, 2), "shares": shares, "price": round(value / shares, 4),
+            "plan": _txt(root, "aff10b5One") in ("1", "true")}
+
+
+def business_days(start, end):
+    d, out = start, []
+    while d <= end:
+        if d.weekday() < 5:
+            out.append(d)
+        d += datetime.timedelta(days=1)
+    return out
+
+
+def read_day(day, ciks, ua, say=None):
+    """All open-market purchases filed on `day` by insiders of the issuers in `ciks`."""
+    q = (day.month - 1) // 3 + 1
+    try:
+        idx = fd.sec_get(INDEX_URL % (day.year, q, day.strftime("%Y%m%d")), ua)
+    except fd.FDError as e:
+        if "HTTP 403" in str(e) or "no XBRL" in str(e) or "404" in str(e):
+            return None                                   # a holiday, or not published yet
+        raise
+    files = sorted({f for _, cik, f in parse_index(idx) if cik in ciks})
+    found = []
+    for f in files:
+        try:
+            p = parse_form4(fd.sec_get(ARCHIVE + f, ua))
+        except fd.FDError:
+            continue
+        if p:
+            p["filed"] = day.isoformat()
+            p["file"] = f
+            found.append(p)
+    if say:
+        say("  %s: %d Form 4 of large issuers, %d with purchases" % (day, len(files), len(found)))
+    return found
+
+
+# ---------------------------------------------------------------- the log
+
+def new_log():
+    return {"version": 1, "pool": {"date": None, "symbols": {}}, "days_read": [], "events": []}
+
+
+def add_events(log, purchases):
+    """Group purchases into one event per stock and filing day; keep events already there."""
+    have = {(e["symbol"], e["filed"]) for e in log["events"]}
+    group = {}
+    for p in purchases:
+        if not p["symbol"] or p["symbol"] not in log["pool"]["symbols"]:
+            continue
+        k = (p["symbol"], p["filed"])
+        g = group.setdefault(k, {"symbol": p["symbol"], "issuer": p["issuer"], "filed": p["filed"], "value": 0.0,
+                                 "insiders": {}, "filings": []})
+        if p["file"] in g["filings"]:
+            continue
+        g["filings"].append(p["file"])
+        g["value"] = round(g["value"] + p["value"], 2)
+        for cik, name, role in p["owners"]:
+            g["insiders"][cik or name] = [name, role]
+    added = 0
+    for k, g in sorted(group.items()):
+        if k in have:
+            continue
+        g["insiders"] = [[n, r] for n, r in g["insiders"].values()]
+        g["entry"] = None
+        g["out"] = {}
+        log["events"].append(g)
+        added += 1
+    log["events"].sort(key=lambda e: (e["filed"], e["symbol"]))
+    return added
+
+
+def settle(log, get_bars, spy, today):
+    """Fill each event's entry (the next session's open after filing) and, once there, its
+    20- and 60-session result against SPY over the same days."""
+    pending = [e for e in log["events"] if e["entry"] is None or len(e["out"]) < len(HORIZONS)]
+    cache = {}
+    for e in pending:
+        if e["symbol"] not in cache:
+            try:
+                cache[e["symbol"]] = get_bars(e["symbol"])
+            except (ly.LYError, scan.ScanError):
+                cache[e["symbol"]] = None
+        b = cache[e["symbol"]]
+        if not b:
+            continue
+        filed = datetime.date.fromisoformat(e["filed"])
+        k = next((i for i in range(len(b["d"]) - 1, -1, -1) if b["d"][i] <= filed), None)
+        if k is None or k + 1 >= len(b["d"]):
+            continue
+        sk = next((i for i in range(len(spy["d"]) - 1, -1, -1) if spy["d"][i] <= filed), None)
+        e["entry"] = {"date": b["d"][k + 1].isoformat(), "price": round(b["o"][k + 1], 4)}
+        e["last"] = {"date": b["d"][-1].isoformat(), "price": round(b["c"][-1], 4)}
+        for h in HORIZONS:
+            if str(h) in e["out"] or k + h >= len(b["c"]) or sk is None or sk + h >= len(spy["c"]):
+                continue
+            r = (b["c"][k + h] / b["o"][k + 1] - 1) * 100
+            m = (spy["c"][sk + h] / spy["o"][sk + 1] - 1) * 100
+            e["out"][str(h)] = {"date": b["d"][k + h].isoformat(), "ret": round(r, 3), "spy": round(m, 3),
+                                "excess": round(r - m - COST_PCT, 3)}
+    log["settled_at"] = today.isoformat()
+
+
+def record(log, h):
+    xs = [e["out"][str(h)]["excess"] for e in log["events"] if str(h) in e["out"]]
+    if not xs:
+        return {"n": 0}
+    n, m = len(xs), statistics.mean(xs)
+    half = 1.96 * statistics.stdev(xs) / math.sqrt(n) if n > 1 else None
+    wins = sum(1 for x in xs if x > 0)
+    return {"n": n, "mean": round(m, 3), "ci95": (round(m - half, 3), round(m + half, 3)) if half else None,
+            "beat": round(wins / float(n), 3), "beat_ci95": ly.tm.wilson(wins, n)}
+
+
+# ---------------------------------------------------------------- the page
+
+def money(x):
+    return "{:,.0f}".format(x) if x >= 1000 else "{:,.2f}".format(x)
+
+
+def render(log, now):
+    e = db.e
+    today = now.date()
+    recent = [x for x in log["events"] if (today - datetime.date.fromisoformat(x["filed"])).days <= 45]
+    recent.sort(key=lambda x: (x["filed"], x["value"]), reverse=True)
+    rows = []
+    for x in recent:
+        roles = ", ".join(sorted({ROLE_ES.get(r, r) for _, r in x["insiders"]}))
+        ent, last = x.get("entry"), x.get("last")
+        chg = (last["price"] / ent["price"] - 1) * 100 if ent and last else None
+        res = []
+        for h in HORIZONS:
+            o = x["out"].get(str(h))
+            res.append("<span class='%s'>%+.1f %%</span>" % ("up" if o["excess"] > 0 else "down", o["excess"])
+                       if o else "<span class='sub'>pendiente</span>")
+        rows.append("<tr><td><b>%s</b><br><span class='sub'>%s</span></td><td>%s</td><td>%s</td>"
+                    "<td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
+                    "<td class='num'>%s</td></tr>"
+                    % (e(x["symbol"]), e(x["issuer"][:28]), e(x["filed"]), e(roles), money(x["value"]),
+                       money(ent["price"]) if ent else "<span class='sub'>mañana</span>",
+                       ("%+.1f %%" % chg) if chg is not None else "", res[0], res[1]))
+    r20, r60 = record(log, 20), record(log, 60)
+
+    def kpi(r, h):
+        if not r["n"]:
+            return "<div class='kpi'><b>0</b><span>señales con %d sesiones cumplidas (aún ninguna)</span></div>" % h
+        ci = r.get("ci95")
+        return ("<div class='kpi'><b>%+.2f %%</b><span>media frente al S&amp;P 500 a %d sesiones, %d señales%s; "
+                "superaron al índice el %.0f %%</span></div>"
+                % (r["mean"], h, r["n"], (" [%+.2f a %+.2f]" % ci) if ci else "", 100 * r["beat"]))
+    years = "".join("<td class='num %s'>%+.1f</td>" % ("up" if v > 0 else "down", v) for _, v in BACKTEST["years"])
+    started = log["days_read"][0] if log["days_read"] else "n/d"
+    body = ["<div class='tdash'><style>%s</style>" % db.CSS,
+            "<p class='sub'><a href='index.html'>Panel cripto</a> · <b>Acciones: compras de directivos</b></p>",
+            "<h1>Acciones: compras de directivos</h1>",
+            "<div class='sub'>Generado %s · formularios 4 de la SEC leídos desde %s · %d empresas grandes vigiladas</div>"
+            % (e(now.strftime("%Y-%m-%d %H:%M UTC")), e(started), len(log["pool"]["symbols"])),
+            "<div class='card warn'><b>En observación, no es una señal de compra validada en vivo.</b> En el backtest "
+            "(2017 a 2026, %s compras en empresas grandes) las acciones superaron al mercado en <b>%+.2f %%</b> a 20 "
+            "sesiones y <b>%+.2f %%</b> a 60, ya descontados los costos; pero fallaron en 2017, 2019 y 2020. Este "
+            "registro comprueba si sigue funcionando con datos nuevos.</div>"
+            % ("{:,}".format(BACKTEST["events"]), BACKTEST["excess_20"], BACKTEST["excess_60"]),
+            "<h2>Registro hacia adelante (desde %s)</h2><div class='card'><div class='grid'>%s%s</div>"
+            "<p class='sub'>Cada compra se cuenta desde la apertura siguiente a su publicación y se compara con el "
+            "S&amp;P 500 en las mismas fechas, menos 0,10 %% de costos. Con pocas señales el resultado es ruido: "
+            "hacen falta cientos para sacar conclusiones.</p></div>" % (e(started), kpi(r20, 20), kpi(r60, 60)),
+            "<h2>Compras recientes (últimos 45 días)</h2><div class='card tbl'><table><tr><th>Acción</th>"
+            "<th>Publicada</th><th>Quién</th><th>Importe USD</th><th>Entrada*</th><th>Desde entrada</th>"
+            "<th>20 ses.**</th><th>60 ses.**</th></tr>%s</table><p class='sub'>* Apertura de la sesión siguiente a la "
+            "publicación. ** Resultado frente al S&amp;P 500, menos costos.</p></div>"
+            % ("".join(rows) or "<tr><td colspan='8'>Aún no hay compras registradas.</td></tr>"),
+            "<h2>El backtest, año por año</h2><div class='card tbl'><table><tr>%s</tr><tr>%s</tr></table>"
+            "<p class='sub'>Diferencia media frente al mercado a 20 sesiones, %%. * 2026: solo el primer trimestre. "
+            "Medido en %s.</p></div>" % ("".join("<th>%s</th>" % y for y, _ in BACKTEST["years"]), years,
+                                         BACKTEST["measured"]),
+            "<div class='card'><b>Cómo leerlo.</b><ul><li>Una compra de un directivo con su propio dinero es "
+            "información pública, no privilegiada: se publica hasta 2 días hábiles después.</li><li>La ventaja medida "
+            "es pequeña (alrededor de 1 %% en 3 meses) y desigual entre años: no es para concentrar el capital en "
+            "una sola señal.</li><li>Las ventas de directivos NO resultaron una señal de alarma en el backtest.</li>"
+            "<li>No es asesoría financiera.</li></ul></div></div>"]
+    return "\n".join(body)
+
+
+def page(body):
+    return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
+            "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
+            "<meta http-equiv='refresh' content='3600'><title>Compras de directivos</title></head>"
+            "<body style='margin:0'>%s</body></html>" % body)
+
+
+# ---------------------------------------------------------------- command
+
+def refresh_pool(log, a, now, ua, say):
+    pool = log["pool"]
+    if pool["date"] and (now.date() - datetime.date.fromisoformat(pool["date"])).days < POOL_DAYS:
+        return
+    say("Refreshing the pool of large stocks...")
+    syms = fx.liquid_pool(a.pool, a, now)
+    m = json.loads(fd.sec_get(fd.TICKERS_URL, ua))
+    cik = {v["ticker"].upper().replace("-", "."): int(v["cik_str"]) for v in m.values()}
+    pool["symbols"] = {s: cik[s] for s in syms if s in cik}
+    pool["date"] = now.date().isoformat()
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Insider purchases watch and forward record (acciones.html).")
+    ap.add_argument("--log", default="trader/insider-log.json")
+    ap.add_argument("--site", default="trader/site")
+    ap.add_argument("--pool", type=int, default=1000)
+    ap.add_argument("--backfill-days", type=int, default=7, help="calendar days to read on the first run (7)")
+    ap.add_argument("--max-days", type=int, default=10, help="SEC days read in one run at most (10)")
+    ap.add_argument("--cache", default=ly.CACHE)
+    ap.add_argument("--now")
+    a = ap.parse_args(argv)
+    a.offline, a.no_cache, a.json = None, False, False
+    now = scan.parse_now(a.now)
+
+    def say(msg):
+        print(msg, file=sys.stderr)
+    log = new_log()
+    if os.path.exists(a.log):
+        try:
+            with open(a.log, encoding="utf-8") as fh:
+                loaded = json.load(fh)
+            if loaded.get("version") == 1:
+                log = loaded
+        except (OSError, ValueError):
+            pass
+    status = "ok"
+    try:
+        ua = fd.user_agent()
+        refresh_pool(log, a, now, ua, say)
+        ciks = set(log["pool"]["symbols"].values())
+        today = scan.to_eastern(now).date()
+        start = (datetime.date.fromisoformat(log["days_read"][-1]) + datetime.timedelta(days=1)
+                 if log["days_read"] else today - datetime.timedelta(days=a.backfill_days))
+        todo = business_days(start, today - datetime.timedelta(days=1))[:a.max_days]
+        for d in todo:
+            if not scan.trading_day(d)[0]:
+                log["days_read"].append(d.isoformat())    # a market holiday: SEC files no index either
+                continue
+            found = read_day(d, ciks, ua, say)
+            if found is None and (today - d).days <= 1:
+                break                                     # yesterday's index not published yet: next run
+            if found:
+                say("    %d new events" % add_events(log, found))
+            log["days_read"].append(d.isoformat())
+        get = ly._getter(a, now)
+        spy = get("SPY", "1y")
+        settle(log, lambda s: get(s, "1y"), spy, today)
+    except fd.FDError as ex:
+        status = "SEC: %s" % ex
+        say("insider_panel.py: %s (the page is written from the log as it is)" % ex)
+    except (ly.LYError, scan.ScanError) as ex:
+        status = "prices: %s" % ex
+        say("insider_panel.py: %s" % ex)
+    log["status"] = status
+    for path, text in ((a.log, json.dumps(log, indent=1, ensure_ascii=False)),
+                       (os.path.join(a.site, "acciones.html"), page(render(log, now)))):
+        d = os.path.dirname(path)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+    print("Wrote %s and %s: %d events, %d days read, status %s." % (a.log, os.path.join(a.site, "acciones.html"),
+                                                                    len(log["events"]), len(log["days_read"]), status))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

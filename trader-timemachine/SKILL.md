@@ -345,6 +345,18 @@ make the t-statistics somewhat optimistic, 8 signals x 3 groups x 3
 horizons were tested, and an edge that fades for years can come back or
 not. Not financial advice.
 
+**Watching it going forward (`insider_panel.py`).** Every SEC business day
+the scheduled workflow reads the daily form index, the Form 4s of today's
+1,000 most traded stocks (refreshed weekly) and keeps the open-market
+purchases: one event per stock and filing day, entered at the next open,
+and judged at 20 and 60 sessions against SPY over the same days, minus
+0.10 %. The log (`insider-log.json`) lives on the `panel` branch next to the
+page `acciones.html`; market holidays are skipped. The workflow needs the
+repository secret `SEC_USER_AGENT` (Settings, Secrets and variables,
+Actions); without it the page is written from the log with a note. To read
+the latest without running anything:
+`gh api "repos/<owner>/day-trader-skill/contents/insider-log.json?ref=panel" -H "Accept: application/vnd.github.raw"`.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or

@@ -1,6 +1,7 @@
-# Rebuilds the crypto dashboard every 4 hours and publishes it with GitHub Pages
-# (branch `panel`). The first run of the day is 15 minutes after the daily crypto
-# close (00:00 UTC), when the signals can change; the others refresh prices.
+# Rebuilds the crypto dashboard and the insider purchases page every 4 hours and
+# publishes both with GitHub Pages (branch `panel`, which also keeps the insider log).
+# The first run of the day is 15 minutes after the daily crypto close (00:00 UTC),
+# when the signals can change; the others refresh prices.
 name: Panel cripto
 
 on:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +27,16 @@ jobs:
           python-version: "3.12"
       - name: Build the dashboard
         run: python3 trader-timemachine/dashboard.py --site site --out site-tmp/d.html --fragment site-tmp/f.html --json-out site-tmp/d.json
+      - name: Restore the insider log from the last publication
+        run: |
+          git fetch -q --depth=1 origin panel || true
+          git show origin/panel:insider-log.json > site/insider-log.json 2>/dev/null || rm -f site/insider-log.json
+      - name: Insider purchases page (acciones.html)
+        # The SEC asks for a name and an email: kept as the repository secret SEC_USER_AGENT.
+        # Without it the page is still written from the log, with a note.
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python3 trader-timemachine/insider_panel.py --log site/insider-log.json --site site --backfill-days 30 --max-days 30
       - name: Publish to the panel branch
         run: |
           cd site
