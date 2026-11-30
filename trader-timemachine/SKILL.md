@@ -258,6 +258,134 @@ explain: the verdict, the slot (inside the cap or not), the measured
 probability with its interval, the plan and the size at their risk. Say
 when there is no signal. Not financial advice.
 
+## Monthly stock factors (`factors.py`)
+
+Stocks are ranked against each other once a month, not timed one by one
+like crypto. `factors.py backtest` reads today's ~1,000 most traded US
+common stocks, and each month takes the 500 most traded at THAT date
+(price $5 or more), so the universe is chosen with what was known then.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/factors.py" backtest                 # ~2 minutes with a cold cache
+python3 "${CLAUDE_SKILL_DIR}/factors.py" backtest --top 300 --pool 600
+```
+
+Phase 1 factors, from prices only: 12-1 month momentum, 1-month reversal,
+low volatility, distance to the 52-week high, and the 200-day trend. For
+each: the monthly rank correlation with next month's return (IC) and its
+t-statistic across months, in the first two thirds and the last third, and
+the top fifth minus the bottom fifth. Weights come only from factors with
+t >= 2 in the first two thirds. If none qualifies there is no score and the
+report says so instead of pretending to pick stocks.
+
+What it found (Nov 2026, Nov 2017 to Oct 2026, out of sample from Nov
+2023): **no price factor worked** in the 500 most traded US stocks. Every
+IC was between -0.05 and +0.02 with t under 2 in both periods. The S&P 500
+did +16.9 % a year out of sample; buying the whole universe equally did
++15.9 %. A test plants a factor in synthetic stocks and checks that the
+backtest finds it, so the empty result is not a blind spot.
+
+Phase 2 is `fundamentals.py`: the company's own numbers from SEC EDGAR,
+point in time (each value used only from the day it was filed; cash flow
+quarters derived from year-to-date figures; prices un-adjusted for splits
+to get each day's market value).
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/fundamentals.py" backtest   # ~5 minutes
+```
+
+SEC requires a User-Agent with a real name and email. Ask the user which to
+use, pass it only in SEC_USER_AGENT (or `sec_user_agent` in the git-ignored
+trader/config.json), and never write it into the repository.
+
+What it found (Nov 2026, same months and universe as phase 1): **none of
+the 9 fundamental factors worked** either: gross profitability, ROE,
+revenue growth, earnings surprise, earnings and free-cash-flow yield, low
+leverage, low accruals, low asset growth. The closest, gross profitability
+(t 1.9 in the first two thirds), was flat out of sample. Gross profit is
+tagged by only about a third of these companies (banks and many service
+firms do not report it); the others cover 50 to 91 %. Insider buying (Form
+4) is tested separately below.
+
+## Insider trades (`insiders.py`)
+
+The SEC's quarterly Insider Transactions Data Sets hold every Form 4. The
+study keeps open-market purchases and sales (sales under a 10b5-1 plan are
+left out of the sale signals; trades worth over $5 billion are dropped as
+typos) and dates each event by its FILING day, the day the public can know.
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/insiders.py" backtest   # ~4 minutes the first time
+python3 "${CLAUDE_SKILL_DIR}/insiders.py" backtest --horizon 60
+```
+
+Entry at the next open; excess over every liquid stock over the same days
+at 5, 20 and 60 sessions, after 0.10 % (large, $10M+ a day) or 0.30 %
+(small, $1M to $10M) costs; t over filing dates; the verdict rules of
+`techniques.py`.
+
+What it found (Nov 2026, filings 2017 to Q1 2026, 255,556 events, prices
+for 2,696 of 4,000 stocks):
+
+- **Open-market purchases by insiders of LARGE stocks: WORKS.** +0.52 %
+  over the market in 20 sessions (t 3.9) and +1.13 % in 60 (t 4.1), after
+  costs. Not every year: negative in 2017, 2019 and 2020, positive in every
+  year from 2021. Purchases by non-executive directors were close (+0.65 %
+  in 20 sessions, t 4.1) but less consistent across years.
+- Purchases of $100k or more, by the CEO or CFO, in clusters of 3 insiders,
+  or after a 15 % drop: no edge on their own.
+- Small stocks: nothing. A third of the stocks with insider trades have no
+  price on Yahoo any more (delisted), so small stocks are the most biased.
+- Large voluntary sales and clusters of sellers were not bearish: the stocks
+  did slightly BETTER than the market after them (insiders tend to sell
+  after a rise, and the rise went on).
+
+Say with every result: survivorship bias, overlapping 60-session windows
+make the t-statistics somewhat optimistic, 8 signals x 3 groups x 3
+horizons were tested, and an edge that fades for years can come back or
+not. Not financial advice.
+
+**Watching it going forward (`insider_panel.py`).** Every SEC business day
+the scheduled workflow reads the daily form index, the Form 4s of today's
+1,000 most traded stocks (refreshed weekly) and keeps the open-market
+purchases: one event per stock and filing day, entered at the next open,
+and judged at 20 and 60 sessions against SPY over the same days, minus
+0.10 %. The log (`insider-log.json`) lives on the `panel` branch next to the
+page `acciones.html`; market holidays are skipped. The workflow needs the
+repository secret `SEC_USER_AGENT` (Settings, Secrets and variables,
+Actions); without it the page is written from the log with a note. To read
+the latest without running anything:
+`gh api "repos/<owner>/day-trader-skill/contents/insider-log.json?ref=panel" -H "Accept: application/vnd.github.raw"`.
+
+## Every classic technical signal, year by year (`techniques.py`)
+
+49 signals a chart reader uses, each an exact rule with a direction (BUY or
+SELL): moving-average and MACD crosses, RSI, stochastic, Williams %R, CCI,
+Bollinger, Donchian and 52-week breakouts, ADX, Parabolic SAR, Ichimoku,
+volume spikes, gaps, candlesticks (engulfing, hammer, shooting star, NR7),
+Fibonacci pullbacks. Tested on ~1,000 liquid US stocks over 10 years.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/techniques.py" backtest            # ~2 minutes with a warm cache
+python3 "${CLAUDE_SKILL_DIR}/techniques.py" backtest --horizon 20
+```
+
+Each event's return (next open to 1, 5, 10 or 20 sessions later) is taken
+against the average of ALL the stocks over the same days, so a rising
+market gives no credit, and 0.10 % costs come off. Events of the same day
+are averaged first and the t-statistic is over dates. The verdict is strict
+because 49 signals are tested at once: WORKS needs |t| >= 3, the same sign
+in both halves of the years and in 70 % of the years.
+
+What it found (Nov 2026, Dec 2017 to Oct 2026, 980 stocks): **none of the
+49 signals works**, at any horizon. Four BUY signals were REVERSED at 10
+sessions (pullback to the 50-day average in an uptrend, Williams %R leaving
+-80, crossing above the Ichimoku cloud, MACD crossing its signal line): the
+stocks did slightly WORSE than the market after them (-0.2 % after costs).
+The only one leaning right was a big-volume up day (+0.28 %, t 2.3, WEAK),
+which is what one in 49 would show by chance. Before costs most edges are
+under 0.1 %.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
