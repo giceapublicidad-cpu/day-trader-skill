@@ -59,7 +59,7 @@ class Basics(unittest.TestCase):
         for sym, cls in (("AAPL", "stock"), ("^GSPC", "index"), ("EURUSD=X", "fx"), ("GC=F", "commodity"),
                          ("BTC-USD", "crypto"), ("XYZ", "stock"), ("^IBEX", "index"), ("ADA-USD", "crypto")):
             self.assertEqual(ly.asset_class(sym), cls, sym)
-        self.assertEqual(sum(len(v) for v in ly.UNIVERSE.values()), 65)
+        self.assertEqual(sum(len(v) for v in ly.UNIVERSE.values()), 74)   # 14 cryptos
 
     def test_chart_path_quotes_symbols(self):
         self.assertEqual(ly.chart_path("^GSPC", "10y"), "/v8/finance/chart/%5EGSPC?range=10y&interval=1d")
@@ -236,6 +236,105 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("unknown class", err)
 
+
+
+class Strategy(unittest.TestCase):
+    def series(self, closes, highs, lows):
+        d0 = datetime.date(2024, 1, 1)
+        n = len(closes)
+        return {"d": [d0 + datetime.timedelta(days=i) for i in range(n)], "o": list(closes), "h": highs, "l": lows,
+                "c": list(closes), "v": [1.0] * n}
+
+    def test_trade_path_stop_first_target_and_time(self):
+        n = 40
+        c = [100.0] * n
+        b = self.series(c, [101.0] * n, [99.0] * n)
+        p = ly.prepare(b)
+        atr = p["atr"][20]
+        self.assertAlmostEqual(atr, 2.0)
+        # quiet market: neither level is touched, out at the close 10 bars later
+        t = ly.trade_path(b, p, 20, 1.5, 3.0, 10, 0.0)
+        self.assertEqual((t["outcome"], t["days"], t["R"]), ("time", 10, 0.0))
+        self.assertEqual((t["stop"], t["target"]), (97.0, 106.0))
+        # a bar that touches both counts as the stop
+        b["h"][23], b["l"][23] = 110.0, 90.0
+        t = ly.trade_path(b, p, 20, 1.5, 3.0, 10, 0.0)
+        self.assertEqual((t["outcome"], t["R"], t["days"]), ("stop", -1.0, 3))
+        # the target alone: +2R, minus costs in R
+        b["l"][23] = 99.0
+        t = ly.trade_path(b, p, 20, 1.5, 3.0, 10, 0.20)
+        self.assertEqual(t["outcome"], "target")
+        self.assertAlmostEqual(t["R"], 2.0 - 0.002 * 100 / 3.0)
+        self.assertIsNone(ly.trade_path(b, p, 35, 1.5, 3.0, 10, 0.0))   # not enough bars left
+
+    def test_strategy_stats(self):
+        d = datetime.date(2025, 1, 1)
+        tr = [{"R": r, "exit_date": d + datetime.timedelta(days=k), "sym": "A", "outcome": "x", "days": 5}
+              for k, r in enumerate([2.0, -1.0, -1.0, -1.0, 2.0])]
+        st = ly.strategy_stats(tr)
+        self.assertEqual((st["n"], st["win"], st["total_R"], st["profit_factor"]), (5, 0.4, 1.0, 1.333))
+        self.assertEqual(st["max_drawdown_R"], -3.0)
+        self.assertEqual(ly.strategy_stats([]), {"n": 0})
+
+    def test_run_strategy_caps_open_positions(self):
+        ctx = context(1100)
+        series = {s: bars(s, wave(1100, 10 + k, 0.001, 0.06, 30 + 7 * k), weekdays=False, gmtoffset=0, hour_utc=0)
+                  for k, s in enumerate(["ETH-USD", "SOL-USD", "ADA-USD", "XRP-USD"])}
+        w = {k: 0.0 for k in ly.LAYERS}
+        w["timeframes"] = 0.1
+        th = [-0.5, -0.2, 0.2, 0.5]
+        cut = datetime.date(2022, 6, 1)
+        r = ly.run_strategy(series, ctx, w, th, cut, max_open=(2, 1))
+        self.assertEqual(r["rules"]["reward_risk"], 2.0)
+        for key in ("max_open_2", "max_open_1"):
+            cap = int(key[-1])
+            trades = r[key]["trades"]
+            for t in trades:     # never more than `cap` open on any signal day
+                live = [o for o in trades if o["signal_date"] <= t["signal_date"] < o["exit_date"]]
+                self.assertLessEqual(len(live), cap)
+        self.assertGreaterEqual(len(r["top_quintile"]["trades"]), len(r["max_open_2"]["trades"]))
+        self.assertGreater(len(r["every_day"]["trades"]), 0)
+
+
+class Dashboard(unittest.TestCase):
+    def test_build_and_render_offline(self):
+        db = load("trader-timemachine", "dashboard")
+        tmp = tempfile.mkdtemp()
+        try:
+            files = {"^GSPC": wave(2600, 3000), "DX-Y.NYB": wave(2600, 100, -0.0001), "^TNX": wave(2600, 3, 0.0002),
+                     "^VIX": [20.0 + 15 * math.sin(i / 50.0) for i in range(2600)]}
+            for sym, closes in files.items():
+                with open(os.path.join(tmp, ly._safe(sym) + ".json"), "w") as fh:
+                    fh.write(chart(sym, closes, start=datetime.date(2016, 12, 1)))
+            for k, sym in enumerate(["BTC-USD", "ETH-USD", "SOL-USD"]):
+                with open(os.path.join(tmp, ly._safe(sym) + ".json"), "w") as fh:
+                    fh.write(chart(sym, wave(3600, 100 * (k + 1), 0.0008, 0.08, 29 + 11 * k),
+                                   start=datetime.date(2016, 12, 1), gmtoffset=0, hour_utc=0, weekdays=False))
+            out = os.path.join(tmp, "d.html")
+            js = os.path.join(tmp, "d.json")
+            frag = os.path.join(tmp, "f.html")
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                code = db.main(["--offline", tmp, "--now", "2026-11-29 20:00", "--out", out, "--json-out", js,
+                                "--fragment", frag])
+            self.assertEqual(code, 0)
+            with open(js) as fh:
+                d = json.load(fh)
+            self.assertEqual(sorted(r["symbol"] for r in d["coins"]), ["BTC-USD", "ETH-USD", "SOL-USD"])
+            self.assertEqual(len(d["failed"]), 11)              # the other cryptos have no offline file
+            self.assertEqual(d["max_open"], 3)
+            with open(out, encoding="utf-8") as fh:
+                page = fh.read()
+            with open(frag, encoding="utf-8") as fh:
+                fragment = fh.read()
+            self.assertTrue(page.startswith("<!doctype html>"))
+            self.assertFalse(fragment.startswith("<!doctype"))
+            for text in ("Panel cripto", "Señales de hoy", "lista de comprobación", "No es asesoría financiera",
+                         "Bitcoin (BTC-USD)", "posiciones a la vez"):
+                self.assertIn(text, page)
+            self.assertNotIn("<script", page)                   # works where scripts are stripped
+        finally:
+            shutil.rmtree(tmp)
 
 if __name__ == "__main__":
     unittest.main()

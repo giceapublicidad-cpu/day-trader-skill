@@ -96,7 +96,8 @@ UNIVERSE = {
     "index": "^GSPC ^NDX ^DJI ^RUT ^GDAXI ^FTSE ^N225 ^MXX".split(),
     "fx": "EURUSD=X GBPUSD=X USDJPY=X USDMXN=X AUDUSD=X USDCAD=X".split(),
     "commodity": "GC=F SI=F CL=F NG=F HG=F ZC=F".split(),
-    "crypto": "BTC-USD ETH-USD SOL-USD XRP-USD BNB-USD".split(),
+    "crypto": ("BTC-USD ETH-USD SOL-USD XRP-USD BNB-USD ADA-USD DOGE-USD AVAX-USD LINK-USD LTC-USD DOT-USD "
+               "TRX-USD BCH-USD XLM-USD").split(),
 }
 CLASSES = ["stock", "index", "fx", "commodity", "crypto"]
 CONTEXT = {"spx": "^GSPC", "dxy": "DX-Y.NYB", "tnx": "^TNX", "vix": "^VIX", "btc": "BTC-USD"}
@@ -617,6 +618,128 @@ def redundancy(rows, threshold=0.6):
             if c is not None and abs(c) >= threshold:
                 pairs.append((ka, kb, round(c, 3)))
     return sorted(pairs, key=lambda x: -abs(x[2]))
+
+
+def trade_path(b, p, i, stop_atr, target_atr, max_hold, cost_pct):
+    """One trade from a signal at bar i's close: buy bar i+1's open, stop `stop_atr` ATRs below,
+    target `target_atr` above, both checked on every bar from the entry bar on (stop first when a
+    bar touches both: the conservative call), out at the close of bar i + max_hold otherwise.
+    -> dict, or None when there is not enough data after i."""
+    n = len(b["c"])
+    if i + max_hold >= n or not p["atr"][i]:
+        return None
+    entry = b["o"][i + 1]
+    risk = stop_atr * p["atr"][i]
+    stop, target = entry - risk, entry + target_atr * risk / stop_atr
+    out, j = None, i + 1
+    for j in range(i + 1, i + max_hold + 1):
+        if b["l"][j] <= stop:
+            out, px = "stop", stop
+            break
+        if b["h"][j] >= target:
+            out, px = "target", target
+            break
+    if out is None:
+        out, px = "time", b["c"][i + max_hold]
+        j = i + max_hold
+    R = (px - entry) / risk - (cost_pct / 100.0) * entry / risk
+    return {"entry_date": b["d"][i + 1], "exit_date": b["d"][j], "exit_i": j, "entry": entry, "stop": stop,
+            "target": target, "outcome": out, "R": R, "days": j - i}
+
+
+def strategy_stats(trades):
+    """Win rate, average R, profit factor and the worst drop of cumulative R (trades in exit order:
+    positions open at the same time all count, as they would in an account)."""
+    n = len(trades)
+    if not n:
+        return {"n": 0}
+    rs = [t["R"] for t in trades]
+    wins = [r for r in rs if r > 0]
+    loss = [-r for r in rs if r <= 0]
+    eq, peak, dd, curve = 0.0, 0.0, 0.0, []
+    for t in sorted(trades, key=lambda t: (t["exit_date"], t["sym"])):
+        eq += t["R"]
+        peak = max(peak, eq)
+        dd = min(dd, eq - peak)
+        curve.append((t["exit_date"], round(eq, 3)))
+    sd = statistics.stdev(rs) if n > 1 else 0.0
+    half = 1.96 * sd / math.sqrt(n) if n > 1 else None
+    by = {}
+    for t in trades:
+        by[t["outcome"]] = by.get(t["outcome"], 0) + 1
+    return {"n": n, "win": round(len(wins) / float(n), 4), "win_ci95": tm.wilson(len(wins), n),
+            "avg_R": round(statistics.mean(rs), 4),
+            "avg_R_ci95": (round(statistics.mean(rs) - half, 4), round(statistics.mean(rs) + half, 4)) if half else None,
+            "total_R": round(sum(rs), 2), "profit_factor": round(sum(wins) / sum(loss), 3) if loss and sum(loss) else None,
+            "max_drawdown_R": round(dd, 2), "outcomes": by,
+            "avg_days": round(statistics.mean(t["days"] for t in trades), 1), "curve": curve}
+
+
+def run_strategy(series, ctx, weights, thresholds, cut, stop_atr=2.0, target_atr=4.0, max_hold=10,
+                 max_open=(3, 1), classes=("crypto",)):
+    """The trade the dashboard proposes, tested. A signal: the learned score in the top quintile (above
+    the 4th threshold). Variants:
+      top_quintile    every signal, one position per asset at a time (no account-wide cap)
+      max_open_N      an account holding at most N positions at once: each day, the strongest
+                      scores among assets not already held fill the free slots
+      every_day       the same exits entered every day, to show what the score adds
+    -> {variant: {"in": stats, "oos": stats, "trades": [...]}, "rules": {...}}"""
+    signals, every = [], []
+    for sym in sorted(series):
+        cls = asset_class(sym)
+        if cls not in classes:
+            continue
+        b = dict(series[sym], is_bench=(CONTEXT[BENCH[cls]] == sym.upper()))
+        if len(b["c"]) < WARMUP + max_hold + 2:
+            continue
+        p = prepare(b)
+        busy_e = -1
+        for i in range(WARMUP, len(b["c"]) - max_hold - 1):
+            if i > busy_e:
+                t = trade_path(b, p, i, stop_atr, target_atr, max_hold, COST[cls])
+                if t:
+                    every.append(dict(t, sym=sym, signal_date=b["d"][i]))
+                    busy_e = t["exit_i"]
+            if not thresholds:
+                continue
+            sc = score(layers_at(b, p, i, cls, ctx, BENCH[cls]), weights)
+            if sc is None or sc <= thresholds[-1]:
+                continue
+            t = trade_path(b, p, i, stop_atr, target_atr, max_hold, COST[cls])
+            if t:
+                signals.append(dict(t, sym=sym, signal_date=b["d"][i], score=round(sc, 4)))
+    variants = {"top_quintile": [], "every_day": every}
+    held = {}
+    for t in sorted(signals, key=lambda t: (t["signal_date"], t["sym"])):
+        if t["sym"] in held and t["signal_date"] <= held[t["sym"]]:
+            continue
+        variants["top_quintile"].append(t)
+        held[t["sym"]] = t["exit_date"]
+    by_day = {}
+    for t in signals:
+        by_day.setdefault(t["signal_date"], []).append(t)
+    for cap in max_open:
+        taken, open_ = [], []
+        for d in sorted(by_day):
+            open_ = [o for o in open_ if o["exit_date"] > d]
+            mine = {o["sym"] for o in open_}
+            for t in sorted(by_day[d], key=lambda t: -t["score"]):
+                if len(open_) >= cap:
+                    break
+                if t["sym"] in mine:
+                    continue
+                taken.append(t)
+                open_.append(t)
+                mine.add(t["sym"])
+        variants["max_open_%d" % cap] = taken
+    out = {}
+    for k, trades in variants.items():
+        ins = [t for t in trades if t["exit_date"] < cut]
+        oos = [t for t in trades if t["signal_date"] >= cut]
+        out[k] = {"in": strategy_stats(ins), "oos": strategy_stats(oos), "trades": trades}
+    out["rules"] = {"stop_atr": stop_atr, "target_atr": target_atr, "max_hold": max_hold,
+                    "reward_risk": round(target_atr / stop_atr, 2), "cut": cut}
+    return out
 
 
 def load_context(get):

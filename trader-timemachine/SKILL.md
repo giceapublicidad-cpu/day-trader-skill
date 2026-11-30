@@ -212,6 +212,40 @@ are continuous contracts with roll jumps. Layers that cannot be tested with
 free history (news, on-chain data, the fear and greed index) are not here:
 show them as context, not as evidence. Not financial advice.
 
+## Crypto dashboard (`dashboard.py`)
+
+The layers held up out of sample only in crypto, so the dashboard covers
+the 14 cryptos in `layers.py` and nothing else.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/dashboard.py"                  # ~10 s with a warm cache
+python3 "${CLAUDE_SKILL_DIR}/dashboard.py" --risk 0.5 --max-open 3
+```
+
+It writes `trader/dashboard.html` (a full page), `trader/dashboard-fragment.html`
+(the same without `<html>`/`<head>`, to paste inside another page) and
+`trader/dashboard.json` (every number, to read back and explain). The page
+is plain HTML and CSS, with no scripts and no external files; it follows
+the reader's light or dark mode and fits a phone.
+
+Each run re-learns the weights on the first two thirds of the dates and
+re-tests the exact trade it proposes on the last third: a signal when the
+score is in the top quintile, entry at the next open, stop 1.5 ATR, target
+3 ATR (1:2), out after 10 sessions, at most 3 positions at once (strongest
+score first). The cap matters: cryptos fall together, and without it the
+worst run of the same rule was -54R instead of -20R.
+
+Measured Nov 2026, Oct 2023 to Nov 2026: 284 trades (~92 a year), 47 %
+winners, +0.17R a trade (95 % interval +0.02 to +0.32: thin), profit factor
+1.34, worst run -19.7R. The same exits entered on any day: +0.03R. Buying
+bitcoin and holding over the same stretch: +109 %, with a -53 % drop. The
+plan risks less, and earns less.
+
+When the user asks about entries, run it, read `trader/dashboard.json` and
+explain: the verdict, the slot (inside the cap or not), the measured
+probability with its interval, the plan and the size at their risk. Say
+when there is no signal. Not financial advice.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
