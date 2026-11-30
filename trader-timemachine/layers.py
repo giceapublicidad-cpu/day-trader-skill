@@ -179,6 +179,9 @@ def bars_from_chart(text, sym, now_utc):
     except (ValueError, KeyError, TypeError, IndexError):
         raise LYError("no data for %s" % sym)
     meta = res.get("meta") or {}
+    gran = meta.get("dataGranularity")
+    if gran and gran != "1d":
+        raise LYError("%s came back in %s bars, not daily (Yahoo does that for range=max)" % (sym, gran))
     off = int(meta.get("gmtoffset") or 0)
     q = ((res.get("indicators") or {}).get("quote") or [{}])[0] or {}
     ts = res.get("timestamp") or []
