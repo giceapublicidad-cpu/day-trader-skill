@@ -455,6 +455,37 @@ inflated the spread of factors with many equal values (most reports never
 say "record demand"). Fixed, with a test; the ICs and verdicts were not
 affected.
 
+## Policy, geopolitics and news (`macro.py`)
+
+Daily indices of narratives, read with a one-day lag (they are published
+late): Baker, Bloom and Davis's policy uncertainty (EPU), Caldara and
+Iacoviello's geopolitical risk with its acts and threats (GPR, an .xls read
+with xlrd when installed), GDELT's share of world news on tariffs, war,
+sanctions, inflation and recession and the tone of news on the economy, the
+yield curve (10-year against 3-month, from Yahoo; FRED never answers from
+here) and inflation expectations (TIP against IEF). 14 states, written down
+before any result.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/macro.py" backtest --no-gdelt
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/macro.py" backtest --insiders --geo
+```
+
+GDELT asks for one request a minute and, from a shared address, often
+refuses for longer; a theme that keeps failing is skipped with a note.
+
+What it found (Nov 2026, 2007 to 2026, without GDELT): **no state passed**
+for the S&P 500, bitcoin or the crypto strategy. For insider purchases,
+counting by filing day said "worse at 60 sessions" under high policy
+uncertainty and high geopolitical risk, in both halves of the years; but
+these states come in few long episodes, so the days are not independent.
+Counted by EPISODE: under high geopolitical risk the purchases did worse in
+7 of 8 episodes (a lead worth watching); under high policy uncertainty and
+inflation fear, mixed. Companies that talk more about geopolitics in their
+10-K did not do worse in high-risk months (15 months, IC -0.03, t -0.9).
+
+When a state lasts weeks, judge it by episodes, not by days.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there

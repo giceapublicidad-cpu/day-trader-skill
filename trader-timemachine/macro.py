@@ -300,25 +300,59 @@ def run(M, S, crypto_trades=None, insider_rows=None, geo=None):
         k = spy.at(d)
         return states.get(spy.d[k], {}).get(st) if k is not None else None
     if crypto_trades:
-        out["crypto_strategy"] = {st: {"on": cx.summary([t["R"] for t in crypto_trades if state_of(t["signal_date"], st)]),
-                                       "off": cx.summary([t["R"] for t in crypto_trades
-                                                          if state_of(t["signal_date"], st) is False])}
-                                  for st in STATES}
+        cs = {}
+        for st in STATES:
+            on = [(t["signal_date"], t["R"]) for t in crypto_trades if state_of(t["signal_date"], st)]
+            off = [(t["signal_date"], t["R"]) for t in crypto_trades if state_of(t["signal_date"], st) is False]
+            cs[st] = dict(split_test(on, off, mid), on=cx.summary([x for _, x in on]),
+                          off=cx.summary([x for _, x in off]))
+        out["crypto_strategy"] = cs
     if insider_rows:
         ins = {}
         for st in STATES:
             res = {}
             for h in cx.HORIZONS:
-                on = [r[h] for d, r in insider_rows if h in r and state_of(d, st)]
-                off = [r[h] for d, r in insider_rows if h in r and state_of(d, st) is False]
-                res[str(h)] = {"on": cx.summary(on), "off": cx.summary(off),
-                               "diff": round(statistics.mean(on) - statistics.mean(off), 2) if len(on) > 30 and off
-                               else None}
+                on = [(d, r[h]) for d, r in insider_rows if h in r and state_of(d, st)]
+                off = [(d, r[h]) for d, r in insider_rows if h in r and state_of(d, st) is False]
+                res[str(h)] = dict(split_test(on, off, mid, by_date=True), on=cx.summary([x for _, x in on]),
+                                   off=cx.summary([x for _, x in off]))
             ins[st] = res
         out["insiders"] = ins
     if geo:
         out["geo_exposure"] = geo_test(geo, lambda d: state_of(d, "gpr_high"))
     return out
+
+
+def split_test(on, off, mid=None, by_date=False):
+    """In-state against out-of-state: the difference of the means, its t, and the same sign in both
+    halves of the years. by_date: average the events of one day first (they share the same market)."""
+    def collapse(rows):
+        if not by_date:
+            return rows
+        agg = {}
+        for d, x in rows:
+            a = agg.setdefault(d, [0.0, 0])
+            a[0] += x
+            a[1] += 1
+        return [(d, v / n) for d, (v, n) in agg.items()]
+    on, off = collapse(on), collapse(off)
+    if len(on) < 20 or len(off) < 20:
+        return {"diff": None, "t": None, "verdict": "too few"}
+    ds = sorted(d for d, _ in on + off)
+    mid = ds[len(ds) // 2]                                # the middle of THIS test's own dates
+    a, b = [x for _, x in on], [x for _, x in off]
+    diff = statistics.mean(a) - statistics.mean(b)
+    se = (statistics.variance(a) / len(a) + statistics.variance(b) / len(b)) ** 0.5
+    t = diff / se if se > 0 else None
+    halves = []
+    for lo, hi in ((datetime.date.min, mid), (mid, datetime.date.max)):
+        pa = [x for d, x in on if lo <= d < hi]
+        pb = [x for d, x in off if lo <= d < hi]
+        halves.append(round(statistics.mean(pa) - statistics.mean(pb), 2) if len(pa) >= 10 and len(pb) >= 10 else None)
+    same = all(h is not None and (h > 0) == (diff > 0) for h in halves)
+    verdict = ("BETTER IN STATE" if diff > 0 else "WORSE IN STATE") if t is not None and abs(t) >= 3 and same \
+        else "NO CLEAR DIFFERENCE"
+    return {"diff": round(diff, 3), "t": round(t, 2) if t is not None else None, "halves": halves, "verdict": verdict}
 
 
 def geo_test(months, is_high):
@@ -365,19 +399,23 @@ def report(doc):
         L += ["", "Crypto strategy trades by state: average R (trades) in / out"]
         for st in STATES:
             c = doc["crypto_strategy"][st]
-            L.append("  %-22s %s / %s" % (st, ("%+.2fR (%d)" % (c["on"]["avg_R"], c["on"]["n"])) if "avg_R" in c["on"]
-                                          else "n/a", ("%+.2fR (%d)" % (c["off"]["avg_R"], c["off"]["n"]))
-                                          if "avg_R" in c["off"] else "n/a"))
+            L.append("  %-22s %s / %s  t %s  %s" % (
+                st, ("%+.2fR (%d)" % (c["on"]["avg_R"], c["on"]["n"])) if "avg_R" in c["on"] else "n/a",
+                ("%+.2fR (%d)" % (c["off"]["avg_R"], c["off"]["n"])) if "avg_R" in c["off"] else "n/a",
+                c.get("t"), c.get("verdict")))
     if doc.get("insiders"):
-        L += ["", "Insider purchases of large stocks by state: excess %% at 20 / 60 sessions, in / out (events)"]
+        L += ["", "Insider purchases of large stocks by state: excess % at 20 / 60 sessions, in / out (events); "
+              "t on filing dates"]
         for st in STATES:
             r = doc["insiders"][st]
             cells = []
             for h in ("20", "60"):
                 on, off = r[h]["on"], r[h]["off"]
-                cells.append("%s / %s" % (("%+.2f (%d)" % (on["avg_R"], on["n"])) if "avg_R" in on else "n/a",
-                                          ("%+.2f (%d)" % (off["avg_R"], off["n"])) if "avg_R" in off else "n/a"))
-            L.append("  %-22s 20d %-28s 60d %s" % (st, cells[0], cells[1]))
+                cells.append("%s / %s t %s%s" % (("%+.2f (%d)" % (on["avg_R"], on["n"])) if "avg_R" in on else "n/a",
+                                                ("%+.2f (%d)" % (off["avg_R"], off["n"])) if "avg_R" in off else "n/a",
+                                                r[h].get("t"), " *" if r[h].get("verdict", "").startswith(("BETTER", "WORSE"))
+                                                else ""))
+            L.append("  %-22s 20d %-36s 60d %s" % (st, cells[0], cells[1]))
     if doc.get("geo_exposure"):
         g = doc["geo_exposure"]
         L += ["", "Less geopolitical talk in the 10-K, monthly rank IC with next month: high-GPR months %s (t %s, %d "
