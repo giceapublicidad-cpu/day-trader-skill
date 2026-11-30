@@ -290,6 +290,35 @@ Phase 2 (pending): the company's own numbers from SEC EDGAR, point in time
 SEC requires a User-Agent with a real name and email; ask the user which
 to use before calling it, and never put their email in a commit.
 
+## Every classic technical signal, year by year (`techniques.py`)
+
+49 signals a chart reader uses, each an exact rule with a direction (BUY or
+SELL): moving-average and MACD crosses, RSI, stochastic, Williams %R, CCI,
+Bollinger, Donchian and 52-week breakouts, ADX, Parabolic SAR, Ichimoku,
+volume spikes, gaps, candlesticks (engulfing, hammer, shooting star, NR7),
+Fibonacci pullbacks. Tested on ~1,000 liquid US stocks over 10 years.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/techniques.py" backtest            # ~2 minutes with a warm cache
+python3 "${CLAUDE_SKILL_DIR}/techniques.py" backtest --horizon 20
+```
+
+Each event's return (next open to 1, 5, 10 or 20 sessions later) is taken
+against the average of ALL the stocks over the same days, so a rising
+market gives no credit, and 0.10 % costs come off. Events of the same day
+are averaged first and the t-statistic is over dates. The verdict is strict
+because 49 signals are tested at once: WORKS needs |t| >= 3, the same sign
+in both halves of the years and in 70 % of the years.
+
+What it found (Nov 2026, Dec 2017 to Oct 2026, 980 stocks): **none of the
+49 signals works**, at any horizon. Four BUY signals were REVERSED at 10
+sessions (pullback to the 50-day average in an uptrend, Williams %R leaving
+-80, crossing above the Ichimoku cloud, MACD crossing its signal line): the
+stocks did slightly WORSE than the market after them (-0.2 % after costs).
+The only one leaning right was a big-volume up day (+0.28 %, t 2.3, WEAK),
+which is what one in 49 would show by chance. Before costs most edges are
+under 0.1 %.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
