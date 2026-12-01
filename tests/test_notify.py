@@ -1,0 +1,154 @@
+import datetime
+import io
+import json
+import os
+import shutil
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+from _load import load
+
+nt = load("trader-timemachine", "notify")
+KEYS = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_IDS", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD",
+        "ALERT_EMAILS", "ALERT_FROM", "PANEL_URL")
+
+
+def coin(sym, verdict="WAIT", slot=None):
+    c = {"symbol": sym, "name": sym, "verdict": verdict, "date": "2026-12-01", "close": 10.0,
+         "plan": {"entry": 10.0, "stop": 9.0, "target": 12.0, "risk_pct_of_price": 10.0},
+         "measured": {"p_up": 0.52, "p_up_ci95": [0.43, 0.61], "mean_return": 2.8, "horizon": 10}}
+    if slot is not None:
+        c["slot"] = slot
+    return c
+
+
+def event(sym, value, n=1, filed="2026-11-30", roles=("director",)):
+    return {"symbol": sym, "issuer": sym + " Inc", "filed": filed, "value": value,
+            "insiders": [["P%d" % k, roles[k % len(roles)]] for k in range(n)], "entry": None, "out": {}}
+
+
+class Messages(unittest.TestCase):
+    def test_crypto_only_confirm_inside_the_cap(self):
+        dash = {"risk_pct": 0.5, "max_open": 3, "rules": {"max_hold": 10},
+                "coins": [coin("AAA", "CONFIRM", True), coin("BBB", "CONFIRM", False), coin("CCC", "WAIT")]}
+        out = nt.crypto_alerts(dash)
+        self.assertEqual([k for k, _ in out], ["crypto:AAA:2026-12-01"])
+        self.assertIn("CONFIRMAR", out[0][1])
+        self.assertIn("Stop 9.00", out[0][1])
+        self.assertIn("52 % [43-61]", out[0][1])
+        self.assertEqual(nt.crypto_alerts(None), [])
+
+    def test_insider_thresholds(self):
+        log = {"events": [event("BIG", 2e6), event("TWO", 5e4, n=2), event("SMALL", 5e4),
+                          dict(event("GEO", 3e6), gpr_high=True)]}
+        out = dict(nt.insider_alerts(log))
+        self.assertEqual(sorted(k.split(":")[1] for k in out), ["BIG", "GEO", "TWO"])
+        self.assertIn("en observación", out["insider:BIG:2026-11-30"])
+        self.assertIn("2 a la vez", out["insider:TWO:2026-11-30"])
+        self.assertIn("Riesgo geopolítico ALTO", out["insider:GEO:2026-11-30"])
+
+
+class Run(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.site = os.path.join(self.tmp, "site")
+        os.makedirs(self.site)
+        self.state = os.path.join(self.tmp, "state.json")
+        self.saved = {k: os.environ.pop(k, None) for k in KEYS}
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+        for k, v in self.saved.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+
+    def write(self, dash, log):
+        with open(os.path.join(self.site, "dashboard.json"), "w") as fh:
+            json.dump(dash, fh)
+        with open(os.path.join(self.site, "insider-log.json"), "w") as fh:
+            json.dump(log, fh)
+
+    def go(self, when):
+        msgs = []
+        res = nt.run(self.site, self.state, datetime.datetime.strptime(when, "%Y-%m-%d %H:%M"), dry_run=True,
+                     say=msgs.append)
+        return res, [m for m in msgs if m.startswith("----")]
+
+    def test_first_run_seeds_then_only_news_once(self):
+        self.write({"coins": [coin("AAA", "CONFIRM", True)]}, {"events": [event("BIG", 2e6)]})
+        res, msgs = self.go("2026-12-01 00:20")
+        self.assertTrue(res["first"])
+        self.assertEqual(msgs, [])                                   # nothing sent on the first run
+        res, msgs = self.go("2026-12-01 04:20")
+        self.assertEqual(msgs, [])                                   # nothing new
+        # a new coin enters, AAA stays, a new purchase: two messages, no summary (already done today)
+        self.write({"coins": [coin("AAA", "CONFIRM", True), coin("BBB", "CONFIRM", True)]},
+                   {"events": [event("BIG", 2e6), event("NEW", 3e6, filed="2026-12-01")]})
+        res, msgs = self.go("2026-12-01 08:20")
+        self.assertEqual(len(msgs), 2)
+        self.assertTrue(any("BBB" in m for m in msgs) and any("NEW" in m for m in msgs))
+        self.assertFalse(any("AAA" in m for m in msgs))
+        # the next day: a summary, and AAA staying confirmed is still not repeated
+        res, msgs = self.go("2026-12-02 00:20")
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("Resumen diario", msgs[0])
+        self.assertIn("2 CONFIRMAR", msgs[0])
+        # AAA leaves and comes back: announced again
+        self.write({"coins": [coin("AAA", "WAIT")]}, {"events": []})
+        self.go("2026-12-02 04:20")
+        self.write({"coins": [coin("AAA", "CONFIRM", True)]}, {"events": []})
+        res, msgs = self.go("2026-12-02 08:20")
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("AAA", msgs[0])
+
+    def test_channels_and_that_nothing_breaks_the_panel(self):
+        sent = []
+
+        class Resp(object):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return b"{}"
+
+        def opener(req, timeout=0):
+            sent.append(json.loads(req.data.decode("utf-8")))
+            if len(sent) == 2:
+                raise OSError("network down")
+            return Resp()
+        errs = nt.send_telegram("hola", token="T", chats=["1", "2"], opener=opener)
+        self.assertEqual([s["chat_id"] for s in sent], ["1", "2"])
+        self.assertEqual(len(errs), 1)
+        self.assertEqual(nt.send_telegram("x", token="", chats=["1"]), [])      # not configured: skipped
+
+        mails = []
+
+        class FakeSMTP(object):
+            def __init__(self, host, port):
+                self.where = (host, port)
+
+            def login(self, u, p):
+                mails.append(("login", u))
+
+            def send_message(self, msg):
+                mails.append(("msg", msg["Subject"], msg["Bcc"], msg["To"]))
+
+            def quit(self):
+                pass
+        self.assertEqual(nt.send_email("s", "t", smtp_factory=FakeSMTP), [])  # no settings: skipped
+        os.environ.update({"SMTP_HOST": "mail.example.com", "SMTP_USER": "me@example.com", "SMTP_PASSWORD": "x",
+                           "ALERT_EMAILS": "a@example.com, b@example.com"})
+        self.assertEqual(nt.send_email("Asunto", "texto", smtp_factory=FakeSMTP), [])
+        self.assertEqual(mails[-1], ("msg", "Asunto", "a@example.com, b@example.com", "me@example.com"))
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(nt.main(["--site", self.site, "--state", self.state, "--dry-run"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

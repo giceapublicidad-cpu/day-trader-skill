@@ -498,6 +498,25 @@ demand, and force-pushes `macro-report.txt`, `macro.json` and the log to the
 `research` branch. Read it with
 `gh api "repos/<owner>/day-trader-skill/contents/macro-report.txt?ref=research" -H "Accept: application/vnd.github.raw"`.
 
+## Alerts by Telegram and email (`notify.py`)
+
+Runs at the end of every scheduled panel build. Each thing is sent once:
+a coin that ENTERS the CONFIRM verdict inside the position cap (not again
+while it stays there), an insider purchase of $1M or more or by two or more
+insiders (marked "in observation", with the geopolitical warning when that
+day's risk was high), a daily summary on the first run after 00:00 UTC, and
+a failure notice when the build breaks. The first run records what is
+already there without sending it. The state (`alerts-state.json`) lives on
+the `panel` branch.
+
+Recipients and credentials are repository secrets only:
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS` (comma-separated), `SMTP_HOST`,
+`SMTP_PORT` (465 SSL, else STARTTLS), `SMTP_USER`, `SMTP_PASSWORD`,
+`ALERT_EMAILS` (comma-separated, sent as Bcc), `ALERT_FROM` (optional). A
+channel without its secrets is skipped, and a failed send never fails the
+panel. `.github/workflows/alerts-test.yml` sends one test message by hand.
+`python3 notify.py --site site --state s.json --dry-run` prints instead.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there
