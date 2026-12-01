@@ -1,9 +1,16 @@
-# Sends one test message to every configured channel, to check the secrets. Run it by hand:
-# Actions -> Alertas: prueba -> Run workflow.
+# Sends a test message to every configured channel, to check the secrets, or ("ejemplos") one
+# EXAMPLE of each alert built from the panel's current data. Run it by hand:
+# Actions -> Alertas: prueba -> Run workflow (choose the kind).
 name: "Alertas: prueba"
 
 on:
   workflow_dispatch:
+    inputs:
+      tipo:
+        description: "prueba = one test message; ejemplos = one example of each alert"
+        type: choice
+        options: [prueba, ejemplos]
+        default: prueba
 
 jobs:
   test:
@@ -24,4 +31,13 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
           ALERT_FROM: ${{ secrets.ALERT_FROM }}
-        run: python3 trader-timemachine/notify.py --test
+        run: |
+          if [ "${{ github.event.inputs.tipo }}" = "ejemplos" ]; then
+            mkdir -p site
+            git fetch -q --depth=1 origin panel
+            git show origin/panel:dashboard.json > site/dashboard.json
+            git show origin/panel:insider-log.json > site/insider-log.json || true
+            python3 trader-timemachine/notify.py --samples --site site
+          else
+            python3 trader-timemachine/notify.py --test
+          fi

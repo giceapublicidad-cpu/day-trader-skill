@@ -254,6 +254,25 @@ def deliver(subject, text, dry_run=False, say=print):
     return send_telegram(body) + send_email(subject, body)
 
 
+def sample_messages(dash, log, now):
+    """One example of each alert from today's real data, marked as an EXAMPLE (not a signal)."""
+    tag = "🧪 EJEMPLO (no es una señal real: así se verá cuando ocurra)\n"
+    out = []
+    if dash and dash.get("coins"):
+        best = sorted(dash["coins"], key=lambda c: -(c.get("score") if c.get("score") is not None else -9))[0]
+        fake = dict(best, verdict="CONFIRM", slot=True)
+        for _, t in crypto_alerts(dict(dash, coins=[fake])):
+            out.append(("Ejemplo: señal cripto", tag + t + "(Hoy su veredicto real es %s.)\n"
+                        % VERDICT_ES.get(best.get("verdict"), best.get("verdict"))))
+    if log:
+        ins = insider_alerts(log)
+        if ins:
+            latest = sorted(ins, key=lambda kt: kt[0].split(":")[2])[-1]
+            out.append(("Ejemplo: compra de directivos", tag + latest[1]))
+    out.append(("Ejemplo: resumen diario", tag + summary_text(dash, log, now)))
+    return out
+
+
 # ---------------------------------------------------------------- run
 
 def run(site, state_path, now, dry_run=False, say=print):
@@ -302,6 +321,7 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--failure", metavar="TEXT", help="send a failure notice and stop")
     ap.add_argument("--test", action="store_true", help="send one test message and stop")
+    ap.add_argument("--samples", action="store_true", help="send one EXAMPLE of each alert from today's data")
     ap.add_argument("--now")
     a = ap.parse_args(argv)
     now = (datetime.datetime.strptime(a.now, "%Y-%m-%d %H:%M") if a.now
@@ -309,6 +329,11 @@ def main(argv=None):
     if a.failure:
         errors = deliver("⚠️ Fallo del panel", "⚠️ La actualización automática falló: %s\nEl panel muestra la "
                          "última versión buena. Revisa la pestaña Actions de GitHub." % a.failure, a.dry_run)
+    elif a.samples:
+        errors = []
+        for subject, text in sample_messages(_load_json(os.path.join(a.site, "dashboard.json")),
+                                             _load_json(os.path.join(a.site, "insider-log.json")), now):
+            errors += deliver(subject, text, a.dry_run)
     elif a.test:
         errors = deliver("Prueba de alertas", "✅ Prueba: las alertas del panel llegan a este canal.", a.dry_run)
     else:
