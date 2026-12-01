@@ -154,10 +154,12 @@ class Run(unittest.TestCase):
 class Token(unittest.TestCase):
     def test_what_people_paste(self):
         good = "123456789:ABCdefGHIjklMNOpqrSTUvwxYZ_123"
-        for pasted in (good, " %s\n" % good, '"%s"' % good, "bot" + good, "Bot" + good):
+        for pasted in (good, " %s\n" % good, '"%s"' % good, "bot" + good, "Bot" + good,
+                       "https://api.telegram.org/bot%s/getUpdates" % good, "token: %s ok" % good):
             self.assertEqual(nt.clean_token(pasted), good)
         self.assertIsNone(nt.token_problem(good))
         self.assertIsNotNone(nt.token_problem("abc"))
+        self.assertIn("swapped", nt.token_problem("9211385019"))
         self.assertIsNotNone(nt.token_problem("123456789:short"))
         errs = nt.send_telegram("x", token="not-a-token", chats=["1"], opener=lambda *a, **k: None)
         self.assertEqual(len(errs), 1)
