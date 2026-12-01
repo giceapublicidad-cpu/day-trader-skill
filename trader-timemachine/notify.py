@@ -28,6 +28,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import smtplib
 import ssl
 import sys
@@ -153,6 +154,10 @@ def clean_token(token):
     """The token as BotFather gives it (123456789:ABC...). Tolerates what people paste by mistake:
     spaces, quotes, and the "bot" prefix copied from an api.telegram.org/bot... address."""
     t = (token or "").strip().strip("'\"").strip()
+    # a whole api.telegram.org/bot<token>/getUpdates address, or the token inside a longer text
+    m = re.search(r"(\d{5,}:[A-Za-z0-9_-]{20,})", t)
+    if m:
+        return m.group(1)
     if t.lower().startswith("bot") and ":" in t and t[3:4].isdigit():
         t = t[3:]
     return t
@@ -161,6 +166,9 @@ def clean_token(token):
 def token_problem(token):
     head, _, tail = token.partition(":")
     if not head.isdigit() or len(tail) < 20:
+        if token.isdigit():
+            return ("TELEGRAM_BOT_TOKEN holds only digits: it looks like a chat id. Are TELEGRAM_BOT_TOKEN and "
+                    "TELEGRAM_CHAT_IDS swapped?")
         return "the token does not look like 123456789:ABC... (check TELEGRAM_BOT_TOKEN)"
     return None
 
