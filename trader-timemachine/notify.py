@@ -154,13 +154,26 @@ def clean_token(token):
     """The token as BotFather gives it (123456789:ABC...). Tolerates what people paste by mistake:
     spaces, quotes, and the "bot" prefix copied from an api.telegram.org/bot... address."""
     t = (token or "").strip().strip("'\"").strip()
-    # a whole api.telegram.org/bot<token>/getUpdates address, or the token inside a longer text
-    m = re.search(r"(\d{5,}:[A-Za-z0-9_-]{20,})", t)
-    if m:
-        return m.group(1)
+    t = t.replace("\uff1a", ":").replace("\ufe55", ":")      # phone keyboards: a full-width colon
+    # a whole api.telegram.org/bot<token>/getUpdates address, or the token inside a longer text;
+    # failing that, the same once spaces and line breaks are taken out
+    for candidate in (t, re.sub(r"\s+", "", t)):
+        m = re.search(r"(\d{5,}:[A-Za-z0-9_-]{20,})", candidate)
+        if m:
+            return m.group(1)
+    t = re.sub(r"\s+", "", t)
     if t.lower().startswith("bot") and ":" in t and t[3:4].isdigit():
         t = t[3:]
     return t
+
+
+def token_shape(token):
+    """A description of what is saved that does not reveal it: lengths and kinds of characters only."""
+    head, colon, tail = token.partition(":")
+    odd = sorted({"U+%04X" % ord(c) for c in token if not (c.isascii() and (c.isalnum() or c in "_-:"))})
+    return ("%d characters; %s; %d before it (%s); %d after it%s" % (
+        len(token), "a colon" if colon else "NO colon", len(head), "all digits" if head.isdigit() else "not all digits",
+        len(tail), "; unusual characters: %s" % ", ".join(odd[:5]) if odd else ""))
 
 
 def token_problem(token):
@@ -169,7 +182,8 @@ def token_problem(token):
         if token.isdigit():
             return ("TELEGRAM_BOT_TOKEN holds only digits: it looks like a chat id. Are TELEGRAM_BOT_TOKEN and "
                     "TELEGRAM_CHAT_IDS swapped?")
-        return "the token does not look like 123456789:ABC... (check TELEGRAM_BOT_TOKEN)"
+        return ("the token does not look like 123456789:ABC... (check TELEGRAM_BOT_TOKEN). What is saved has %s"
+                % token_shape(token))
     return None
 
 
