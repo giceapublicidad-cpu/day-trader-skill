@@ -160,6 +160,12 @@ class Token(unittest.TestCase):
         self.assertIsNone(nt.token_problem(good))
         self.assertIsNotNone(nt.token_problem("abc"))
         self.assertIn("swapped", nt.token_problem("9211385019"))
+        self.assertEqual(nt.clean_token("123456789\uff1aABCdefGHIjklMNOpqrSTUvwxYZ_123"), good)   # full-width colon
+        self.assertEqual(nt.clean_token("123456789:ABCdefGHIjkl MNOpqrSTUvwxYZ_123"), good)       # a space inside
+        shape = nt.token_problem("@panel_gicea_bot")
+        self.assertIn("16 characters; NO colon", shape)
+        self.assertNotIn("panel", shape)                                                            # never the value
+        self.assertIn("unusual characters: U+0040", shape)
         self.assertIsNotNone(nt.token_problem("123456789:short"))
         errs = nt.send_telegram("x", token="not-a-token", chats=["1"], opener=lambda *a, **k: None)
         self.assertEqual(len(errs), 1)
