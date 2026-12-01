@@ -121,7 +121,7 @@ class Run(unittest.TestCase):
             if len(sent) == 2:
                 raise OSError("network down")
             return Resp()
-        errs = nt.send_telegram("hola", token="T", chats=["1", "2"], opener=opener)
+        errs = nt.send_telegram("hola", token="123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ", chats=["1", "2"], opener=opener)
         self.assertEqual([s["chat_id"] for s in sent], ["1", "2"])
         self.assertEqual(len(errs), 1)
         self.assertEqual(nt.send_telegram("x", token="", chats=["1"]), [])      # not configured: skipped
@@ -149,6 +149,19 @@ class Run(unittest.TestCase):
         with redirect_stdout(out):
             self.assertEqual(nt.main(["--site", self.site, "--state", self.state, "--dry-run"]), 0)
 
+
+
+class Token(unittest.TestCase):
+    def test_what_people_paste(self):
+        good = "123456789:ABCdefGHIjklMNOpqrSTUvwxYZ_123"
+        for pasted in (good, " %s\n" % good, '"%s"' % good, "bot" + good, "Bot" + good):
+            self.assertEqual(nt.clean_token(pasted), good)
+        self.assertIsNone(nt.token_problem(good))
+        self.assertIsNotNone(nt.token_problem("abc"))
+        self.assertIsNotNone(nt.token_problem("123456789:short"))
+        errs = nt.send_telegram("x", token="not-a-token", chats=["1"], opener=lambda *a, **k: None)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("does not look like", errs[0])
 
 if __name__ == "__main__":
     unittest.main()

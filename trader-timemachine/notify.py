@@ -149,11 +149,30 @@ def env_list(name):
     return [x.strip() for x in os.environ.get(name, "").split(",") if x.strip()]
 
 
+def clean_token(token):
+    """The token as BotFather gives it (123456789:ABC...). Tolerates what people paste by mistake:
+    spaces, quotes, and the "bot" prefix copied from an api.telegram.org/bot... address."""
+    t = (token or "").strip().strip("'\"").strip()
+    if t.lower().startswith("bot") and ":" in t and t[3:4].isdigit():
+        t = t[3:]
+    return t
+
+
+def token_problem(token):
+    head, _, tail = token.partition(":")
+    if not head.isdigit() or len(tail) < 20:
+        return "the token does not look like 123456789:ABC... (check TELEGRAM_BOT_TOKEN)"
+    return None
+
+
 def send_telegram(text, token=None, chats=None, opener=None):
-    token = token or os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    chats = chats if chats is not None else env_list("TELEGRAM_CHAT_IDS")
+    token = clean_token(token or os.environ.get("TELEGRAM_BOT_TOKEN", ""))
+    chats = chats if chats is not None else [c.strip().strip("'\"") for c in env_list("TELEGRAM_CHAT_IDS")]
     if not token or not chats:
         return []
+    bad = token_problem(token)
+    if bad:
+        return ["telegram: %s" % bad]
     opener = opener or urllib.request.urlopen
     errors = []
     for chat in chats:
@@ -163,8 +182,16 @@ def send_telegram(text, token=None, chats=None, opener=None):
         try:
             with opener(req, timeout=30) as r:
                 r.read()
+        except urllib.error.HTTPError as e:
+            # Telegram says why: 404 = the token is not a bot's, 400 chat not found, 403 never started
+            try:
+                why = json.loads(e.read().decode("utf-8", "replace")).get("description", "")
+            except (ValueError, OSError):
+                why = ""
+            hint = {404: "the token is not valid", 400: "check the chat id", 403: "press Start on the bot first"}
+            errors.append("telegram chat %s: HTTP %s %s (%s)" % (chat, e.code, why, hint.get(e.code, "")))
         except (urllib.error.URLError, OSError) as e:
-            errors.append("telegram %s: %s" % (chat, getattr(e, "code", "") or e))
+            errors.append("telegram chat %s: %s" % (chat, e))
     return errors
 
 
