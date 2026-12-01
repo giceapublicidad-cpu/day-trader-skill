@@ -171,5 +171,19 @@ class Token(unittest.TestCase):
         self.assertEqual(len(errs), 1)
         self.assertIn("does not look like", errs[0])
 
+
+class Samples(unittest.TestCase):
+    def test_one_example_of_each_marked_as_such(self):
+        dash = {"risk_pct": 0.5, "max_open": 3, "coins": [dict(coin("AAA"), score=0.2), dict(coin("BBB"), score=-0.1)]}
+        log = {"events": [event("OLD", 2e6, filed="2026-11-01"), event("NEW", 3e6, filed="2026-11-29")]}
+        msgs = nt.sample_messages(dash, log, datetime.datetime(2026, 12, 1, 12, 0))
+        self.assertEqual([s for s, _ in msgs], ["Ejemplo: señal cripto", "Ejemplo: compra de directivos",
+                                                "Ejemplo: resumen diario"])
+        self.assertTrue(all(t.startswith("🧪 EJEMPLO") for _, t in msgs))
+        self.assertIn("AAA", msgs[0][1])                       # the best score today
+        self.assertIn("Hoy su veredicto real es ESPERAR", msgs[0][1])
+        self.assertIn("NEW", msgs[1][1])                       # the latest highlighted purchase
+        self.assertEqual(len(nt.sample_messages(None, None, datetime.datetime(2026, 12, 1))), 1)
+
 if __name__ == "__main__":
     unittest.main()
