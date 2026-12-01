@@ -39,7 +39,21 @@ jobs:
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: python3 trader-timemachine/insider_panel.py --log site/insider-log.json --site site --backfill-days 30 --max-days 30
-      - name: Publish to the panel branch
+      - name: Alerts (Telegram and email)
+        # Recipients and credentials are repository secrets; a channel without them is skipped.
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+        run: |
+          git show origin/panel:alerts-state.json > site/alerts-state.json 2>/dev/null || rm -f site/alerts-state.json
+          python3 trader-timemachine/notify.py --site site --state site/alerts-state.json
+
         run: |
           cd site
           git init -q -b panel
@@ -48,3 +62,15 @@ jobs:
           git add -A
           git commit -q -m "Panel $(date -u +'%Y-%m-%d %H:%M UTC')"
           git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" panel
+      - name: Failure notice
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+        run: python3 trader-timemachine/notify.py --failure "run ${{ github.run_id }}"
