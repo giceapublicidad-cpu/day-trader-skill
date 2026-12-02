@@ -1,5 +1,5 @@
-# Rebuilds the crypto dashboard and the insider purchases page every 4 hours and
-# publishes both with GitHub Pages (branch `panel`, which also keeps the insider log).
+# Rebuilds the crypto dashboard and the insider purchases page every 4 hours, the base layer
+# page once a month, and publishes them with GitHub Pages (branch `panel`, which also keeps the insider log).
 # The first run of the day is 15 minutes after the daily crypto close (00:00 UTC),
 # when the signals can change; the others refresh prices.
 name: Panel cripto
@@ -39,6 +39,12 @@ jobs:
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: python3 trader-timemachine/insider_panel.py --log site/insider-log.json --site site --backfill-days 30 --max-days 30
+      - name: Base layer page (base.html), rebuilt once a month
+        # Keeps last month's page and data; rebuilds only when a new month has closed.
+        run: |
+          git show origin/panel:base.json > site/base.json 2>/dev/null || rm -f site/base.json
+          git show origin/panel:base.html > site/base.html 2>/dev/null || rm -f site/base.html
+          python3 trader-timemachine/base_panel.py --site site
       - name: Alerts (Telegram and email)
         # Recipients and credentials are repository secrets; a channel without them is skipped.
         env:

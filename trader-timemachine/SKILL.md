@@ -514,6 +514,16 @@ Commodities (GLD, SLV, USO, UNG, DBA, DBB, CPER, DBC):
 
 `now` in the output gives this month's dual-momentum and trend_4 choice.
 
+**The page (`base_panel.py`, `base.html`).** The scheduled panel workflow
+rebuilds it once a month, on the first run after a month closes (base.json
+keeps the month it was built for; Yahoo failing leaves last month's page):
+this month's trend_4 and dual-momentum decision, each asset against its
+10-month average and its 12 months in pesos, and every rule's record since
+2009 against CETES. `notify.py` sends one Telegram message ("CAPA BASE")
+only when a decision changes, with what it was before, and the daily
+summary adds a line. No JavaScript (the Xatue iframe blocks it); linked
+from the crypto and insider pages.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or

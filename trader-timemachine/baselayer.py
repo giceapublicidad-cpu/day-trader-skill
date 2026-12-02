@@ -442,6 +442,26 @@ def study(px, cot):
     doc["now"] = {"month": "%d-%02d" % nxt(last), "dual_momentum": dual(last), "trend_4": trend4(last),
                   "commodity_trend": {a: bool(sma_above(usd[a], last)) for a in COMMOD if sma_above(usd[a], last) is not None}}
     live["now"] = False
+    doc["now"]["data_through"] = "%d-%02d" % last
+    doc["now"]["assets"] = {a: {"above_10m": sma_above(usd[a] if a in usd else mxn[a], last),
+                                "r12_mxn_pct": round(trailing(mxn[a], last) * 100, 1)
+                                if trailing(mxn[a], last) is not None else None}
+                            for a in ("SPY", "EFA", "EEM", "NAFTRAC.MX", "IEF", "GLD", "DBC")}
+    c12, back = 1.0, last
+    for _ in range(12):
+        c12 *= 1 + cetes.get(back, 0.0)
+        back = (back[0] - 1, 12) if back[1] == 1 else (back[0], back[1] - 1)
+    doc["now"]["cetes_12m_pct"] = round((c12 - 1) * 100, 1)
+    doc["now"]["cetes_rate_pct"] = round(cetes.get(nxt(last), 0.0) * 1200, 2)
+
+    def growth(s):
+        eq, out = 1.0, []
+        for k, r in s:
+            eq *= 1 + r
+            out.append(["%d-%02d" % k, round(eq, 4)])
+        return out
+    doc["curves"] = {name: growth([(k, r) for k, r in s if k in common]) for name, s in runs.items()}
+    doc["curves"]["cetes"] = growth(cs)
     doc.update({"created_by": "trader-timemachine/baselayer", "cost_pct": COST * 100, "note": NOTE})
     return doc
 

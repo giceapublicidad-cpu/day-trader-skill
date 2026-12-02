@@ -116,7 +116,37 @@ def insider_alerts(log):
     return out
 
 
-def summary_text(dash, log, now):
+BASE_NAMES = {"SPY": "S&P 500", "EFA": "desarrollados sin EE. UU.", "EEM": "emergentes", "NAFTRAC.MX": "NAFTRAC",
+              "IEF": "bonos EE. UU.", "GLD": "oro", "DBC": "materias primas", "CETES": "CETES"}
+MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+             "noviembre", "diciembre"]
+
+
+def base_mix(w):
+    if not w:
+        return "sin datos"
+    order = sorted(w.items(), key=lambda x: (-x[1], x[0]))      # largest first; ties by name
+    return ", ".join("%.0f %% %s" % (v * 100, BASE_NAMES.get(a, a)) for a, v in order)
+
+
+def base_alert(base, previous):
+    """The text announcing this month's base-layer decision, or None when it did not change."""
+    if not base or not base.get("choice") or base["choice"] == (previous or {}).get("choice"):
+        return None
+    n = base["now"]
+    y, m = n["month"].split("-")
+    before = (previous or {}).get("now") or {}
+
+    def line(rule, label):
+        was = before.get(rule)
+        changed = was is not None and was != n.get(rule)
+        return "%s: %s%s" % (label, base_mix(n.get(rule)), " (antes: %s)" % base_mix(was) if changed else "")
+    return ("🟣 CAPA BASE · %s de %s\n%s\n%s\n"
+            "Se decide con el cierre del mes; investigación en papel, ninguna regla superó a CETES con consistencia.\n"
+            % (MONTHS_ES[int(m) - 1], y, line("trend_4", "Tendencia 4 activos"), line("dual_momentum", "Momentum dual")))
+
+
+def summary_text(dash, log, now, base=None):
     lines = ["📊 Resumen diario · %s" % now.strftime("%Y-%m-%d %H:%M UTC")]
     if dash:
         counts = {}
@@ -142,6 +172,8 @@ def summary_text(dash, log, now):
             lines.append("Registro: %d compras con 20 sesiones cumplidas, media %+.2f %% frente al S&P 500%s." % (
                 len(d20), sum(d20) / len(d20), "; %d con 60, media %+.2f %%" % (len(done), sum(done) / len(done))
                 if done else ""))
+    if base and base.get("now"):
+        lines.append("Capa base (%s): tendencia 4 activos %s." % (base["now"]["month"], base_mix(base["now"].get("trend_4"))))
     return "\n".join(lines) + "\n"
 
 
@@ -293,6 +325,7 @@ def sample_messages(dash, log, now):
 def run(site, state_path, now, dry_run=False, say=print):
     dash = _load_json(os.path.join(site, "dashboard.json"))
     log = _load_json(os.path.join(site, "insider-log.json"))
+    base = _load_json(os.path.join(site, "base.json"))
     state = _load_json(state_path)
     first = state is None
     state = state or {"sent": [], "last_summary": None}
@@ -311,9 +344,14 @@ def run(site, state_path, now, dry_run=False, say=print):
             subject = "Señal cripto" if k.startswith("crypto:") else "Compra de directivos"
             errors += deliver(subject, t, dry_run, say)
     sent.update(k for k, _ in new)
+    btxt = base_alert(base, state.get("base"))
+    if btxt:                                    # once a month at most: only when the decision changes
+        errors += deliver("Capa base", btxt, dry_run, say)
+        state["base"] = {"choice": base["choice"], "now": {r: base["now"].get(r) for r in ("month", "trend_4",
+                                                                                          "dual_momentum")}}
     today = now.date().isoformat()
     if state.get("last_summary") != today:      # one summary a day, also on the first run (one message)
-        errors += deliver("Resumen diario", summary_text(dash, log, now), dry_run, say)
+        errors += deliver("Resumen diario", summary_text(dash, log, now, base), dry_run, say)
         state["last_summary"] = today
     state["sent"] = sorted(sent)[-5000:]
     if dash is not None:
