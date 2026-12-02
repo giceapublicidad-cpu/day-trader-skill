@@ -390,6 +390,35 @@ CEO/CFO purchases in mid caps did WORSE (-1.8 %, t -3.1) but only in
 2017-2020; clusters of 3 insiders: nothing. Insider buying is not a
 mid-cap method.
 
+## Piotroski F-score and quality + value by size (`midquality.py`)
+
+Mid caps, step 2. Universe built to include the companies that later
+disappeared: every SEC filer with $200 million of assets or more at a year
+end, 2015 to 2025 (SEC XBRL frames): 7,016 companies, 3,465 of them without
+Yahoo prices. Each month end, point in time, the nine-point F-score
+(Piotroski 2000) and book-to-market; a score needs every input, so banks
+and insurers drop out (about 270 scored mid caps a month). Companies
+without prices stay in their band (size from the 10-K public float) and
+count as the band average, except in the month they ended: +15 % if
+acquired, -30 % if failed or unknown (realistic); -30 % for every end
+(pessimistic). Monthly rebalancing, equal weight, costs x turnover.
+
+Hypotheses written before the results, excess per month over the average
+scored company of the band (2018 to 2026, 108 months):
+
+| portfolio | small | mid | large |
+|---|---|---|---|
+| F-score 8-9 | -0.34 (t -1.2) | -0.18 (t -1.0) | -0.07 (t -0.5) |
+| cheap third, F 7-9 | -0.73 (t -2.5) | -0.22 (t -1.1) | -0.26 (t -1.1) |
+| cheap: F 7-9 minus F 0-3 | +0.06 | +0.06 | -0.06 |
+| quality + value top fifth | -0.32 (t -1.3) | +0.03 (t 0.1) | -0.37 (t -1.9) |
+
+Every verdict: NO EDGE, in sample and out of sample alike, and the
+realistic and pessimistic readings agree (few scored companies end in a
+given month). Against MDY, the mid-cap F 8-9 portfolio made +0.05 % a
+month. The classic accounting screens, published in 2000 and 2013, no
+longer separate winners from losers in US stocks of any size since 2018.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or
