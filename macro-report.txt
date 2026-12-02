@@ -1,0 +1,52 @@
+Narratives, policy and geopolitics, 2007-12-05 to 2026-12-01. Each state against the days where it is known: average return from the next open, %, and t (n / horizon).
+
+state                   days  epi known from | S&P 500 20d (t)           | S&P 500 60d               | bitcoin 20d
+epu_high                 845   13 2007-12-05 |  +1.1 / +0.8 (t +0.3)     |  +3.1 / +2.5 (t +0.2)     |  +3.1 / +3.7 (t -0.2)
+epu_spike                419   17 2007-12-05 |  +1.1 / +0.8 (t +0.3)     |  +4.3 / +2.5 (t +0.5)     |  +5.7 / +3.7 (t +0.6)
+gpr_high                 645   16 2007-12-05 |  +0.4 / +0.8 (t -0.5)     |  +2.1 / +2.5 (t -0.1)     |  -1.0 / +3.7 (t -1.6)
+gpr_threat_spike         140   13 2007-12-05 |  +0.3 / +0.8 (t -0.3)     |  -2.1 / +2.5 (t -0.7)     |  +3.7 / +3.7 (t -0.0)
+gpr_act_spike            256   16 2007-12-05 |  +0.9 / +0.8 (t +0.1)     |  +0.9 / +2.5 (t -0.3)     |  +1.9 / +3.7 (t -0.4)
+curve_inverted           614    3 2007-12-05 |  +1.3 / +0.8 (t +0.7)     |  +4.9 / +2.5 (t +1.6)     |  +4.4 / +3.7 (t +0.3)
+curve_uninverting        109    2 2007-12-05 |  +0.5 / +0.8 (t -0.2)     |  -1.5 / +2.5 (t -0.7)     |  -3.1 / +3.7 (t -1.6)
+inflation_fear           398   11 2010-03-04 |  +1.3 / +0.9 (t +0.4)     |  +2.3 / +2.9 (t -0.2)     |  +6.5 / +3.7 (t +0.7)
+news_tariffs_spike       442    5 2017-07-10 |  +0.8 / +1.0 (t -0.2)     |  +2.1 / +3.2 (t -0.4)     |  +3.3 / +3.4 (t -0.0)
+news_war_spike            64    2 2017-07-10 |  -2.8 / +1.0 (t -1.2)     |  -6.1 / +3.2 (t -1.5)     |  -5.9 / +3.4 (t -1.2)
+news_sanctions_spike       0    0 n/a        | n/a                       | n/a                       | n/a
+news_inflation_spike     144    2 2017-07-10 |  +1.6 / +1.0 (t +0.4)     |  +0.4 / +3.2 (t -0.6)     |  +0.2 / +3.4 (t -0.5)
+news_recession_spike     248    6 2017-07-10 |  +2.4 / +1.0 (t +0.7)     |  +7.0 / +3.2 (t +0.8)     |  +1.2 / +3.4 (t -0.5)
+news_economy_gloom         0    0 n/a        | n/a                       | n/a                       | n/a
+
+Crypto strategy trades by state: average R (trades) in / out
+  epu_high               +0.20R (142) / +0.30R (651)  t -0.78  NO CLEAR DIFFERENCE
+  epu_spike              +0.34R (101) / +0.27R (692)  t 0.5  NO CLEAR DIFFERENCE
+  gpr_high               +0.44R (108) / +0.26R (685)  t 1.35  NO CLEAR DIFFERENCE
+  gpr_threat_spike       +0.57R (28) / +0.27R (765)  t 1.24  NO CLEAR DIFFERENCE
+  gpr_act_spike          +0.52R (63) / +0.26R (730)  t 1.49  NO CLEAR DIFFERENCE
+  curve_inverted         +0.24R (241) / +0.30R (552)  t -0.63  NO CLEAR DIFFERENCE
+  curve_uninverting      -0.56R (27) / +0.31R (766)  t -4.83  NO CLEAR DIFFERENCE
+  inflation_fear         +0.45R (118) / +0.25R (675)  t 1.4  NO CLEAR DIFFERENCE
+  news_tariffs_spike     +0.13R (152) / +0.32R (641)  t -1.58  NO CLEAR DIFFERENCE
+  news_war_spike         +0.31R (8) / +0.28R (785)  t None  too few
+  news_sanctions_spike   n/a / n/a  t None  too few
+  news_inflation_spike   -0.07R (35) / +0.30R (758)  t -1.81  NO CLEAR DIFFERENCE
+  news_recession_spike   +0.36R (61) / +0.28R (732)  t 0.51  NO CLEAR DIFFERENCE
+  news_economy_gloom     n/a / n/a  t None  too few
+
+Insider purchases of large stocks by state: excess % at 20 / 60 sessions, in / out (events); t on filing dates
+  epu_high               20d +0.37 (3690) / +0.60 (14309) t -1.22 60d +0.96 (3690) / +1.65 (14309) t -5.92 *
+  epu_spike              20d +0.40 (2617) / +0.58 (15382) t -2.58 60d +1.11 (2617) / +1.58 (15382) t -4.49 *
+  gpr_high               20d +0.28 (2811) / +0.61 (15188) t 0.82  60d -0.74 (2811) / +1.93 (15188) t -4.54 *
+  gpr_threat_spike       20d -0.06 (980) / +0.59 (17019) t -2.46  60d +0.13 (980) / +1.59 (17019) t -2.83
+  gpr_act_spike          20d -0.01 (1840) / +0.62 (16159) t -2.59 60d -0.41 (1840) / +1.73 (16159) t -2.92
+  curve_inverted         20d +0.49 (4635) / +0.58 (13364) t 0.12  60d +2.26 (4635) / +1.25 (13364) t 2.94
+  curve_uninverting      20d +1.87 (818) / +0.49 (17181) t 1.34   60d +1.96 (818) / +1.49 (17181) t 1.29
+  inflation_fear         20d +1.23 (1742) / +0.48 (16257) t 1.11  60d +3.58 (1742) / +1.29 (16257) t 3.32 *
+  news_tariffs_spike     20d +1.12 (3484) / +0.45 (14009) t 3.34 * 60d +0.88 (3484) / +1.77 (14009) t 1.06
+  news_war_spike         20d +0.40 (912) / +0.59 (16581) t -1.15  60d +2.26 (912) / +1.56 (16581) t 0.67
+  news_sanctions_spike   20d n/a / n/a t None                     60d n/a / n/a t None
+  news_inflation_spike   20d +0.71 (1626) / +0.57 (15867) t -1.15 60d +1.88 (1626) / +1.56 (15867) t -0.32
+  news_recession_spike   20d +0.49 (3045) / +0.60 (14448) t 0.18  60d +3.05 (3045) / +1.29 (14448) t 0.19
+  news_economy_gloom     20d n/a / n/a t None                     60d n/a / n/a t None
+
+UP / DN = |t| >= 3 and the same sign in both halves of the years.
+Past relations, few independent episodes for rare states, free data. Not financial advice.
