@@ -21,9 +21,14 @@ after round-trip costs of 0.10 % (large), 0.20 % (mid), 0.30 % (small). Year by 
 dates, the verdict rules of techniques.py.
 
 Survivorship: a purchase in a company Yahoo no longer prices (often delisted) is sized with the
-Form 4's own price; the report counts them per band and gives a pessimistic 60-session result where
-each of them lost 30 % (the usual assumption for delistings in the research). A result that only holds
-without them is not trusted. Not financial advice.
+Form 4's own price (the company found by its issuer CIK, which survives delistings). Its fate comes
+from its SEC submissions: still reporting, acquired (merger proxy, tender offer, 8-K item 2.01),
+failed (8-K item 1.03 bankruptcy or 3.01 delisting notice without merger evidence), or unknown; the
+end date from Form 25/15 or its last report. Two 60-session scenarios:
+  realistic    0 (the market) unless the company ended within 90 days of the purchase: +15 % if
+               acquired, -30 % if it failed or the cause is unknown
+  pessimistic  every one of them lost 30 %
+A result that only holds without them is not trusted. Not financial advice.
 """
 
 import argparse
@@ -116,6 +121,84 @@ def load_facts_by_cik(ciks, ua, cache, today, say=None):
     return out
 
 
+MERGER_FORMS = {"DEFM14A", "DEFM14C", "PREM14A", "PREM14C", "SC 14D9", "SC TO-T", "SC 14D9/A", "SC TO-T/A"}
+END_FORMS = {"25-NSE", "25", "15-12B", "15-12G", "15-15D", "15F-12B", "15F-12G"}
+REPORTS = {"10-Q", "10-K", "10-K405", "20-F", "40-F"}
+WINDOW_DAYS = 90               # calendar days after the filing: about 60 sessions
+ACQUIRED_GAIN = 15.0           # a typical takeover premium earned inside the window
+FAILED_LOSS = -30.0            # the usual delisting loss in the research
+
+
+def fate(sub, today):
+    """A company's end from its SEC submissions: {"cause": alive / acquired / failed / unknown, "end": date or None}.
+    Merger evidence wins over a delisting notice (acquired companies file 8-K item 3.01 too)."""
+    rows = []
+    blocks = [sub.get("filings", {}).get("recent", {})] + sub.get("_older", [])
+    for b in blocks:
+        for f, d, it in zip(b.get("form", []), b.get("filingDate", []), b.get("items", [""] * len(b.get("form", [])))):
+            try:
+                rows.append((f, datetime.date.fromisoformat(d), it or ""))
+            except ValueError:
+                continue
+    if not rows:
+        return {"cause": "unknown", "end": None}
+    last_report = max((d for f, d, _ in rows if f in REPORTS), default=None)
+    if last_report and (today - last_report).days <= 400:
+        return {"cause": "alive", "end": None}
+    ends = [d for f, d, _ in rows if f in END_FORMS]
+    end = max(ends) if ends else (last_report + datetime.timedelta(days=100) if last_report else max(d for _, d, _ in rows))
+    near = [(f, d, it) for f, d, it in rows if (end - d).days <= 365 and d <= end + datetime.timedelta(days=30)]
+    if any(f in MERGER_FORMS for f, _, _ in near) or any(f == "8-K" and "2.01" in it for f, _, it in near):
+        cause = "acquired"
+    elif any(f == "8-K" and ("1.03" in it or "3.01" in it) for f, _, it in near):
+        cause = "failed"
+    else:
+        cause = "unknown"
+    return {"cause": cause, "end": end.isoformat()}
+
+
+def scenario_excess(f, filed):
+    """The 60-session excess assumed for a purchase in a company Yahoo no longer prices."""
+    if not f or f["cause"] == "alive" or not f.get("end"):
+        return 0.0
+    end = datetime.date.fromisoformat(f["end"])
+    if not 0 <= (end - filed).days <= WINDOW_DAYS:
+        return 0.0                                     # it still traded normally through the window
+    return ACQUIRED_GAIN if f["cause"] == "acquired" else FAILED_LOSS
+
+
+def load_fates(ciks, ua, cache, today, say=None):
+    """{symbol: fate} for {symbol: CIK}, from SEC submissions (with the older pages), cached for the day."""
+    import concurrent.futures as cf
+    out = {}
+
+    def one(item):
+        sym, c = item
+        p = os.path.join(cache, "secfate-%010d-%s.json" % (c, today.isoformat())) if cache else None
+        if p and os.path.exists(p):
+            with open(p, encoding="utf-8") as fh:
+                return sym, json.load(fh)
+        try:
+            sub = json.loads(fd.sec_get("https://data.sec.gov/submissions/CIK%010d.json" % c, ua))
+            sub["_older"] = [json.loads(fd.sec_get("https://data.sec.gov/submissions/" + f["name"], ua))
+                             for f in sub.get("filings", {}).get("files", [])]
+        except (fd.FDError, ValueError):
+            return sym, None
+        f = fate(sub, today)
+        if p:
+            os.makedirs(cache, exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                json.dump(f, fh)
+        return sym, f
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
+        for n, (sym, f) in enumerate(ex.map(one, sorted(ciks.items()))):
+            if f:
+                out[sym] = f
+            if say and (n + 1) % 500 == 0:
+                say("  SEC fates: %d of %d" % (n + 1, len(ciks)))
+    return out
+
+
 def purchase_prices(trades):
     """{(symbol, filing date): value-weighted average price of the open-market purchases}."""
     acc = {}
@@ -129,12 +212,13 @@ def purchase_prices(trades):
     return {k: val / sh for k, (val, sh) in acc.items() if sh > 0}
 
 
-def study(series, splits, facts, ev, prices, mdy, horizon=60):
+def study(series, splits, facts, ev, prices, mdy, horizon=60, fates=None):
     """series/splits/facts by symbol; ev = insiders.events; prices = purchase_prices; mdy = bars."""
     preps = {s: ins.prepare(b) for s, b in series.items()}
     base = ins.baseline(series, preps)
     raw = {s: fd.unadjust(b["d"], b["c"], splits.get(s, [])) for s, b in series.items()}
-    agg, fired, missing = {}, {}, {}
+    agg, fired, missing, realistic, causes = {}, {}, {}, {}, {}
+    fates = fates or {}
     vs_mdy = {}
     for (sym, d), sigs in ev.items():
         sigs = [x for x in SIGNALS if x in sigs]
@@ -147,8 +231,13 @@ def study(series, splits, facts, ev, prices, mdy, horizon=60):
             p = prices.get((sym, d))
             band = band_of(p * sh) if p and sh else None
             if band:
+                f = fates.get(sym)
+                x = scenario_excess(f, d)
                 for sg in sigs:
                     missing[(sg, band)] = missing.get((sg, band), 0) + 1
+                    realistic.setdefault((sg, band), []).append(x)
+                    ck = (sg, band, (f or {}).get("cause", "unknown"))
+                    causes[ck] = causes.get(ck, 0) + 1
             continue
         k = bisect.bisect_right(b["d"], d) - 1
         if k < 63 or k + max(HORIZONS) + 1 >= len(b["c"]):
@@ -184,7 +273,8 @@ def study(series, splits, facts, ev, prices, mdy, horizon=60):
     for sg in SIGNALS:
         out[sg] = {}
         for band, _, _ in BANDS:
-            res = {"events": fired.get((sg, band), 0), "no_prices": missing.get((sg, band), 0), "by_h": {}}
+            res = {"events": fired.get((sg, band), 0), "no_prices": missing.get((sg, band), 0), "by_h": {},
+                   "causes": {c: causes.get((sg, band, c), 0) for c in ("alive", "acquired", "failed", "unknown")}}
             for h in HORIZONS:
                 pdl = grouped.get((sg, band, h), [])
                 xs = [x for _, x, _, _ in pdl]
@@ -202,6 +292,9 @@ def study(series, splits, facts, ev, prices, mdy, horizon=60):
                     m = res["no_prices"]
                     st["event_mean"] = round(ev_sum / ev_n, 3) if ev_n else None
                     st["pessimistic"] = round((ev_sum + m * DELIST_LOSS) / (ev_n + m), 3) if ev_n + m else None
+                    rx = realistic.get((sg, band), [])
+                    st["realistic"] = round((ev_sum + sum(rx)) / (ev_n + len(rx)), 3) if ev_n + len(rx) else None
+                    st["missing_in_window"] = sum(1 for x in rx if x != 0)
                 if h == horizon:
                     halves = [{"mean": round(statistics.mean(p), 3) if p else None}
                               for p in ([x for d, x, _, _ in pdl if d.year < mid_year],
@@ -225,21 +318,32 @@ def report(doc):
          "over all liquid stocks after costs, %%; vs MDY = against the mid-cap ETF." % (yrs[0], yrs[-1], doc["stocks"]),
          ""]
     for sg in SIGNALS:
-        L += ["== %s" % sg, "%-6s %7s %7s | %-24s | %-36s | %s | %s" % (
-            "size", "events", "no px", "20d: excess (t) vs MDY", "60d: excess (t) vs MDY, pessimistic",
+        L += ["== %s" % sg, "%-6s %7s %7s | %-24s | %-46s | %s | %s" % (
+            "size", "events", "no px", "20d: excess (t) vs MDY", "60d: excess (t) vs MDY | realistic | pessimistic",
             " ".join("%5s" % y[2:] for y in yrs), "verdict (60d)")]
         for band, _, _ in BANDS:
             r = doc["signals"][sg][band]
             c20, c60 = r["by_h"].get("20", {}), r["by_h"].get("60", {})
             cell20 = ("%+5.2f (%+.1f) %+5.2f" % (c20["mean"], c20["t"] or 0, c20.get("vs_mdy", 0))) if "mean" in c20 else "n/a"
-            cell60 = ("%+5.2f (%+.1f) %+5.2f, %+5.2f" % (c60["mean"], c60["t"] or 0, c60.get("vs_mdy", 0),
-                                                        c60.get("pessimistic") or 0)) if "mean" in c60 else "n/a"
+            cell60 = ("%+5.2f (%+.1f) %+5.2f | %+5.2f | %+6.2f" % (
+                c60["mean"], c60["t"] or 0, c60.get("vs_mdy", 0), c60.get("realistic") or 0,
+                c60.get("pessimistic") or 0)) if "mean" in c60 else "n/a"
             ys = " ".join("%+5.1f" % r.get("by_year", {})[y] if y in r.get("by_year", {}) else "    ." for y in yrs)
-            L.append("%-6s %7s %7s | %-24s | %-36s | %s | %s" % (band, "{:,}".format(r["events"]),
+            L.append("%-6s %7s %7s | %-24s | %-46s | %s | %s" % (band, "{:,}".format(r["events"]),
                                                                "{:,}".format(r["no_prices"]), cell20, cell60, ys,
                                                                r.get("verdict", "n/a")))
+        for band, _, _ in BANDS:
+            r = doc["signals"][sg][band]
+            c = r.get("causes", {})
+            if r["no_prices"]:
+                L.append("   %-6s without prices: %d still reporting, %d acquired, %d failed, %d unknown; %d ended "
+                         "within 90 days of the purchase" % (band, c.get("alive", 0), c.get("acquired", 0),
+                                                             c.get("failed", 0), c.get("unknown", 0),
+                                                             r["by_h"].get("60", {}).get("missing_in_window", 0)))
         L.append("")
-    L += ["no px = purchases in companies Yahoo no longer prices (sized with the Form 4 price); pessimistic = the 60-"
+    L += ["realistic = companies without prices count as the market (0) unless they ended within 90 days of the "
+          "purchase: +15 % if acquired, -30 % if they failed or the cause is unknown.",
+          "no px = purchases in companies Yahoo no longer prices (sized with the Form 4 price); pessimistic = the 60-"
           "session average if each of them lost 30 %.", doc["note"]]
     return L
 
@@ -303,7 +407,10 @@ def main(argv=None):
                 if (n + 1) % 500 == 0:
                     say("  %d of %d" % (n + 1, len(facts)))
         mdy = ly._getter(argparse.Namespace(cache=a.cache, no_cache=False, offline=None), now)("MDY", "10y")
-        doc = study(series, splits, dict(facts_gone, **facts), ev, prices, mdy)
+        no_px = {sx: ciks[sx] for sx in set(gone) | (set(facts) - set(series)) if sx in ciks}
+        say("Why %d companies have no prices (SEC submissions)..." % len(no_px))
+        fates = load_fates(no_px, ua, a.cache, today, say)
+        doc = study(series, splits, dict(facts_gone, **facts), ev, prices, mdy, fates=fates)
         doc["not_on_current_list"] = len(gone)
         doc["sized_by_cik"] = len(facts_gone)
     except (MDError, fd.FDError, ins.INError, ly.LYError, scan.ScanError) as e:
