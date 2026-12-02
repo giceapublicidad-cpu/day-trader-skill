@@ -445,6 +445,30 @@ better. The only lead is days to cover in large stocks, weak, and selling
 short would also pay a borrow fee that is not counted here. As a filter
 for purchases (avoid the most shorted), there is no support either.
 
+## Crypto funding-rate carry (`funding.py`)
+
+Long the coin on spot, short its perpetual future: price moves cancel and
+the position collects the funding the perpetual pays (or pays it when the
+rate is negative). Data: Binance's public archive (data.binance.vision),
+every funding payment and the daily spot and perpetual closes, January 2020
+to last month, 13 liquid coins. Capital = 2 x notional (1x margin on the
+short), taker fees 0.30 % per round trip. Rules written before the results;
+cash earns 0. Paper research, no orders.
+
+| rule | yield a year | worst drop | months up | 2020-21 | 2022-23 | 2024-26 | out of sample |
+|---|---|---|---|---|---|---|---|
+| always BTC + ETH | 6.4 % | -0.8 % | 93 % | 11-19 % | 1-4 % | 1-6 % | 2.5 % |
+| switch (in above 10 % a year, out below 0) | 5.6 % | -0.8 % | 65 % | 11-18 % | 0-3 % | 0-6 % | 1.1 % |
+| top 3 by funding, weekly | 5.0 % | -1.3 % | 43 % | 10-23 % | -0.3-0.7 % | -0.2-3 % | 0.2 % |
+
+The carry is real and very steady (93 % of months positive, worst drop under
+1 %), but it was large only in the 2020-21 bull market; since 2022 it earns
+1-6 % a year on capital, below US T-bills and well below CETES for a peso
+investor, before exchange-failure risk (FTX, 2022), liquidation risk and
+taxes. Chasing the highest funding (top 3) did worse than simply holding
+BTC and ETH. Worth watching as a signal: when BTC and ETH funding stays far
+above 10 % a year (bull markets), the carry pays; otherwise cash wins.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or
