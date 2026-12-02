@@ -114,7 +114,7 @@ def quarters(first_year, today):
 
 
 def read_zip(raw):
-    """One quarterly ZIP -> compact trades [[symbol, filed, code, value, owner, role, plan]]:
+    """One quarterly ZIP -> compact trades [[symbol, filed, code, value, owner, role, plan, avg price]]:
     open-market purchases (P) and sales (S) of common stock only."""
     z = zipfile.ZipFile(io.BytesIO(raw))
 
@@ -150,7 +150,7 @@ def read_zip(raw):
         prev = owners.get(acc)
         if prev is None or RANK[role] < RANK[prev[1]]:
             owners[acc] = ((r.get("RPTOWNERCIK") or "").strip(), role)
-    value = {}
+    value, shares = {}, {}
     for r in rows("NONDERIV_TRANS.tsv"):
         acc = r["ACCESSION_NUMBER"]
         if acc not in sub:
@@ -164,11 +164,14 @@ def read_zip(raw):
             continue                                      # missing, or a typo (a trade worth trillions)
         key = (acc, code)
         value[key] = value.get(key, 0.0) + sh * px
+        shares[key] = shares.get(key, 0.0) + sh
     out = []
     for (acc, code), v in value.items():
         sym, d, plan = sub[acc]
         cik, role = owners.get(acc, ("", "owner"))
-        out.append([sym, d.isoformat(), code, round(v, 2), cik, role, plan])
+        # the 8th field, the average price paid, sizes the company on that day even when Yahoo no longer
+        # has its prices (delisted)
+        out.append([sym, d.isoformat(), code, round(v, 2), cik, role, plan, round(v / shares[(acc, code)], 4)])
     return out
 
 
@@ -176,7 +179,7 @@ def load_trades(first_year, today, ua, cache, say=None):
     """Every quarter's compact trades, downloaded once and cached."""
     trades = []
     for y, q in quarters(first_year, today):
-        p = os.path.join(cache, "insiders-%dq%d.json.gz" % (y, q)) if cache else None
+        p = os.path.join(cache, "insiders2-%dq%d.json.gz" % (y, q)) if cache else None
         fresh = (y, q) >= quarters(first_year, today)[-2]          # the last two quarters may still change
         if p and os.path.exists(p) and not fresh:
             with gzip.open(p, "rt", encoding="utf-8") as fh:
@@ -211,7 +214,8 @@ def load_trades(first_year, today, ua, cache, say=None):
 def events(trades):
     """{(symbol, filing date): set of signals}. Clusters look back 30 days on distinct insiders."""
     by_sym = {}
-    for sym, d, code, v, cik, role, plan in trades:
+    for row in trades:
+        sym, d, code, v, cik, role, plan = row[:7]
         by_sym.setdefault(sym, []).append((datetime.date.fromisoformat(d), code, v, cik or ("?" + d), role, plan))
     ev = {}
     for sym, rows in by_sym.items():

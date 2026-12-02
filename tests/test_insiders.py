@@ -42,8 +42,8 @@ class ReadZip(unittest.TestCase):
              ["A4", "P", "A", "100", "10"],                                       # a Form 3: ignored
              ["A5", "P", "A", "1e12", "10000"]])                                  # a typo worth 10^16: ignored
         rows = sorted(ins.read_zip(raw))
-        self.assertEqual(rows, [["ABC", "2024-01-15", "P", 102000.0, "111", "ceo_cfo", False],
-                                ["ABC", "2024-01-16", "S", 1200000.0, "222", "officer", True]])
+        self.assertEqual(rows, [["ABC", "2024-01-15", "P", 102000.0, "111", "ceo_cfo", False, 51.0],
+                                ["ABC", "2024-01-16", "S", 1200000.0, "222", "officer", True, 60.0]])
 
 
 class Events(unittest.TestCase):
