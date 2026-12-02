@@ -363,6 +363,33 @@ sessions as a curve. To read
 the latest without running anything:
 `gh api "repos/<owner>/day-trader-skill/contents/insider-log.json?ref=panel" -H "Accept: application/vnd.github.raw"`.
 
+## Insider purchases by company size (`midcaps.py`)
+
+Same Form 4 purchases, split by point-in-time market value (shares
+outstanding from SEC XBRL x price): small $300M-2B, mid $2-10B, large over
+$10B, costs 0.30 / 0.20 / 0.10 %. Excess over all liquid stocks and over
+MDY (the mid-cap ETF), at 20 and 60 sessions, 2017 to 2026.
+
+Survivorship is handled, not ignored. Purchases are kept by issuer CIK, so
+companies Yahoo no longer prices still count (sized with the Form 4
+price): 35 % of events. For each one the SEC submissions history says why
+it disappeared: still reporting, acquired (merger proxy, tender offer or
+8-K item 2.01), failed (8-K item 1.03 bankruptcy or 3.01 delisting) or
+unknown. Three readings: the stocks with prices only; *realistic* (a
+missing company counts as the market unless it ended within 90 days of
+the purchase: +15 % if acquired, -30 % if failed or unknown); and
+*pessimistic* (every missing one -30 %).
+
+Result (60 sessions, any purchase): small +1.17 % (t 3.2, realistic
++0.79), **mid +0.60 % (t 1.8, realistic +0.43): no edge**, large +1.51 %
+(t 4.5, realistic +1.20, weak: years disagree). Most missing companies
+were acquired (mid: 1,315 acquired, 33 failed of 2,398) and very few ended
+within 90 days of the purchase, so the realistic reading is close to the
+priced one; the pessimistic one (mid -7.5 %) is a bound, not an estimate.
+CEO/CFO purchases in mid caps did WORSE (-1.8 %, t -3.1) but only in
+2017-2020; clusters of 3 insiders: nothing. Insider buying is not a
+mid-cap method.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or

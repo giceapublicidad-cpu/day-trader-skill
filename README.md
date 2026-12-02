@@ -143,6 +143,7 @@ python3 trader-timemachine/factors.py backtest                          # monthl
 python3 trader-timemachine/techniques.py backtest                       # 49 technical signals, year by year
 python3 trader-timemachine/fundamentals.py backtest                     # SEC fundamentals, point in time
 python3 trader-timemachine/insiders.py backtest                         # insider purchases and sales (Form 4)
+python3 trader-timemachine/midcaps.py insiders                         # insider purchases by size, with delisted firms
 python3 trader-timemachine/context.py climate                           # what followed each market scare
 python3 trader-timemachine/textsignals.py backtest                      # what the 10-Ks say, as factors
 python3 trader-timemachine/macro.py backtest                            # policy, geopolitics, news, yield curve
