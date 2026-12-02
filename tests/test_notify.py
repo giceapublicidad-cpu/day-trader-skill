@@ -80,7 +80,8 @@ class Run(unittest.TestCase):
         self.write({"coins": [coin("AAA", "CONFIRM", True)]}, {"events": [event("BIG", 2e6)]})
         res, msgs = self.go("2026-12-01 00:20")
         self.assertTrue(res["first"])
-        self.assertEqual(msgs, [])                                   # nothing sent on the first run
+        self.assertEqual(len(msgs), 1)                               # first run: only the day's summary
+        self.assertIn("Resumen diario", msgs[0])
         res, msgs = self.go("2026-12-01 04:20")
         self.assertEqual(msgs, [])                                   # nothing new
         # a new coin enters, AAA stays, a new purchase: two messages, no summary (already done today)
@@ -184,6 +185,15 @@ class Samples(unittest.TestCase):
         self.assertIn("Hoy su veredicto real es ESPERAR", msgs[0][1])
         self.assertIn("NEW", msgs[1][1])                       # the latest highlighted purchase
         self.assertEqual(len(nt.sample_messages(None, None, datetime.datetime(2026, 12, 1))), 1)
+
+
+class Watchdog(unittest.TestCase):
+    def test_stale(self):
+        now = datetime.datetime(2026, 12, 2, 12, 0)
+        self.assertIsNone(nt.stale({"created_at": "2026-12-02 08:15 UTC"}, now, 9))
+        self.assertIn("34 horas", nt.stale({"created_at": "2026-12-01 01:52 UTC"}, now, 9))
+        self.assertIn("No se encontró", nt.stale(None, now, 9))
+        self.assertIn("No se pudo leer", nt.stale({"created_at": "ayer"}, now, 9))
 
 if __name__ == "__main__":
     unittest.main()

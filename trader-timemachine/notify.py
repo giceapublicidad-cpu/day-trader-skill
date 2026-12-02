@@ -15,7 +15,8 @@ What it sends, each thing once (the state file remembers what went out):
   summary   once a day on the first run after 00:00 UTC (the crypto day's close): verdicts, new
             purchases, geopolitical risk, the forward record
   failure   with --failure, when the scheduled run breaks
-The first run, with no state, records what is already there WITHOUT sending it, so nobody gets a flood.
+The first run, with no state, records the signals already there WITHOUT sending them, so nobody gets a
+flood; it still sends the day's summary (one message).
 
 Recipients and credentials come only from environment variables (repository secrets), never files:
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_IDS (comma-separated chat ids: people or a group)
@@ -254,6 +255,20 @@ def deliver(subject, text, dry_run=False, say=print):
     return send_telegram(body) + send_email(subject, body)
 
 
+def stale(dash, now, hours):
+    """None when the published panel is fresh, else why it is not."""
+    if not dash or not dash.get("created_at"):
+        return "No se encontró el panel publicado."
+    try:
+        made = datetime.datetime.strptime(dash["created_at"], "%Y-%m-%d %H:%M UTC")
+    except ValueError:
+        return "No se pudo leer la fecha del panel (%s)." % dash["created_at"]
+    age = (now - made).total_seconds() / 3600.0
+    if age > hours:
+        return "El panel no se actualiza desde hace %.0f horas (última versión: %s)." % (age, dash["created_at"])
+    return None
+
+
 def sample_messages(dash, log, now):
     """One example of each alert from today's real data, marked as an EXAMPLE (not a signal)."""
     tag = "🧪 EJEMPLO (no es una señal real: así se verá cuando ocurra)\n"
@@ -297,10 +312,8 @@ def run(site, state_path, now, dry_run=False, say=print):
             errors += deliver(subject, t, dry_run, say)
     sent.update(k for k, _ in new)
     today = now.date().isoformat()
-    if not first and state.get("last_summary") != today:
+    if state.get("last_summary") != today:      # one summary a day, also on the first run (one message)
         errors += deliver("Resumen diario", summary_text(dash, log, now), dry_run, say)
-        state["last_summary"] = today
-    elif first:
         state["last_summary"] = today
     state["sent"] = sorted(sent)[-5000:]
     if dash is not None:
@@ -321,12 +334,19 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--failure", metavar="TEXT", help="send a failure notice and stop")
     ap.add_argument("--test", action="store_true", help="send one test message and stop")
+    ap.add_argument("--watchdog", metavar="HOURS", type=float,
+                    help="send a notice if the published panel (--site) is older than HOURS")
     ap.add_argument("--samples", action="store_true", help="send one EXAMPLE of each alert from today's data")
     ap.add_argument("--now")
     a = ap.parse_args(argv)
     now = (datetime.datetime.strptime(a.now, "%Y-%m-%d %H:%M") if a.now
            else datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None))
-    if a.failure:
+    if a.watchdog:
+        problem = stale(_load_json(os.path.join(a.site, "dashboard.json")), now, a.watchdog)
+        errors = deliver("⚠️ El panel no se actualiza", "⚠️ %s\nRevisa la pestaña Actions de GitHub: la tarea "
+                         "\"Panel cripto\" no está terminando bien." % problem, a.dry_run) if problem else []
+        print("Watchdog: %s." % (problem or "the panel is fresh"))
+    elif a.failure:
         errors = deliver("⚠️ Fallo del panel", "⚠️ La actualización automática falló: %s\nEl panel muestra la "
                          "última versión buena. Revisa la pestaña Actions de GitHub." % a.failure, a.dry_run)
     elif a.samples:
