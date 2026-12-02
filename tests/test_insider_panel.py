@@ -167,12 +167,20 @@ class Improvements(unittest.TestCase):
         L["market"] = {"date": "2026-11-27", "spy": 700.0, "sma50": 710.0, "sma200": 690.0, "trend": "mixed",
                        "ytd_pct": 5.0, "y1_pct": 6.0, "y1_drawdown_pct": -9.0, "vix": 22.0, "vix_level": "nervous"}
         html = ip.page(ip.render(L, datetime.datetime(2026, 11, 29, 20, 0)))
-        for text in ("El mercado hoy", "MIXTO", "nervioso", "+5.0 %", "Compras destacadas", "1M+", "CEO/CFO",
-                     "Todas las compras de los últimos 45 días (2)", "<svg", "A 20 sesiones"):
+        for text in ("El mercado hoy", "MIXTO", "nervioso", "+5.0 %", "Compras de los últimos 45 días (2)", "1M+",
+                     "CEO/CFO", "<svg", "A 20 sesiones", "⭐ Destacadas: 1 compra", "🕐 Más recientes: 2 compras",
+                     "💰 Mayor importe", "Solo CEO/CFO: 1 compra", "1 % en 3 meses"):
             self.assertIn(text, html)
-        top = html.split("Compras destacadas")[1].split("Todas las compras")[0]
-        self.assertIn("BIG", top)
-        self.assertNotIn("SMALLBUY", top)                 # an ordinary purchase is only in the full list
+        self.assertNotIn("%%", html)
+        self.assertNotIn("<script", html)                 # sorting works inside the sandboxed iframe
+
+        def pane(k):
+            return html.split("id='p-%s'>" % k)[1].split("</table>")[0]
+        self.assertIn("BIG", pane("top"))
+        self.assertNotIn("SMALLBUY", pane("top"))          # an ordinary purchase is not highlighted
+        big = pane("big")
+        self.assertLess(big.index("<b>BIG</b>"), big.index("<b>SMALLBUY</b>"))   # largest first
+        self.assertIn("checked", html.split("id='v-top'")[1][:10])               # Destacadas is the default
 
 
 class Geopolitics(unittest.TestCase):

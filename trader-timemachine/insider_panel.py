@@ -354,6 +354,44 @@ def curve(log, h):
     return out
 
 
+def since_entry(x):
+    ent, last = x.get("entry"), x.get("last")
+    return (last["price"] / ent["price"] - 1) * 100 if ent and last else None
+
+
+VIEWS = [  # (id, label, keep, sort key, newest first): written out, no JavaScript (the iframe blocks it)
+    ("top", "⭐ Destacadas", lambda x: bool(highlight(x)), lambda x: x["filed"], True),
+    ("new", "🕐 Más recientes", lambda x: True, lambda x: (x["filed"], x["value"]), True),
+    ("big", "💰 Mayor importe", lambda x: True, lambda x: x["value"], True),
+    ("many", "👥 Más directivos a la vez", lambda x: len(x["insiders"]) >= 2, lambda x: (len(x["insiders"]), x["value"]),
+     True),
+    ("best", "📈 Mejor desde la entrada", lambda x: since_entry(x) is not None, lambda x: since_entry(x), True),
+    ("worst", "📉 Peor desde la entrada", lambda x: since_entry(x) is not None, lambda x: since_entry(x), False),
+    ("ceo", "👔 Solo CEO/CFO", lambda x: any(r == "ceo_cfo" for _, r in x["insiders"]), lambda x: x["filed"], True),
+]
+VIEW_CSS = (".tdash .views input{position:absolute;opacity:0;pointer-events:none}"
+            ".tdash .views label{display:inline-block;margin:0 6px 8px 0;padding:6px 10px;border:1px solid var(--line);"
+            "border-radius:999px;font-size:13px;cursor:pointer;background:var(--card)}"
+            ".tdash .views .view{display:none}"
+            + "".join(".tdash .views #v-%s:checked~.bar label[for=v-%s]{background:var(--acc);color:#fff;"
+                      "border-color:var(--acc)}.tdash .views #v-%s:checked~#p-%s{display:block}" % (k, k, k, k)
+                      for k, _, _, _, _ in VIEWS))
+
+
+def views_html(e, recent):
+    """Radio buttons and one pre-sorted table per view: pure HTML and CSS, works without scripts."""
+    radios = "".join("<input type='radio' name='vista' id='v-%s'%s>" % (k, " checked" if i == 0 else "")
+                     for i, (k, _, _, _, _) in enumerate(VIEWS))
+    bar = "<div class='bar'>%s</div>" % "".join("<label for='v-%s'>%s</label>" % (k, lab) for k, lab, _, _, _ in VIEWS)
+    panes = []
+    for k, lab, keep, key, rev in VIEWS:
+        rows = sorted([x for x in recent if keep(x)], key=key, reverse=rev)
+        panes.append("<div class='view tbl' id='p-%s'><p class='sub'>%s: %d compra%s</p><table>%s%s</table></div>"
+                     % (k, lab, len(rows), "" if len(rows) == 1 else "s", HEAD,
+                        "".join(_row(e, x) for x in rows) or "<tr><td colspan='8'>Ninguna en estos días.</td></tr>"))
+    return "<div class='views'>%s%s%s</div>" % (radios, bar, "".join(panes))
+
+
 def _row(e, x):
     roles = ", ".join(sorted({ROLE_ES.get(r, r) for _, r in x["insiders"]}))
     ent, last = x.get("entry"), x.get("last")
@@ -387,7 +425,6 @@ def render(log, now):
     today = now.date()
     recent = [x for x in log["events"] if (today - datetime.date.fromisoformat(x["filed"])).days <= 45]
     recent.sort(key=lambda x: (x["filed"], x["value"]), reverse=True)
-    top = [x for x in recent if highlight(x)]
     r20, r60 = record(log, 20), record(log, 60)
 
     def kpi(r, h):
@@ -461,15 +498,12 @@ def render(log, now):
             % ("{:,}".format(BACKTEST["events"]), BACKTEST["excess_20"], BACKTEST["excess_60"]),
             market,
             geo,
-            "<h2>Compras destacadas (últimos 45 días)</h2><div class='card tbl'><table>%s%s</table>"
-            "<p class='sub'>Destacada = 1 millón USD o más, varios directivos a la vez, o el CEO/CFO. Ojo: en el "
-            "backtest estas variantes NO funcionaron mejor que cualquier compra; se destacan porque son las que más "
-            "llaman la atención, no porque rindan más. * Apertura de la sesión siguiente a la publicación. "
-            "** Frente al S&amp;P 500, menos costos.</p></div>"
-            % (HEAD, "".join(_row(e, x) for x in top) or "<tr><td colspan='8'>Ninguna en estos días.</td></tr>"),
-            "<details><summary>Todas las compras de los últimos 45 días (%d)</summary><div class='tbl'><table>%s%s"
-            "</table></div></details>" % (len(recent), HEAD, "".join(_row(e, x) for x in recent)
-                                          or "<tr><td colspan='8'>Aún no hay compras registradas.</td></tr>"),
+            "<h2>Compras de los últimos 45 días (%d)</h2><div class='card'><style>%s</style>%s"
+            "<p class='sub'>Toca un botón para ordenar o filtrar. Destacada = 1 millón USD o más, varios directivos "
+            "a la vez, o el CEO/CFO. Ojo: en el backtest estas variantes NO funcionaron mejor que cualquier compra; "
+            "se destacan porque son las que más llaman la atención, no porque rindan más. * Apertura de la sesión "
+            "siguiente a la publicación. ** Frente al S&amp;P 500, menos costos.</p></div>"
+            % (len(recent), VIEW_CSS, views_html(e, recent)),
             "<h2>Registro hacia adelante (desde %s)</h2><div class='card'><div class='grid'>%s%s</div>%s%s"
             "<p class='sub'>Curva: suma de los resultados frente al S&amp;P 500, en el orden en que se cumplen. Si "
             "sube, las compras están superando al índice. Cada compra se cuenta desde la apertura siguiente a su "
@@ -481,7 +515,7 @@ def render(log, now):
                                          BACKTEST["measured"]),
             "<div class='card'><b>Cómo leerlo.</b><ul><li>Una compra de un directivo con su propio dinero es "
             "información pública, no privilegiada: se publica hasta 2 días hábiles después.</li><li>La ventaja medida "
-            "es pequeña (alrededor de 1 %% en 3 meses) y desigual entre años: no es para concentrar el capital en "
+            "es pequeña (alrededor de 1 % en 3 meses) y desigual entre años: no es para concentrar el capital en "
             "una sola señal.</li><li>Las ventas de directivos NO resultaron una señal de alarma en el backtest.</li>"
             "<li>No es asesoría financiera.</li></ul></div></div>"]
     return "\n".join(body)
