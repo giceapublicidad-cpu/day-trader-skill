@@ -53,7 +53,7 @@ jobs:
         run: |
           git show origin/panel:alerts-state.json > site/alerts-state.json 2>/dev/null || rm -f site/alerts-state.json
           python3 trader-timemachine/notify.py --site site --state site/alerts-state.json
-
+      - name: Publish to the panel branch
         run: |
           cd site
           git init -q -b panel

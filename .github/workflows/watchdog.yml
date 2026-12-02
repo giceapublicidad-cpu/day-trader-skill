@@ -1,0 +1,33 @@
+# An independent check that the panel is being rebuilt: if the published dashboard is more than
+# 9 hours old (the panel runs every 4), it sends a notice by Telegram / email. It lives in its own
+# file so a broken panel.yml cannot silence it.
+name: Vigilante del panel
+
+on:
+  schedule:
+    - cron: "41 2,8,14,20 * * *"
+  workflow_dispatch:
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Is the panel fresh?
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+        run: |
+          mkdir -p site
+          git fetch -q --depth=1 origin panel && git show origin/panel:dashboard.json > site/dashboard.json || true
+          python3 trader-timemachine/notify.py --watchdog 9 --site site
