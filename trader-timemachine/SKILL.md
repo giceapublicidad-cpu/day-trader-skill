@@ -419,6 +419,32 @@ given month). Against MDY, the mid-cap F 8-9 portfolio made +0.05 % a
 month. The classic accounting screens, published in 2000 and 2013, no
 longer separate winners from losers in US stocks of any size since 2018.
 
+## Short interest by size (`midshort.py`)
+
+Mid caps, step 3. FINRA's consolidated short interest (api.finra.org,
+public, no key): every exchange-listed stock twice a month, 213 dates from
+January 2018, each known 12 days after settlement. Shares outstanding from
+SEC, point in time. Symbols Yahoo no longer prices are matched to a
+company by the issuer CIK of their Form 4s (4,313 of them) and handled as
+in `midquality.py`. About 720 mid caps a month; monthly rebalancing, the
+top or bottom tenth of each measure, costs x turnover.
+
+Hypotheses written before the results (excess per month over the band
+average, realistic; the "high" portfolios were expected to do worse):
+
+| portfolio | small | mid | large |
+|---|---|---|---|
+| most shorted (median 14.5 % of shares in mid) | +0.42 (t 0.7) | +0.20 (t 0.5) | -0.05 (t -0.2) |
+| most days to cover | -0.27 (t -1.0) | -0.30 (t -1.6) | -0.32 (t -2.6), weak |
+| biggest rise in short interest | +0.16 | +0.14 | -0.15 |
+| least shorted | -0.48 | -0.33 | -0.17 |
+
+No verdict passes. The most shorted mid caps did NOT do worse (2020's
+squeezes: +3.25 % a month that year), and the least shorted did not do
+better. The only lead is days to cover in large stocks, weak, and selling
+short would also pay a borrow fee that is not counted here. As a filter
+for purchases (avoid the most shorted), there is no support either.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or
