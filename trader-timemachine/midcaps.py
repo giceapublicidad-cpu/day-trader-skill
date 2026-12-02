@@ -41,6 +41,7 @@ import json
 import os
 import statistics
 import sys
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -176,8 +177,11 @@ def load_fates(ciks, ua, cache, today, say=None):
         sym, c = item
         p = os.path.join(cache, "secfate-%010d-%s.json" % (c, today.isoformat())) if cache else None
         if p and os.path.exists(p):
-            with open(p, encoding="utf-8") as fh:
-                return sym, json.load(fh)
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    return sym, json.load(fh)
+            except (OSError, ValueError):
+                pass                                         # a damaged file: ask again
         try:
             sub = json.loads(fd.sec_get("https://data.sec.gov/submissions/CIK%010d.json" % c, ua))
             sub["_older"] = [json.loads(fd.sec_get("https://data.sec.gov/submissions/" + f["name"], ua))
@@ -187,8 +191,10 @@ def load_fates(ciks, ua, cache, today, say=None):
         f = fate(sub, today)
         if p:
             os.makedirs(cache, exist_ok=True)
-            with open(p, "w", encoding="utf-8") as fh:
+            tmp = "%s.%d.tmp" % (p, threading.get_ident())
+            with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(f, fh)
+            os.replace(tmp, p)                               # two symbols of one company never clash
         return sym, f
     with cf.ThreadPoolExecutor(max_workers=4) as ex:
         for n, (sym, f) in enumerate(ex.map(one, sorted(ciks.items()))):

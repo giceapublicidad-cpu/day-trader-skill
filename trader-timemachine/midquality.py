@@ -49,6 +49,7 @@ import json
 import os
 import statistics
 import sys
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -378,15 +379,20 @@ def load_qfacts(ciks, ua, cache, stamp, say=None):
         key, c = item
         p = os.path.join(cache, "secq-%010d-%s.json.gz" % (c, stamp))
         if os.path.exists(p):
-            with gzip.open(p, "rt", encoding="utf-8") as fh:
-                return key, json.load(fh)
+            try:
+                with gzip.open(p, "rt", encoding="utf-8") as fh:
+                    return key, json.load(fh)
+            except (OSError, EOFError, ValueError):
+                pass                                         # a damaged file: fetch it again
         try:
             F = extract_q(json.loads(fd.sec_get(fd.FACTS_URL % c, ua)))
         except (fd.FDError, ValueError):
             return key, None
         os.makedirs(cache, exist_ok=True)
-        with gzip.open(p, "wt", encoding="utf-8") as fh:
+        tmp = "%s.%d.tmp" % (p, threading.get_ident())
+        with gzip.open(tmp, "wt", encoding="utf-8") as fh:
             json.dump(F, fh)
+        os.replace(tmp, p)                                   # atomic: a reader never sees half a file
         return key, F
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
         for n, (key, F) in enumerate(ex.map(one, sorted(ciks.items()))):
