@@ -146,6 +146,7 @@ python3 trader-timemachine/insiders.py backtest                         # inside
 python3 trader-timemachine/midcaps.py insiders                         # insider purchases by size, with delisted firms
 python3 trader-timemachine/midquality.py backtest                     # Piotroski F-score, quality + value by size
 python3 trader-timemachine/midshort.py backtest                       # FINRA short interest by size
+python3 trader-timemachine/funding.py backtest                        # crypto funding-rate carry (spot vs perpetual)
 python3 trader-timemachine/context.py climate                           # what followed each market scare
 python3 trader-timemachine/textsignals.py backtest                      # what the 10-Ks say, as factors
 python3 trader-timemachine/macro.py backtest                            # policy, geopolitics, news, yield curve
