@@ -78,6 +78,44 @@ def band_of(mcap):
     return None
 
 
+def issuer_ciks(trades):
+    """{symbol: the issuer CIK of its latest Form 4}: it survives delistings and ticker changes."""
+    out = {}
+    for row in trades:
+        if len(row) >= 9 and row[8]:
+            out[row[0]] = row[8]
+    return out
+
+
+def load_facts_by_cik(ciks, ua, cache, today, say=None):
+    """{symbol: compact SEC facts} for {symbol: CIK}, with the same per-company cache as fundamentals.py."""
+    import concurrent.futures as cf
+    out = {}
+
+    def one(item):
+        sym, c = item
+        p = os.path.join(cache, "sec-%010d-%s.json.gz" % (c, today)) if cache else None
+        if p and os.path.exists(p):
+            with gzip.open(p, "rt", encoding="utf-8") as fh:
+                return sym, json.load(fh)
+        try:
+            F = fd.extract(json.loads(fd.sec_get(fd.FACTS_URL % c, ua)))
+        except (fd.FDError, ValueError):
+            return sym, None
+        if p:
+            os.makedirs(cache, exist_ok=True)
+            with gzip.open(p, "wt", encoding="utf-8") as fh:
+                json.dump(F, fh)
+        return sym, F
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
+        for n, (sym, F) in enumerate(ex.map(one, sorted(ciks.items()))):
+            if F:
+                out[sym] = F
+            if say and (n + 1) % 500 == 0:
+                say("  SEC by CIK: %d of %d" % (n + 1, len(ciks)))
+    return out
+
+
 def purchase_prices(trades):
     """{(symbol, filing date): value-weighted average price of the open-market purchases}."""
     acc = {}
@@ -234,7 +272,12 @@ def main(argv=None):
         syms = sorted({s for (s, _), sg in ev.items() if any(x in sg for x in SIGNALS)})
         say("Purchases in %d companies: SEC numbers (shares outstanding)..." % len(syms))
         facts, _ = fd.load_sec(syms, ua, a.cache, today.isoformat(), 4, say)
-        say("Prices with split events for %d companies..." % len(facts))
+        ciks = issuer_ciks(trades)
+        gone = {sx: ciks[sx] for sx in syms if sx not in facts and sx in ciks}
+        say("%d companies are not on SEC's current ticker list (delisted, acquired or renamed): reading them by "
+            "CIK, to size them..." % len(gone))
+        facts_gone = load_facts_by_cik(gone, ua, a.cache, today.isoformat(), say)
+        say("Prices with split events for %d companies..." % len(facts))   # only listed ones can have prices
 
         def one(sym):
             p = os.path.join(a.cache, "%s-10y-1d-splits-%s.json.gz" % (ly._safe(sym), today.isoformat()))
@@ -260,7 +303,9 @@ def main(argv=None):
                 if (n + 1) % 500 == 0:
                     say("  %d of %d" % (n + 1, len(facts)))
         mdy = ly._getter(argparse.Namespace(cache=a.cache, no_cache=False, offline=None), now)("MDY", "10y")
-        doc = study(series, splits, facts, ev, prices, mdy)
+        doc = study(series, splits, dict(facts_gone, **facts), ev, prices, mdy)
+        doc["not_on_current_list"] = len(gone)
+        doc["sized_by_cik"] = len(facts_gone)
     except (MDError, fd.FDError, ins.INError, ly.LYError, scan.ScanError) as e:
         print("midcaps.py: %s" % e, file=sys.stderr)
         return 1

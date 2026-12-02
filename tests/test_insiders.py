@@ -19,7 +19,7 @@ def sec_zip(subs, owners, trans):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("SUBMISSION.tsv", tsv(["ACCESSION_NUMBER", "FILING_DATE", "DOCUMENT_TYPE", "ISSUERTRADINGSYMBOL",
-                                           "AFF10B5ONE"], subs))
+                                           "AFF10B5ONE", "ISSUERCIK"], [r + ["0000320193"] for r in subs]))
         z.writestr("REPORTINGOWNER.tsv", tsv(["ACCESSION_NUMBER", "RPTOWNERCIK", "RPTOWNER_RELATIONSHIP",
                                               "RPTOWNER_TITLE"], owners))
         z.writestr("NONDERIV_TRANS.tsv", tsv(["ACCESSION_NUMBER", "TRANS_CODE", "TRANS_ACQUIRED_DISP_CD",
@@ -42,8 +42,8 @@ class ReadZip(unittest.TestCase):
              ["A4", "P", "A", "100", "10"],                                       # a Form 3: ignored
              ["A5", "P", "A", "1e12", "10000"]])                                  # a typo worth 10^16: ignored
         rows = sorted(ins.read_zip(raw))
-        self.assertEqual(rows, [["ABC", "2024-01-15", "P", 102000.0, "111", "ceo_cfo", False, 51.0],
-                                ["ABC", "2024-01-16", "S", 1200000.0, "222", "officer", True, 60.0]])
+        self.assertEqual(rows, [["ABC", "2024-01-15", "P", 102000.0, "111", "ceo_cfo", False, 51.0, 320193],
+                                ["ABC", "2024-01-16", "S", 1200000.0, "222", "officer", True, 60.0, 320193]])
 
 
 class Events(unittest.TestCase):

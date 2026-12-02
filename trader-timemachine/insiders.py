@@ -114,7 +114,7 @@ def quarters(first_year, today):
 
 
 def read_zip(raw):
-    """One quarterly ZIP -> compact trades [[symbol, filed, code, value, owner, role, plan, avg price]]:
+    """One quarterly ZIP -> compact trades [[symbol, filed, code, value, owner, role, plan, avg price, issuer CIK]]:
     open-market purchases (P) and sales (S) of common stock only."""
     z = zipfile.ZipFile(io.BytesIO(raw))
 
@@ -130,7 +130,8 @@ def read_zip(raw):
         sym = (r.get("ISSUERTRADINGSYMBOL") or "").strip().upper()
         d = _date(r.get("FILING_DATE") or "")
         if sym and d and sym.replace(".", "").replace("-", "").isalpha() and len(sym) <= 6:
-            sub[r["ACCESSION_NUMBER"]] = (sym, d, (r.get("AFF10B5ONE") or "").strip() in ("1", "true", "True"))
+            sub[r["ACCESSION_NUMBER"]] = (sym, d, (r.get("AFF10B5ONE") or "").strip() in ("1", "true", "True"),
+                                          (r.get("ISSUERCIK") or "").strip().lstrip("0"))
     owners = {}
     for r in rows("REPORTINGOWNER.tsv"):
         acc = r["ACCESSION_NUMBER"]
@@ -167,11 +168,13 @@ def read_zip(raw):
         shares[key] = shares.get(key, 0.0) + sh
     out = []
     for (acc, code), v in value.items():
-        sym, d, plan = sub[acc]
+        sym, d, plan, issuer = sub[acc]
         cik, role = owners.get(acc, ("", "owner"))
         # the 8th field, the average price paid, sizes the company on that day even when Yahoo no longer
         # has its prices (delisted)
-        out.append([sym, d.isoformat(), code, round(v, 2), cik, role, plan, round(v / shares[(acc, code)], 4)])
+        # 9th: the issuer's CIK, which stays when a company is delisted or changes its ticker
+        out.append([sym, d.isoformat(), code, round(v, 2), cik, role, plan, round(v / shares[(acc, code)], 4),
+                    int(issuer) if issuer.isdigit() else None])
     return out
 
 
@@ -179,7 +182,7 @@ def load_trades(first_year, today, ua, cache, say=None):
     """Every quarter's compact trades, downloaded once and cached."""
     trades = []
     for y, q in quarters(first_year, today):
-        p = os.path.join(cache, "insiders2-%dq%d.json.gz" % (y, q)) if cache else None
+        p = os.path.join(cache, "insiders3-%dq%d.json.gz" % (y, q)) if cache else None
         fresh = (y, q) >= quarters(first_year, today)[-2]          # the last two quarters may still change
         if p and os.path.exists(p) and not fresh:
             with gzip.open(p, "rt", encoding="utf-8") as fh:
