@@ -469,6 +469,51 @@ taxes. Chasing the highest funding (top 3) did worse than simply holding
 BTC and ETH. Worth watching as a signal: when BTC and ETH funding stays far
 above 10 % a year (bull markets), the carry pays; otherwise cash wins.
 
+## Commodities and a base layer in pesos (`baselayer.py`)
+
+Everything in Mexican pesos, monthly, 0.30 % per trade, total-return ETF
+prices (they include the cost of rolling futures, which "continuous"
+futures prices hide), March 2009 to November 2026. CETES is an
+APPROXIMATION: Banxico's target rate minus 0.10 points from the public
+table of decisions in the module (6.2 % a year on average); with a Banxico
+token, replace it. Hypotheses written before the results.
+
+Base layer (excess over CETES; the aim was to beat CETES with a worst drop
+under 20 %):
+
+| portfolio | a year | worst drop | beat CETES over 12 months | verdict |
+|---|---|---|---|---|
+| CETES (approx.) | 6.2 % | 0 | - | - |
+| permanent (25 % CETES, SPY, IEF, GLD) | 9.5 % | -15 % | 65 % | no edge (t 1.7) |
+| dual momentum (SPY / EFA / EEM / NAFTRAC or CETES) | 10.6 % | -24 % | 68 % | no edge (t 1.6) |
+| trend_4 (SPY, IEF, GLD, DBC above their 10-month average, else CETES) | 8.3 % | -9.5 % | 63 % | no edge (t 1.2) |
+| inverse volatility (SPY, EFA, IEF, GLD, DBC) | 10.0 % | -22 % | 68 % | no edge (t 1.8) |
+| SPY held in pesos (reference) | 17.6 % | -26 % | 83 % | works (t 3.6) |
+| NAFTRAC (reference) | 10.0 % | -28 % | 52 % | no edge |
+
+All four rules earned 2-4 points a year over CETES, none passed the
+verdict, and in the last third of the months only trend_4 stayed ahead.
+trend_4 had the smallest worst drop (-9.5 %, worst 12 months -4.5 %): the
+gentlest step up from CETES. Simply holding the S&P 500 in pesos did best
+(the peso's falls in crises cushioned it: in the 24 months the S&P 500 fell
+more than 5 % in dollars, it fell 3.5 % in pesos).
+
+Commodities (GLD, SLV, USO, UNG, DBA, DBB, CPER, DBC):
+- Holding the basket earned 3.5 % a year in pesos with a -47 % worst drop,
+  below CETES. USO lost 95 % and UNG 99.8 % at their worst (roll costs).
+- The 10-month trend rule halved the worst drop (-20 %) and doubled the
+  return (6.9 %), about CETES; not significant against holding (t 1.4).
+  It turned USO from -2.3 % to +8.0 % a year and DBC from 4.8 % to 8.6 %,
+  but made gold worse (12.6 % to 8.6 %).
+- Top-3 momentum: no better than the basket.
+- Gold in the S&P 500's bad months: +1.6 % in dollars (up 62 % of the
+  time, t 1.2) and +6.4 % in pesos. A real cushion for a peso investor.
+- COT (CFTC public API): speculators at a 3-year extreme LONG, nothing
+  next month; at an extreme SHORT, the market kept falling, -1.5 % vs
+  usual (t -2.6, 76 episodes): a lead, opposite to the contrarian idea.
+
+`now` in the output gives this month's dual-momentum and trend_4 choice.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or
