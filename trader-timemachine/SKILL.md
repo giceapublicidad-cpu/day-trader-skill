@@ -473,17 +473,19 @@ above 10 % a year (bull markets), the carry pays; otherwise cash wins.
 
 Everything in Mexican pesos, monthly, 0.30 % per trade, total-return ETF
 prices (they include the cost of rolling futures, which "continuous"
-futures prices hide), March 2009 to November 2026. CETES is an
-APPROXIMATION: Banxico's target rate minus 0.10 points from the public
-table of decisions in the module (6.2 % a year on average); with a Banxico
-token, replace it. Hypotheses written before the results.
+futures prices hide), March 2009 to November 2026. CETES: the 28-day
+yield of the first auction of each month from Banxico's SIE API (series
+SF43936, free token in BANXICO_TOKEN; 6.2 % a year on average). Without a
+token, an approximation from Banxico's target rate minus 0.10 points (a
+table in the module), which gave the same results to within 0.01 points a
+month. Hypotheses written before the results.
 
 Base layer (excess over CETES; the aim was to beat CETES with a worst drop
 under 20 %):
 
 | portfolio | a year | worst drop | beat CETES over 12 months | verdict |
 |---|---|---|---|---|
-| CETES (approx.) | 6.2 % | 0 | - | - |
+| CETES (Banxico) | 6.2 % | 0 | - | - |
 | permanent (25 % CETES, SPY, IEF, GLD) | 9.5 % | -15 % | 65 % | no edge (t 1.7) |
 | dual momentum (SPY / EFA / EEM / NAFTRAC or CETES) | 10.6 % | -24 % | 68 % | no edge (t 1.6) |
 | trend_4 (SPY, IEF, GLD, DBC above their 10-month average, else CETES) | 8.3 % | -9.5 % | 63 % | no edge (t 1.2) |
