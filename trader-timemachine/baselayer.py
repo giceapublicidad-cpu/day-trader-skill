@@ -9,9 +9,10 @@ cost of rolling futures (the trap of "continuous" futures prices). Monthly decis
 month-end close, acting on the next month; costs 0.30 % of each amount bought or sold (a Mexican
 broker's commission plus the spread). Taxes are not counted.
 
-CETES (APPROXIMATION): no free source of CETES history is reachable without a Banxico token, so
-cash earns Banxico's overnight target rate minus 0.10 points, from the public table of policy
-decisions in BANXICO below (the rate at the start of each month). With a token, replace it.
+CETES: with a Banxico SIE token in BANXICO_TOKEN (free, banxico.org.mx/SieAPIRest), cash earns the
+28-day CETES yield of the first weekly auction of each month (series SF43936). Without it, an
+APPROXIMATION: Banxico's overnight target rate minus 0.10 points, from the table of policy
+decisions in BANXICO below (the rate at the start of each month).
 
 Hypotheses, written down before any result:
  Commodities (GLD, SLV, USO, UNG, DBA, DBB, CPER, DBC)
@@ -87,6 +88,8 @@ BANXICO = [("2005-12", 8.25), ("2006-01", 8.00), ("2006-02", 7.75), ("2006-03", 
            ("2024-11", 10.25), ("2024-12", 10.00), ("2025-02", 9.50), ("2025-03", 9.00), ("2025-05", 8.50),
            ("2025-06", 8.00), ("2025-08", 7.75), ("2025-09", 7.50), ("2025-11", 7.25), ("2025-12", 7.00)]
 CETES_SPREAD = 0.10
+SIE = "https://www.banxico.org.mx/SieAPIRest/service/v1/series/%s/datos/%s/%s"
+SIE_SERIES = "SF43936"           # CETES 28 days, weekly auction yield
 NOTE = ("CETES approximated by Banxico's target rate - 0.10 (the table ends Dec 2025 and is held after); pesos via "
         "Yahoo USD/MXN; total-return ETF prices; 0.30 % per trade; no taxes. Not financial advice.")
 
@@ -171,11 +174,19 @@ def load_cot(cache, today):
 
 # ---------------------------------------------------------------- series
 
-def cetes_monthly(keys):
-    """{(y, m): CETES return for that month} from the BANXICO table (rate at the start of the month)."""
+def cetes_monthly(keys, real=None):
+    """{(y, m): CETES return for that month}. real = {(y, m): % a year} from Banxico (load_cetes)
+    wins; otherwise the BANXICO table minus CETES_SPREAD (rate at the start of the month)."""
     table = [(tuple(int(x) for x in k.split("-")), r) for k, r in BANXICO]
+    last = max(real) if real else None
     out = {}
     for key in keys:
+        if real and key in real:
+            out[key] = real[key] / 100.0 / 12.0
+            continue
+        if real and key > last:                          # this month's first auction is not out yet
+            out[key] = real[last] / 100.0 / 12.0
+            continue
         rate = None
         for k, r in table:
             if k <= key:
@@ -183,6 +194,55 @@ def cetes_monthly(keys):
         if rate is not None:
             out[key] = (rate - CETES_SPREAD) / 100.0 / 12.0
     return out
+
+
+def parse_sie(text):
+    """Banxico SIE JSON -> {(y, m): yield of the month's FIRST weekly auction, % a year}: the rate a
+    28-day CETES bought at the start of the month earns."""
+    try:
+        rows = json.loads(text)["bmx"]["series"][0]["datos"]
+    except (ValueError, KeyError, TypeError, IndexError):
+        raise BLError("Banxico: unexpected answer")
+    out = {}
+    for r in rows:
+        try:
+            d, m, y = (int(x) for x in r["fecha"].split("/"))
+            v = float(r["dato"].replace(",", ""))
+        except (KeyError, ValueError, AttributeError):
+            continue                                     # "N/E" (no auction)
+        key = (y, m)
+        if key not in out or d < out[key][0]:
+            out[key] = (d, v)
+    return {k: v for k, (_, v) in out.items()}
+
+
+def load_cetes(cache, today, token=None):
+    """CETES 28 days from Banxico's SIE API (series SF43936), cached for the day; None without a token
+    (BANXICO_TOKEN) or when Banxico fails, and the table approximation is used instead."""
+    token = token if token is not None else os.environ.get("BANXICO_TOKEN", "").strip()
+    if not token:
+        return None
+    p = os.path.join(cache, "banxico-SF43936-%s.json" % today.isoformat())
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as fh:
+            text = fh.read()
+    else:
+        req = urllib.request.Request(SIE % (SIE_SERIES, "2005-01-01", today.isoformat()),
+                                     headers={"Bmx-Token": token, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                text = r.read().decode("utf-8")
+        except (urllib.error.URLError, OSError) as e:
+            print("baselayer.py: Banxico failed (%s); CETES approximated." % e, file=sys.stderr)
+            return None
+        os.makedirs(cache, exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    try:
+        return parse_sie(text)
+    except BLError as e:
+        print("baselayer.py: %s; CETES approximated." % e, file=sys.stderr)
+        return None
 
 
 def returns(px):
@@ -288,14 +348,14 @@ def judged(series, cetes):
     return s
 
 
-def study(px, cot):
+def study(px, cot, real_cetes=None):
     fx = px[FX]
     usd = {a: px[a] for a in USD}
     mxn = {a: in_pesos(px[a], fx) for a in USD}
     mxn.update({a: px[a] for a in MXN_ASSETS})
     rets = {a: returns(v) for a, v in mxn.items()}
     keys = sorted(set().union(*[set(v) for v in mxn.values()]))
-    cetes = cetes_monthly(sorted(set(keys) | {nxt(k) for k in keys}))
+    cetes = cetes_monthly(sorted(set(keys) | {nxt(k) for k in keys}), real_cetes)
     doc = {"commodities": {}, "base": {}, "reference": {}}
 
     # C1, C2: commodity trend and momentum
@@ -462,7 +522,11 @@ def study(px, cot):
         return out
     doc["curves"] = {name: growth([(k, r) for k, r in s if k in common]) for name, s in runs.items()}
     doc["curves"]["cetes"] = growth(cs)
-    doc.update({"created_by": "trader-timemachine/baselayer", "cost_pct": COST * 100, "note": NOTE})
+    doc["cetes_source"] = "banxico" if real_cetes else "approximation"
+    doc.update({"created_by": "trader-timemachine/baselayer", "cost_pct": COST * 100,
+                "note": NOTE if not real_cetes else NOTE.replace(
+                    "CETES approximated by Banxico's target rate - 0.10 (the table ends Dec 2025 and is held after)",
+                    "CETES 28 days from Banxico (SIE SF43936, first auction of each month)")})
     return doc
 
 
@@ -478,8 +542,8 @@ def report(doc):
     head = "%-20s %7s %7s %8s %6s %16s %8s %6s | %-7s | %-7s | %s" % (
         "", "a year", "vol", "worst", "Sharpe", "excess/mo (t)", "worst12m", ">CETES", "in", "out", "verdict")
     c = doc["cetes"]
-    L = ["Base layer and commodities, in PESOS, monthly, after 0.30 % per trade. Excess = over CETES (approx.).",
-         "CETES (approx.): %.2f %% a year, %s to %s." % (c["yearly_pct"], c["from"], c["to"]), "",
+    L = ["Base layer and commodities, in PESOS, monthly, after 0.30 % per trade. Excess = over CETES.",
+         "CETES (%s): %.2f %% a year, %s to %s." % ("Banxico" if doc.get("cetes_source") == "banxico" else "approx.", c["yearly_pct"], c["from"], c["to"]), "",
          "== Base layer", head]
     L += [row(k, v) for k, v in doc["base"].items()] + [row(k, v) for k, v in doc["reference"].items()]
     L += ["", "== Commodities (equal weight of %s)" % ", ".join(COMMOD), head]
@@ -526,7 +590,7 @@ def main(argv=None):
     try:
         px = load_prices(a.cache, today, say)
         cot = None if a.no_cot else load_cot(a.cache, today)
-        doc = study(px, cot)
+        doc = study(px, cot, load_cetes(a.cache, today))
     except (BLError, ly.LYError, scan.ScanError) as e:
         print("baselayer.py: %s" % e, file=sys.stderr)
         return 1

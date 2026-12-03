@@ -41,6 +41,9 @@ jobs:
         run: python3 trader-timemachine/insider_panel.py --log site/insider-log.json --site site --backfill-days 30 --max-days 30
       - name: Base layer page (base.html), rebuilt once a month
         # Keeps last month's page and data; rebuilds only when a new month has closed.
+        # CETES from Banxico with the repository secret BANXICO_TOKEN; without it, an approximation.
+        env:
+          BANXICO_TOKEN: ${{ secrets.BANXICO_TOKEN }}
         run: |
           git show origin/panel:base.json > site/base.json 2>/dev/null || rm -f site/base.json
           git show origin/panel:base.html > site/base.html 2>/dev/null || rm -f site/base.html

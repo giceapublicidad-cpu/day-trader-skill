@@ -37,6 +37,9 @@ class Page(unittest.TestCase):
         self.assertTrue(bp.due(None, datetime.date(2026, 12, 2)))
         self.assertFalse(bp.due({"now": {"month": "2026-12"}}, datetime.date(2026, 12, 20)))
         self.assertTrue(bp.due({"now": {"month": "2026-11"}}, datetime.date(2026, 12, 1)))
+        built = {"now": {"month": "2026-12"}, "cetes_source": "approximation"}
+        self.assertTrue(bp.due(built, datetime.date(2026, 12, 20), "banxico"))   # a token was added: rebuild
+        self.assertFalse(bp.due(built, datetime.date(2026, 12, 20), "approximation"))
 
 
 class Alert(unittest.TestCase):

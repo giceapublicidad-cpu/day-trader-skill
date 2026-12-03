@@ -33,6 +33,20 @@ class Basics(unittest.TestCase):
         self.assertAlmostEqual(c[(2022, 12)], (10.50 - 0.10) / 1200)
         self.assertAlmostEqual(c[(2026, 11)], (7.00 - 0.10) / 1200)        # held after the table ends
 
+    def test_banxico_series(self):
+        text = ('{"bmx":{"series":[{"idSerie":"SF43936","datos":[{"fecha":"05/11/2026","dato":"6.50"},'
+                '{"fecha":"12/11/2026","dato":"6.20"},{"fecha":"03/12/2026","dato":"6.20"},'
+                '{"fecha":"10/12/2026","dato":"N/E"}]}]}}')
+        real = bl.parse_sie(text)
+        self.assertEqual(real, {(2026, 11): 6.50, (2026, 12): 6.20})       # the first auction of each month
+        c = bl.cetes_monthly([(2026, 10), (2026, 11), (2027, 1)], real)
+        self.assertAlmostEqual(c[(2026, 11)], 6.50 / 1200)
+        self.assertAlmostEqual(c[(2027, 1)], 6.20 / 1200)                 # not out yet: the latest auction
+        self.assertAlmostEqual(c[(2026, 10)], (7.00 - 0.10) / 1200)        # before the series: the table
+        self.assertIsNone(bl.load_cetes("/nonexistent", datetime.date(2026, 12, 3), token=""))
+        with self.assertRaises(bl.BLError):
+            bl.parse_sie("{}")
+
     def test_returns_trend_and_trailing(self):
         px = {(2020, m): float(m) for m in range(1, 13)}
         px[(2021, 1)] = 13.0

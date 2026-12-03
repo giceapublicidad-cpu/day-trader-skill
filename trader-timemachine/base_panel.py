@@ -37,7 +37,7 @@ NAMES = {"SPY": "S&P 500 (SPY)", "EFA": "Países desarrollados sin EE. UU. (EFA)
          "GLD": "Oro (GLD)", "DBC": "Materias primas, canasta (DBC)", "CETES": "CETES"}
 RULES = {"trend_4": "Tendencia en 4 activos", "dual_momentum": "Momentum dual", "permanent": "Permanente",
          "inverse_vol": "Reparto por riesgo", "spy_pesos": "S&P 500 en pesos", "naftrac": "NAFTRAC",
-         "cetes": "CETES (aprox.)"}
+         "cetes": "CETES"}
 COLORS = {"trend_4": "#2f5bd3", "dual_momentum": "#c2410c", "spy_pesos": "#7c3aed", "cetes": "#6b6b66"}
 MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
              "noviembre", "diciembre"]
@@ -135,16 +135,17 @@ def render(doc, now):
         "<div class='card warn'><b>Investigación en papel, no es una recomendación.</b> Ninguna de estas reglas le "
         "ganó a CETES con suficiente consistencia en la prueba (2009 a hoy): rindieron 2 a 4 puntos más al año, con "
         "caídas. Lo que más rindió fue simplemente tener el S&amp;P 500 en pesos (%.1f %% al año), con caídas de "
-        "hasta %.1f %%. CETES es una aproximación (tasa objetivo de Banxico menos 0,10): hoy ~%.2f %% al año.</div>"
+        "hasta %.1f %%. %s: hoy %.2f %% al año.</div>"
         % (doc["reference"]["spy_pesos"]["yearly_pct"], doc["reference"]["spy_pesos"]["worst_drop_pct"],
-           n["cetes_rate_pct"]),
+           "CETES a 28 días según Banxico (primera subasta del mes)" if doc.get("cetes_source") == "banxico" else
+           "CETES es una aproximación (tasa objetivo de Banxico menos 0,10)", n["cetes_rate_pct"]),
         "<h2>Cada activo hoy</h2><div class='card tbl'><table><tr><th>Activo</th><th>Promedio 10 m</th><th>12 m en "
         "pesos</th></tr>%s</table><p class='sub'>Verde: le ganó a CETES en 12 meses "
         "(%.1f %%). El promedio de 10 meses se mide en dólares, salvo NAFTRAC.</p></div>"
         % ("".join(rows), n["cetes_12m_pct"]),
         "<h2>Cómo les fue desde %s</h2><div class='card'>%s<div class='tbl'><table><tr><th>Regla</th><th>Al año</th>"
         "<th>Peor caída</th><th>Peor año</th><th>&gt; CETES</th></tr>%s"
-        "<tr><td>CETES (aprox.)</td><td class='num'>%.1f %%</td><td class='num'>0 %%</td><td class='num'>-</td>"
+        "<tr><td>CETES</td><td class='num'>%.1f %%</td><td class='num'>0 %%</td><td class='num'>-</td>"
         "<td class='num'>-</td></tr></table></div><p class='sub'>Comisiones de 0,30 %% por operación, precios con "
         "dividendos, convertido a pesos al tipo de cambio de cada mes. Sin impuestos.</p></div>"
         % (e(month_es(c["from"])), svg_lines(doc["curves"], ["trend_4", "dual_momentum", "spy_pesos", "cetes"]),
@@ -164,9 +165,12 @@ def page(body):
             "<body style='margin:0'>%s</body></html>" % body)
 
 
-def due(prev, today):
-    """True when a new month has closed since base.json was built (or there is none)."""
+def due(prev, today, source="approximation"):
+    """True when a new month has closed since base.json was built, there is none, or the CETES
+    source changed (a token was added or stopped working)."""
     if not prev or "now" not in prev:
+        return True
+    if prev.get("cetes_source", "approximation") != source:
         return True
     y, m = today.year, today.month
     return prev["now"].get("month") != "%d-%02d" % (y, m)
@@ -189,11 +193,12 @@ def main(argv=None):
                 prev = json.load(fh)
         except (OSError, ValueError):
             prev = None
-    if not a.force and not due(prev, today) and os.path.exists(hpath):
+    real = bl.load_cetes(a.cache, today)
+    if not a.force and not due(prev, today, "banxico" if real else "approximation") and os.path.exists(hpath):
         print("base.html is up to date for %s." % prev["now"]["month"], file=sys.stderr)
         return 0
     try:
-        doc = bl.study(bl.load_prices(a.cache, today), None)
+        doc = bl.study(bl.load_prices(a.cache, today), None, real)
     except (bl.BLError, ly.LYError, scan.ScanError, KeyError, ValueError) as ex:
         print("base_panel.py: %s; the previous page stays." % ex, file=sys.stderr)
         return 0
@@ -201,7 +206,8 @@ def main(argv=None):
     doc["choice"] = choice_key(doc)
     os.makedirs(a.site, exist_ok=True)
     with open(jpath, "w", encoding="utf-8") as fh:
-        json.dump({k: doc[k] for k in ("now", "base", "reference", "cetes", "curves", "built", "choice", "note")},
+        json.dump({k: doc[k] for k in ("now", "base", "reference", "cetes", "curves", "built", "choice", "note",
+                                         "cetes_source")},
                   fh, indent=1, default=str)
     with open(hpath, "w", encoding="utf-8") as fh:
         fh.write(page(render(doc, now)))
