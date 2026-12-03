@@ -103,8 +103,8 @@ def render(doc, now):
         badge = ("<span class='badge ok'>SOBRE</span>" if above else "<span class='badge no'>BAJO</span>"
                  if above is not None else "<span class='badge wait'>n/d</span>")
         r12 = s["r12_mxn_pct"]
-        rows.append("<tr><td>%s</td><td>%s</td><td class='num %s'>%s</td></tr>" % (
-            e(NAMES[a]), badge, "up" if (r12 or 0) > n["cetes_12m_pct"] else "down", db.pct(r12)))
+        rows.append("<tr><td>%s<br><span class='sub'>%s</span></td><td>%s</td><td class='num %s'>%s</td></tr>" % (
+            e(NAMES[a]), db.chart_links(a), badge, "up" if (r12 or 0) > n["cetes_12m_pct"] else "down", db.pct(r12)))
     stat_rows = []
     for name in ("trend_4", "dual_momentum", "permanent", "inverse_vol", "spy_pesos", "naftrac"):
         s = doc["base"].get(name) or doc["reference"].get(name) or {}
