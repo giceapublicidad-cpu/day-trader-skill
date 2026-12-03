@@ -147,6 +147,8 @@ python3 trader-timemachine/midcaps.py insiders                         # insider
 python3 trader-timemachine/midquality.py backtest                     # Piotroski F-score, quality + value by size
 python3 trader-timemachine/midshort.py backtest                       # FINRA short interest by size
 python3 trader-timemachine/funding.py backtest                        # crypto funding-rate carry (spot vs perpetual)
+python3 trader-timemachine/baselayer.py backtest                      # commodities + a base layer in pesos (CETES, ETFs)
+python3 trader-timemachine/base_panel.py --site trader/site             # base.html: this month's base layer, in pesos
 python3 trader-timemachine/context.py climate                           # what followed each market scare
 python3 trader-timemachine/textsignals.py backtest                      # what the 10-Ks say, as factors
 python3 trader-timemachine/macro.py backtest                            # policy, geopolitics, news, yield curve
