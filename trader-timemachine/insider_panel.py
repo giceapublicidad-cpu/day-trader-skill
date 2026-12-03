@@ -403,10 +403,11 @@ def _row(e, x):
                    if o else "<span class='sub'>pendiente</span>")
     why = highlight(x)
     tag = "".join(" <span class='badge ok'>%s</span>" % e(w) for w in why)
-    return ("<tr><td><b>%s</b>%s<br><span class='sub'>%s</span></td><td>%s</td><td>%s</td>"
+    return ("<tr><td><b>%s</b>%s<br><span class='sub'>%s<br>%s</span></td>"
+            "<td>%s</td><td>%s</td>"
             "<td class='num'>%s</td><td class='num'>%s</td><td class='num %s'>%s</td><td class='num'>%s</td>"
             "<td class='num'>%s</td></tr>"
-            % (e(x["symbol"]), tag, e(x["issuer"][:28]), e(x["filed"]), e(roles), money(x["value"]),
+            % (e(x["symbol"]), tag, e(x["issuer"][:28]), db.chart_links(x["symbol"]), e(x["filed"]), e(roles), money(x["value"]),
                money(ent["price"]) if ent else "<span class='sub'>mañana</span>",
                "up" if chg and chg > 0 else "down" if chg and chg < 0 else "",
                ("%+.1f %%" % chg) if chg is not None else "", res[0], res[1]))

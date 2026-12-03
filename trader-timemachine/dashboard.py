@@ -205,6 +205,25 @@ border-radius:6px;background:var(--bg);color:var(--ink)}
 """
 
 
+def chart_links(sym):
+    """Links to a live chart (TradingView, in Spanish) and Yahoo for a Yahoo symbol: BTC-USD, AAPL,
+    BRK.B or NAFTRAC.MX. They open in a new tab: the Xatue iframe needs sandbox="allow-popups
+    allow-popups-to-escape-sandbox" for that (no scripts are allowed either way)."""
+    import urllib.parse
+    s = sym.upper()
+    if s.endswith(".MX"):
+        tv = "BMV:" + s[:-3]
+    elif s.endswith("-USD"):
+        tv = s[:-4] + "USD"                          # BTC-USD -> BTCUSD
+    else:
+        tv = s
+    yahoo = s.replace(".", "-") if not s.endswith(".MX") else s
+    q = urllib.parse.quote
+    return ("<a href='https://es.tradingview.com/chart/?symbol=%s' target='_blank' rel='noopener noreferrer'>"
+            "📈 Gráfico</a> · <a href='https://finance.yahoo.com/quote/%s/chart' target='_blank' "
+            "rel='noopener noreferrer'>Yahoo</a>" % (q(tv, safe=":"), q(yahoo, safe="")))
+
+
 def coin_row(r, risk_pct):
     v, cls = VERDICT_ES[r["verdict"]]
     m = r.get("measured") or {}
@@ -216,10 +235,11 @@ def coin_row(r, risk_pct):
     slot = ""
     if r["verdict"] == "CONFIRM":
         slot = " (dentro del límite)" if r.get("slot") else " (fuera del límite de posiciones)"
-    return ("<tr><td><b>%s</b><br><span class='sub'>%s</span></td><td><span class='badge %s'>%s</span>%s</td>"
+    return ("<tr><td><b>%s</b><br><span class='sub'>%s · %s</span></td>"
+            "<td><span class='badge %s'>%s</span>%s</td>"
             "<td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
             "<td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%d▲ %d▼</td></tr>"
-            % (e(r["name"]), e(r["symbol"]), cls, v, e(slot),
+            % (e(r["name"]), e(r["symbol"]), chart_links(r["symbol"]), cls, v, e(slot),
                "%+.2f" % r["score"] if r.get("score") is not None else "n/d",
                r.get("quintile") or "n/d", pu, pct(m.get("mean_return")),
                money(p["entry"]), money(p["stop"]), money(p["target"]), r["bullish"], r["bearish"]))
@@ -247,13 +267,14 @@ def coin_detail(r, weights, risk_pct):
             "<div class='kpi'><b>%s</b><span>vs media de 200 días</span></div>"
             "<div class='kpi'><b>%s</b><span>volatilidad diaria (ATR)</span></div>"
             "<div class='kpi'><b>%s</b><span>RSI 14</span></div></div>"
+            "<p>%s</p>"
             "<p><b>Plan:</b> entrada %s, stop %s (-%s %%), objetivo %s, ratio 1:2, salida a los %d días si no toca "
             "ninguno.<br><b>Tamaño con riesgo %.2f %% de tu capital:</b> %s; %s.</p>"
             "<div class='tbl'><table><tr><th>Capa</th><th>Voto</th><th>Peso aprendido</th></tr>%s</table></div>"
             "<p class='sub'>%s</p></details>"
             % (e(r["name"]), e(r["symbol"]), VERDICT_ES[r["verdict"]][0], money(r["close"]), e(r["date"]),
                pct(c["chg_1d"]), pct(c["chg_7d"]), pct(c["chg_30d"]), pct(c["vs_sma200_pct"]), pct(c["atr_pct"], False),
-               c["rsi"] if c["rsi"] is not None else "n/d", money(p["entry"]), money(p["stop"]),
+               c["rsi"] if c["rsi"] is not None else "n/d", chart_links(r["symbol"]), money(p["entry"]), money(p["stop"]),
                p["risk_pct_of_price"], money(p["target"]), MAX_HOLD, risk_pct, ex[0], ex[1], "".join(rows),
                e(r["why"])))
 
