@@ -41,6 +41,24 @@ class Page(unittest.TestCase):
         self.assertTrue(bp.due(built, datetime.date(2026, 12, 20), "banxico"))   # a token was added: rebuild
         self.assertFalse(bp.due(built, datetime.date(2026, 12, 20), "approximation"))
 
+    def test_redraws_from_base_json_when_not_due(self):
+        d = doc()
+        d["built"] = "2026-12-02T12:00:00Z"
+        d["cetes_source"] = "approximation"
+        d["now"]["month"] = "2026-12"
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "base.json"), "w", encoding="utf-8") as fh:
+                json.dump({k: d[k] for k in ("now", "base", "reference", "cetes", "curves", "built", "choice",
+                                              "note", "cetes_source")}, fh, default=str)
+            with open(os.path.join(tmp, "base.html"), "w", encoding="utf-8") as fh:
+                fh.write("old page")
+            os.environ.pop("BANXICO_TOKEN", None)
+            bp.main(["--site", tmp, "--cache", tmp, "--now", "2026-12-20T15:00:00Z"])
+            with open(os.path.join(tmp, "base.html"), encoding="utf-8") as fh:
+                html = fh.read()
+        self.assertIn("La decisión del mes", html)
+        self.assertIn("es.tradingview.com/chart/?symbol=SPY", html)
+
 
 class Alert(unittest.TestCase):
     def base(self, month, trend, dual):

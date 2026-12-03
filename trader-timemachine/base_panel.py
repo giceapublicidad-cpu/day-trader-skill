@@ -194,9 +194,19 @@ def main(argv=None):
         except (OSError, ValueError):
             prev = None
     real = bl.load_cetes(a.cache, today)
-    if not a.force and not due(prev, today, "banxico" if real else "approximation") and os.path.exists(hpath):
-        print("base.html is up to date for %s." % prev["now"]["month"], file=sys.stderr)
-        return 0
+    if not a.force and not due(prev, today, "banxico" if real else "approximation"):
+        # The data stay as built this month; the page is drawn again so layout changes (like the chart
+        # links) show up without waiting for the next month.
+        try:
+            built = datetime.datetime.strptime(prev["built"], "%Y-%m-%dT%H:%M:%SZ")
+            html = page(render(prev, built))
+        except (KeyError, TypeError, ValueError) as ex:
+            print("base_panel.py: cannot redraw from base.json (%s); rebuilding." % ex, file=sys.stderr)
+        else:
+            with open(hpath, "w", encoding="utf-8") as fh:
+                fh.write(html)
+            print("base.html redrawn from base.json for %s." % prev["now"]["month"], file=sys.stderr)
+            return 0
     try:
         doc = bl.study(bl.load_prices(a.cache, today), None, real)
     except (bl.BLError, ly.LYError, scan.ScanError, KeyError, ValueError) as ex:
