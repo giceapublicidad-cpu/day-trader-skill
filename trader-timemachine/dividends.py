@@ -35,6 +35,7 @@ import math
 import os
 import statistics
 import sys
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -292,7 +293,7 @@ def judge(paper, days):
     return "más que CETES" if paper["net_pct"] > cetes else "menos que CETES"
 
 
-def study(data, today, days=20):
+def study(data, today, days=20, dates=None):
     """data: {sym: (px, divs, currency)}, with INDEX symbols among them. -> the doc for report/page."""
     rows = []
     for sym, (px, divs, cur) in sorted(data.items()):
@@ -335,9 +336,216 @@ def study(data, today, days=20):
         pooled[mkt]["by_yield"] = [dict(_pool([t for t in trades if lo <= t["yield_pct"] < hi]), lo=lo, hi=hi)
                                    for lo, hi in YIELD_BUCKETS]
     rules = {mkt: rule(data, mkt, days) for mkt in ("MX", "US")}
-    return {"days": days, "built": today.isoformat(), "rules": rules, "cetes_pct": CETES, "cetes_days_pct": cetes_days,
+    return {"days": days, "built": today.isoformat(), "rules": rules, "timing": timing(data, dates), "cetes_pct": CETES, "cetes_days_pct": cetes_days,
             "commission_pct": 100 * COMMISSION, "tax_div": TAX_DIV, "tax_gain": TAX_GAIN, "rows": rows,
             "pooled": pooled}
+
+
+# ------------------------------------------------------------------ timing: when does the price move?
+
+PROFILE = (-90, -60, -30, -20, -10, -5, -1, 0, 5, 10, 15, 20, 30)   # trading days from the ex-date
+BEFORE, AFTER = 91, 31
+TIMING_BUCKETS = [(0, 1.0), (1.0, 2.0), (2.0, 100.0)]
+ENTRY = (-30, -20, -10, -5, -1)
+EXIT = (-2, 0, 5, 10, 15, 20, 30)
+HOLDS = (7, 14, 20, 28, 40)                                          # calendar days for the yearly rule
+NASDAQ = ["AAPL", "MSFT", "NVDA", "AVGO", "META", "GOOGL", "COST", "PEP", "CSCO", "TXN", "QCOM", "AMGN",
+          "HON", "GILD"]                                             # Nasdaq lists dates only for its own
+
+
+def _index_at(series):
+    """date -> the index's close on that day or the last one before it (Yahoo misses some BMV days)."""
+    ds = [d for d, _ in series]
+
+    def at(d):
+        k = _at_or_after(series, d)
+        if k is None or ds[k] != d:
+            k = (k if k is not None else len(ds)) - 1
+        if k < 0 or (d - ds[k]).days > 5:
+            return None
+        return series[k][1]
+    return at
+
+
+def events(data, mkt, lo, hi):
+    """Regular dividends of lo-hi % of the price with BEFORE trading days before the ex-date and AFTER
+    from it: [{"symbol", "ex", "div", "p": closes, "i": index}], position BEFORE = the ex-date."""
+    at = _index_at(data.get(INDEX[mkt], ([], {}, None))[0])
+    out = []
+    for sym, (px, divs, _) in sorted(data.items()):
+        if sym in INDEX.values() or market(sym) != mkt or not px or not divs:
+            continue
+        pos = {d: k for k, (d, _) in enumerate(px)}
+        med = statistics.median(divs.values())
+        for ex, div in sorted(divs.items()):
+            k = pos.get(ex)
+            if k is None or div > SPECIAL * med or k < BEFORE or k + AFTER > len(px):
+                continue
+            if not lo <= 100 * div / px[k - 1][1] < hi:
+                continue
+            win = px[k - BEFORE:k + AFTER]
+            idx = [at(d) for d, _ in win]
+            if None in idx:
+                continue
+            paid = [(j - BEFORE, divs[d]) for j, (d, _) in enumerate(win) if d in divs]   # every dividend in the window
+            out.append({"symbol": sym, "ex": ex, "div": div, "p": [c for _, c in win], "i": idx, "paid": paid})
+    return out
+
+
+def profile(evs, offsets=PROFILE):
+    """Average return against the index from the first offset, in % of the price, with every dividend
+    in the window added back from its ex-date on (so a price that drops exactly the dividend stays flat;
+    a quarterly payer's previous dividend falls inside 90 days)."""
+    base = BEFORE + offsets[0]
+    out = []
+    for o in offsets:
+        v = []
+        for e in evs:
+            a = e["p"][BEFORE + o] / e["p"][base] - 1 - (e["i"][BEFORE + o] / e["i"][base] - 1)
+            a += sum(x for k, x in e["paid"] if offsets[0] < k <= o) / e["p"][base]
+            v.append(a)
+        out.append(100 * sum(v) / len(v) if v else None)
+    return out
+
+
+def window_net(e, a, b, mkt):
+    """Buy at the close of day a, sell at the close of day b (from the ex-date), after commissions and
+    taxes (the dividend only if b >= 0), less the index over the same days."""
+    pa, pb = e["p"][BEFORE + a], e["p"][BEFORE + b]
+    got = sum(x for k, x in e["paid"] if a < k <= b)              # this dividend, and any other in the hold
+    r = ((pb - pa) * (1 - TAX_GAIN) - (pa + pb) * COMMISSION + got * (1 - TAX_DIV[mkt])) / pa
+    return r - (e["i"][BEFORE + b] / e["i"][BEFORE + a] - 1) * (1 - TAX_GAIN)
+
+
+def windows(evs, mkt, top=3):
+    """Every entry/exit pair, ranked by t: mean, t, first 2/3 and last 1/3, share of positive years."""
+    evs = sorted(evs, key=lambda e: e["ex"])
+    if len(evs) < 30:
+        return []
+    cut = evs[len(evs) * 2 // 3]["ex"]
+    out = []
+    for a in ENTRY:
+        for b in EXIT:
+            if b <= a:
+                continue
+            v = [window_net(e, a, b, mkt) for e in evs]
+            m, t, n = _mean_t(v)
+            h1 = _mean_t([x for e, x in zip(evs, v) if e["ex"] < cut])[0]
+            h2 = _mean_t([x for e, x in zip(evs, v) if e["ex"] >= cut])[0]
+            years = {}
+            for e, x in zip(evs, v):
+                years.setdefault(e["ex"].year, []).append(x)
+            pos = sum(1 for y in years.values() if sum(y) > 0) / float(len(years))
+            ok = t is not None and abs(t) >= 3 and h1 * m > 0 and h2 * m > 0 and pos >= 0.7
+            out.append({"in": a, "out": b, "mean_pct": 100 * m, "t": t, "first_pct": 100 * h1, "last_pct": 100 * h2,
+                        "years_pos_pct": 100 * pos, "n": n, "holds": ok})
+    out.sort(key=lambda w: -(w["t"] or 0))
+    return out[:top]
+
+
+def nasdaq_rows(text):
+    """Nasdaq's dividend history JSON -> [(declared, ex, paid, amount)]."""
+    try:
+        rows = json.loads(text)["data"]["dividends"]["rows"] or []
+    except (ValueError, KeyError, TypeError):
+        raise DVError("no Nasdaq dividend history")
+
+    def day(s):
+        try:
+            return datetime.datetime.strptime(s, "%m/%d/%Y").date()
+        except (TypeError, ValueError):
+            return None
+    out = []
+    for r in rows:
+        dec, ex, pay = day(r.get("declarationDate")), day(r.get("exOrEffDate")), day(r.get("paymentDate"))
+        try:
+            amount = float(str(r.get("amount", "")).replace("$", "").replace(",", ""))
+        except ValueError:
+            continue
+        if dec and ex and pay and dec < ex <= pay:
+            out.append((dec, ex, pay, amount))
+    return out
+
+
+def load_nasdaq(sym, cache, today):
+    p = os.path.join(cache, "nasdaq-div-%s-%s.json" % (ly._safe(sym), today.isoformat()))
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as fh:
+            return fh.read()
+    req = urllib.request.Request("https://api.nasdaq.com/api/quote/%s/dividends?assetclass=stocks" % sym,
+                                 headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        text = r.read().decode("utf-8")
+    os.makedirs(cache, exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(p + ".tmp", p)
+    return text
+
+
+STAGES = [("antes del anuncio (20 días)", lambda e: (e[0] - datetime.timedelta(days=29), e[0] - datetime.timedelta(days=1))),
+          ("el día del anuncio", lambda e: (e[0] - datetime.timedelta(days=1), e[0] + datetime.timedelta(days=1))),
+          ("del anuncio a la fecha ex", lambda e: (e[0] + datetime.timedelta(days=1), e[1] - datetime.timedelta(days=1))),
+          ("la fecha ex (solo precio)", lambda e: (e[1] - datetime.timedelta(days=1), e[1])),
+          ("de la fecha ex al pago", lambda e: (e[1], e[2])),
+          ("del pago a 20 días después", lambda e: (e[2], e[2] + datetime.timedelta(days=28)))]
+SHIFT = datetime.timedelta(days=45)    # the same windows away from any dividend date: the stocks' own drift
+
+
+def stages(data, dates):
+    """US stocks with Nasdaq dates: the move against SPY in each stage of a dividend, and the same
+    window 45 days later as the baseline."""
+    spy = data.get("SPY", ([], {}, None))[0]
+    if not spy or not dates:
+        return None
+    at_i = _index_at(spy)
+    evs = []
+    for sym, rows in dates.items():
+        px = data.get(sym, ([], {}, None))[0]
+        if not px:
+            continue
+        at_p = _index_at(px)
+        for dec, ex, pay, amount in rows:
+            if dec - datetime.timedelta(days=40) >= px[0][0] and pay + SHIFT + datetime.timedelta(days=30) <= px[-1][0]:
+                evs.append((dec, ex, pay, at_p))
+
+    def move(e, d0, d1):
+        p0, p1, i0, i1 = e[3](d0), e[3](d1), at_i(d0), at_i(d1)
+        if None in (p0, p1, i0, i1):
+            return None
+        return (p1 / p0 - 1) - (i1 / i0 - 1)
+    out = []
+    for name, f in STAGES:
+        v = [move(e, *f(e)) for e in evs]
+        b = [move(e, *(d + SHIFT for d in f(e))) for e in evs]
+        m, t, n = _mean_t(v)
+        mb, tb, _ = _mean_t(b)
+        out.append({"stage": name, "mean_pct": None if m is None else 100 * m, "t": t, "n": n,
+                    "baseline_pct": None if mb is None else 100 * mb})
+    lag = sorted((e[1] - e[0]).days for e in evs)
+    pay = sorted((e[2] - e[1]).days for e in evs)
+    return {"stages": out, "events": len(evs), "companies": len(dates),
+            "days_to_ex": lag[len(lag) // 2] if lag else None, "days_to_pay": pay[len(pay) // 2] if pay else None}
+
+
+def timing(data, dates=None):
+    prof, wins = {}, {}
+    for mkt in ("MX", "US"):
+        prof[mkt] = []
+        for lo, hi in TIMING_BUCKETS:
+            evs = events(data, mkt, lo, hi)
+            prof[mkt].append({"lo": lo, "hi": hi, "n": len(evs), "car": profile(evs) if evs else None,
+                              "div_pct": 100 * sum(e["div"] / e["p"][BEFORE - 1] for e in evs) / len(evs) if evs else None})
+            wins["%s-%g" % (mkt, lo)] = windows(evs, mkt)
+    holds = []
+    for d in HOLDS:
+        r = rule(data, "MX", d)
+        if r:
+            holds.append({"days": d, **{k: r[k] for k in ("taken", "skipped", "trade_mean_pct", "trade_worst_pct",
+                                                           "yearly_pct", "cetes_yearly_pct", "worst_year_pct")},
+                          "behind": sum(1 for v in r["years"].values() if v["days"] >= 360 and v["pct"] < v["cetes_pct"])})
+    return {"offsets": list(PROFILE), "profile": prof, "windows": wins, "tested": len(ENTRY) * len(EXIT),
+            "holds": holds, "us_stages": stages(data, dates)}
 
 
 # ------------------------------------------------------------------ output (Spanish: the user reads it)
@@ -393,9 +601,111 @@ def report(doc):
                       _f(r["trade_worst_pct"], 1, True), _f(r["yearly_pct"], 1, True), _f(r["cetes_yearly_pct"], 1, True),
                       _f(r["worst_year_pct"], 1, True)))
         out.append("  " + "  ".join("%d: %.1f/%.1f" % (y, v["pct"], v["cetes_pct"]) for y, v in sorted(r["years"].items())))
+    out += timing_report(doc)
     out.append("")
     out.append("Investigación en papel con datos gratuitos; no es asesoría fiscal ni financiera.")
     return out
+
+
+def _bucket(lo, hi):
+    return "%.0f %% o más" % lo if hi > 50 else ("menos de %.0f %%" % hi if lo == 0 else "%.0f a %.0f %%" % (lo, hi))
+
+
+def _day(o):
+    return "fecha ex" if o == 0 else ("%+d" % o)
+
+
+def timing_report(doc):
+    tm = doc.get("timing")
+    if not tm:
+        return []
+    out = ["", "== Calendario: contra el índice, en %% del precio, desde el día %d (dividendo sumado desde la fecha ex)"
+           % tm["offsets"][0]]
+    for mkt in ("MX", "US"):
+        for b in tm["profile"][mkt]:
+            if b["car"]:
+                out.append("%s %-12s %4d: " % (mkt, _bucket(b["lo"], b["hi"]), b["n"]) +
+                           " ".join("%s:%+.1f" % (_day(o), c) for o, c in zip(tm["offsets"], b["car"])))
+    out.append("Mejores ventanas (de %d probadas por grupo), netas de comisiones e impuestos, contra el índice:" % tm["tested"])
+    for key, ws in tm["windows"].items():
+        for w in ws:
+            out.append("  %-6s entra %+d sale %+d: %+.2f %% (t %.1f; %+.2f / %+.2f; años + %.0f %%)%s"
+                       % (key, w["in"], w["out"], w["mean_pct"], w["t"] or 0, w["first_pct"], w["last_pct"],
+                          w["years_pos_pct"], "  <- pasa las pruebas" if w["holds"] else ""))
+    out.append("Regla México (2 % o más) según los días que se mantiene:")
+    for h in tm["holds"]:
+        out.append("  %2d días: %d operaciones, %+.2f %% cada una (peor %.1f %%), al año %.1f %% vs CETES %.1f %%, "
+                   "peor año %.1f %%, años bajo CETES: %d" % (h["days"], h["taken"], h["trade_mean_pct"], h["trade_worst_pct"],
+                                                         h["yearly_pct"], h["cetes_yearly_pct"], h["worst_year_pct"], h["behind"]))
+    st = tm.get("us_stages")
+    if st:
+        out.append("EE. UU. con fechas de Nasdaq (%d empresas, %d dividendos; anuncio a fecha ex %d días, fecha ex a pago %d):"
+                   % (st["companies"], st["events"], st["days_to_ex"], st["days_to_pay"]))
+        for s in st["stages"]:
+            out.append("  %-30s %+.2f %% (t %.1f); la misma ventana lejos del dividendo %+.2f %%"
+                       % (s["stage"], s["mean_pct"], s["t"] or 0, s["baseline_pct"]))
+    return out
+
+
+def timing_html(doc, e):
+    tm = doc.get("timing")
+    if not tm:
+        return ""
+    h = ["<h2>Calendario: ¿cuándo se mueve el precio?</h2><div class='card'>Cuánto ganó o perdió la acción contra el "
+         "índice desde %d días hábiles antes de la fecha ex, sumando el dividendo desde ese día (sin comisiones ni "
+         "impuestos). Si el precio solo bajara exactamente el dividendo, la línea quedaría plana.</div>" % -tm["offsets"][0]]
+    h.append("<div class='tbl'><table><tr><th>Grupo</th><th>Casos</th>%s</tr>"
+             % "".join("<th>%s</th>" % ("Día ex" if o == 0 else "%+d" % o) for o in tm["offsets"]))
+    for mkt, name in (("MX", "México"), ("US", "EE. UU.")):
+        for b in tm["profile"][mkt]:
+            if not b["car"]:
+                continue
+            h.append("<tr><td>%s, dividendo %s</td><td class='num'>%d</td>%s</tr>"
+                     % (name, _bucket(b["lo"], b["hi"]), b["n"],
+                        "".join("<td class='num %s'>%+.1f</td>" % ("up" if c > 0.05 else ("down" if c < -0.05 else ""), c)
+                                for c in b["car"])))
+    h.append("</table></div><p class='sub'>Días hábiles respecto a la fecha ex; cifras en % del precio. El grupo se fija con "
+             "el precio del día anterior a la fecha ex: una acción que venía cayendo parece pagar «más», por eso los grupos de "
+             "dividendo alto en EE. UU. aparecen bajando antes; no es efecto del dividendo.</p>")
+    st = tm.get("us_stages")
+    if st:
+        h.append("<h2>Anuncio, fecha ex y pago (EE. UU.)</h2><p>Con las fechas de Nasdaq (%d empresas, %d dividendos): "
+                 "del anuncio a la fecha ex pasan unos %d días y de la fecha ex al pago otros %d. Contra el S&amp;P 500, sin "
+                 "comisiones; la última columna es la misma ventana 45 días después, lejos del dividendo.</p>"
+                 % (st["companies"], st["events"], st["days_to_ex"], st["days_to_pay"]))
+        h.append("<div class='tbl'><table><tr><th>Etapa</th><th>Contra el índice</th><th>t</th><th>Lejos del dividendo</th></tr>")
+        for s in st["stages"]:
+            h.append("<tr><td>%s</td><td class='num %s'>%+.2f %%</td><td class='num'>%.1f</td><td class='num'>%+.2f %%</td></tr>"
+                     % (e(s["stage"]), "up" if s["mean_pct"] > 0 else "down", s["mean_pct"], s["t"] or 0, s["baseline_pct"]))
+        h.append("</table></div><p class='sub'>En México no hay una fuente pública de fechas de anuncio y el pago cae casi "
+                 "junto a la fecha ex; por eso el calendario de arriba llega a 90 días antes.</p>")
+    h.append("<h2>Cuándo entrar y cuándo salir</h2><p>Las 3 mejores combinaciones de cada grupo, de %d probadas, ya con "
+             "comisiones e impuestos y contra el índice. Pasa las pruebas si t ≥ 3, gana en los dos periodos y en 70 %% de los años.</p>"
+             % tm["tested"])
+    h.append("<div class='tbl'><table><tr><th>Grupo</th><th>Entra</th><th>Sale</th><th>Por operación</th><th>t</th>"
+             "<th>Primeros 2/3</th><th>Último 1/3</th><th>Años positivos</th><th></th></tr>")
+    names = {"MX": "México", "US": "EE. UU."}
+    for key, ws in tm["windows"].items():
+        mkt, lo = key.split("-")
+        b = [x for x in tm["profile"][mkt] if "%g" % x["lo"] == lo][0]
+        for w in ws:
+            h.append("<tr><td>%s, %s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num %s'>%+.2f %%</td>"
+                     "<td class='num'>%.1f</td><td class='num'>%+.2f %%</td><td class='num'>%+.2f %%</td><td class='num'>%.0f %%</td>"
+                     "<td>%s</td></tr>"
+                     % (names[mkt], _bucket(b["lo"], b["hi"]), "%+d" % w["in"], _day(w["out"]),
+                        "up" if w["mean_pct"] > 0 else "down", w["mean_pct"], w["t"] or 0, w["first_pct"], w["last_pct"],
+                        w["years_pos_pct"], "<span class='badge ok'>pasa</span>" if w["holds"] else ""))
+    h.append("</table></div><p class='sub'>Entra al cierre del día indicado (−1 = el último día con derecho al dividendo); "
+             "sale al cierre del día indicado (−2 = antes de la fecha ex, sin cobrar dividendo).</p>")
+    h.append("<h2>Regla de México: ¿cuántos días mantener?</h2><div class='tbl'><table><tr><th>Días</th><th>Operaciones</th>"
+             "<th>Por operación</th><th>Peor operación</th><th>Al año</th><th>CETES</th><th>Peor año</th><th>Años bajo CETES</th></tr>")
+    for x in tm["holds"]:
+        h.append("<tr><td class='num'>%d</td><td class='num'>%d</td><td class='num'>%+.2f %%</td><td class='num down'>%.1f %%</td>"
+                 "<td class='num up'><b>%.1f %%</b></td><td class='num'>%.1f %%</td><td class='num'>%.1f %%</td><td class='num'>%d</td></tr>"
+                 % (x["days"], x["taken"], x["trade_mean_pct"], x["trade_worst_pct"], x["yearly_pct"], x["cetes_yearly_pct"],
+                    x["worst_year_pct"], x["behind"]))
+    h.append("</table></div>")
+    return "".join(h)
 
 
 def rule_html(doc, e):
@@ -505,7 +815,7 @@ def page(doc):
         "«vs. índice» le resta lo que hizo el S&amp;P 500 (SPY) o NAFTRAC en los mismos días. Sin extraordinarios.</li>"
         "<li>No incluye diferencial compra-venta ni el movimiento del tipo de cambio en acciones de EE. UU.</li></ul></div>"
         % (doc["commission_pct"], round(100 * tax["MX"]), round(100 * tax["US"]), d, doc["cetes_days_pct"]),
-        rule_html(doc, e),
+        rule_html(doc, e), timing_html(doc, e),
         "<h2>México (BMV)</h2>", table("MX"),
         "<h2>Estados Unidos (por el SIC)</h2>", table("US"),
         "<p class='sub'>Datos gratuitos de Yahoo Finanzas. Solo empresas grandes de hoy. Investigación en papel; "
@@ -531,7 +841,13 @@ def main(argv=None):
             data[sym] = parse(load(sym, a.cache, today))
         except (DVError, scan.ScanError, ly.LYError) as ex:
             print("  %s: %s" % (sym, ex), file=sys.stderr)
-    doc = study(data, today, a.days)
+    dates = {}
+    for sym in NASDAQ:
+        try:
+            dates[sym] = nasdaq_rows(load_nasdaq(sym, a.cache, today))
+        except (DVError, OSError, ValueError) as ex:
+            print("  Nasdaq %s: %s" % (sym, ex), file=sys.stderr)
+    doc = study(data, today, a.days, dates)
     print("\n".join(report(doc)))
     if a.json:
         with open(a.json, "w", encoding="utf-8") as fh:

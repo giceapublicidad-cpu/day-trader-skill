@@ -679,7 +679,25 @@ large payers, 10 years of Yahoo data, extraordinary dividends left out.
   CETES: 12.7 % a year against CETES 8.0 % (2017-2025), worst year +4.7 %, behind CETES in 2022 and 2024.
   Worst single trade -11.8 %. Survivors only, no bid-ask spread: treat it as a paper candidate.
 
-`python3 dividends.py --days 20 --html dividendos.html` prints both tables and writes the Spanish page.
+Timing (when the price moves; every dividend inside a window added back, so quarterly payers are fair):
+- Mexico, 2 % or more: flat from 90 trading days before the ex-date (the announcement at the April
+  assembly is not priced in ahead), +1.2 % against NAFTRAC on the ex-date (the price falls about 65 %
+  of the dividend) and +1.4 % more over the next 15 days. Robust windows: in -1 out +5 (+0.95 %, t 3.4),
+  in -20 out +20 (+2.49 %, t 3.4), both halves, all years. Held 7 to 40 days the rule makes 11-13 % a
+  year; 7 days has the smallest worst trade (-7.9 %) and worst year (+7.4 %).
+- Mexico, under 1 %: the price runs up 3 % in the 90 days before the ex-date and stalls after; selling
+  before it (in -20, out -2, no dividend tax) +0.87 % net, t 1.9: weak.
+- US, all sizes: nothing beats costs (best +0.20 %, t 0.8). With Nasdaq dates (14 companies, 480
+  dividends; about 20 days announcement to ex-date and 20 ex-date to payment): the stock gains +0.78 %
+  between the announcement and the ex-date against +0.23 % for the same window away from any dividend,
+  about half a point, less than the 0.58 % round trip. Nothing at the payment date. Many announce with
+  earnings, so the announcement day mixes both. The high-yield US groups fall before the ex-date
+  because a falling price raises the yield that sorts them, not because of the dividend.
+- Mexico has no public announcement dates (the BMV notices load by script) and pays about on the
+  ex-date, so its calendar runs 90 days back instead.
+
+`python3 dividends.py --days 20 --html dividendos.html` prints the tables and writes the Spanish page;
+Nasdaq dates need api.nasdaq.com (skipped without it).
 
 ## Alerts by Telegram and email (`notify.py`)
 

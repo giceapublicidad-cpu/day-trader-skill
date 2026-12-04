@@ -74,5 +74,41 @@ class History(unittest.TestCase):
         self.assertNotIn("<script", html)
 
 
+class Timing(unittest.TestCase):
+    def test_profile_windows_and_nasdaq_stages(self):
+        start = D(2016, 1, 4)
+        exs = [D(y, m, 2) for y in range(2017, 2026) for m in (2, 5, 8, 11)]
+        exs = [d + datetime.timedelta(days=(7 - d.weekday()) % 7) for d in exs]
+        drops = {d: 0.5 for d in exs}
+        px = series(start, 2700, drops=drops)
+        idx = series(start, 2700)
+        data = {"AAA.MX": (px, {d: 2.0 for d in exs}, "MXN"), "NAFTRAC.MX": (idx, {}, "MXN"), "SPY": (idx, {}, "USD")}
+        evs = dv.events(data, "MX", 1.0, 100)
+        self.assertEqual(len(evs), len(exs))
+        car = dv.profile(evs)
+        jump = car[dv.PROFILE.index(0)] - car[dv.PROFILE.index(-1)]
+        self.assertGreater(jump, 1.4)                                      # the price kept 3/4 of a 2 % dividend
+        self.assertLess(jump, 1.7)
+        self.assertAlmostEqual(car[dv.PROFILE.index(-5)], car[dv.PROFILE.index(-1)])   # flat in between
+        w = dv.windows(evs, "MX")[0]
+        self.assertGreaterEqual(w["out"], 0)                               # the gain needs the ex-date
+        rows = dv.nasdaq_rows('{"data":{"dividends":{"rows":[{"exOrEffDate":"02/18/2027","amount":"$0.98",'
+                              '"declarationDate":"12/02/2026","paymentDate":"03/11/2027"},'
+                              '{"exOrEffDate":"N/A","amount":"$0.10","declarationDate":"N/A","paymentDate":"N/A"}]}}}')
+        self.assertEqual(rows, [(D(2026, 12, 2), D(2027, 2, 18), D(2027, 3, 11), 0.98)])
+        us = series(start, 2700)
+        data["BBB"] = (us, {}, "USD")
+        dates = {"BBB": [(D(2020, 1, 6), D(2020, 2, 3), D(2020, 2, 24), 0.5),
+                         (D(2021, 1, 4), D(2021, 2, 1), D(2021, 2, 22), 0.5)]}
+        st = dv.stages(data, dates)
+        self.assertEqual(st["events"], 2)
+        self.assertAlmostEqual(st["stages"][0]["mean_pct"], 0.0)            # flat stock, flat index
+        tm = dv.timing(data, dates)
+        self.assertTrue(tm["holds"])
+        doc = dv.study(data, D(2026, 1, 15), 20, dates)
+        self.assertIn("Calendario", dv.page(doc))
+        self.assertIn("== Calendario", "\n".join(dv.report(doc)))
+
+
 if __name__ == "__main__":
     unittest.main()
