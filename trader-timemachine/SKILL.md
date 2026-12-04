@@ -661,6 +661,26 @@ demand, and force-pushes `macro-report.txt`, `macro.json` and the log to the
 `research` branch. Read it with
 `gh api "repos/<owner>/day-trader-skill/contents/macro-report.txt?ref=research" -H "Accept: application/vnd.github.raw"`.
 
+## Dividend capture for a Mexican resident (`dividends.py`)
+
+Buy a large dividend payer at the close before its ex-dividend date, hold 20 days, sell. Costs for a
+persona fisica: commission 0.25 % + IVA per trade; dividend tax 10 % on BMV shares, 20 % on US shares
+through the SIC (10 % US withholding with W-8BEN + 10 % ISR); 10 % on the price gain. 30 BMV and 56 US
+large payers, 10 years of Yahoo data, extraordinary dividends left out.
+
+- On paper (price unchanged) most Mexican payers beat CETES and most US ones lose: a US payment must
+  be 0.73 % of the price just to pay the round trip and the tax; most pay 0.2-0.7 % a quarter.
+- In reality the price falls on the ex-date: 1.10 times the dividend in the US, 0.70 in Mexico.
+  US: -0.68 % per trade against SPY (t -6.9, 2,221 trades), at every dividend size: it loses.
+  Mexico, all sizes: +0.20 % (t 0.8), no edge; payments under 1 % of the price lose.
+- Mexico, payments of 2 % of the price or more: +1.64 % per trade against NAFTRAC (t 3.3, 102 trades),
+  both halves (+1.58 %, +1.74 %), 9 of 10 years positive, not one company (without OMA +1.36 %, t 2.5);
+  the price drops on Yahoo's ex-date, not the day before. With the capital in 4 parts and the rest in
+  CETES: 12.7 % a year against CETES 8.0 % (2017-2025), worst year +4.7 %, behind CETES in 2022 and 2024.
+  Worst single trade -11.8 %. Survivors only, no bid-ask spread: treat it as a paper candidate.
+
+`python3 dividends.py --days 20 --html dividendos.html` prints both tables and writes the Spanish page.
+
 ## Alerts by Telegram and email (`notify.py`)
 
 Runs at the end of every scheduled panel build. Each thing is sent once:
