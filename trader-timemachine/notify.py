@@ -12,6 +12,9 @@ What it sends, each thing once (the state file remembers what went out):
             entry, stop, target, the measured probability, and the risk per trade (not again while it stays)
   insider   an open-market purchase by insiders of a large stock (insider-log.json) of $1M or more,
             or by two or more insiders at once: marked "in observation"
+  dividends a heads-up 21 days before a Mexican company's usual ex-dividend window when its usual payment
+            is 2 % of the price or more, and each paper trade of the rule when it opens and closes
+            (dividendos.json from dividend_panel.py)
   summary   once a day on the first run after 00:00 UTC (the crypto day's close): verdicts, new
             purchases, geopolitical risk, the forward record
   failure   with --failure, when the scheduled run breaks
@@ -146,7 +149,49 @@ def base_alert(base, previous):
             % (MONTHS_ES[int(m) - 1], y, line("trend_4", "Tendencia 4 activos"), line("dual_momentum", "Momentum dual")))
 
 
-def summary_text(dash, log, now, base=None):
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def _fecha(iso):
+    d = datetime.date.fromisoformat(iso)
+    return "%d %s" % (d.day, MESES[d.month - 1])
+
+
+def dividend_alerts(div, today):
+    """[(key, text)]: a heads-up before each qualifying seasonal window, and each paper trade's
+    opening and closing (dividendos.json). Keys make each one go out once."""
+    if not div:
+        return []
+    out = []
+    hold, also, need = div.get("hold", 7), div.get("also", 20), div.get("min_yield", 2.0)
+    for w in div.get("calendar", []):
+        start, end = datetime.date.fromisoformat(w["from"]), datetime.date.fromisoformat(w["to"])
+        if w["yield_pct"] < need or end < today or (start - today).days > 21:
+            continue
+        name = w["symbol"].replace(".MX", "")
+        out.append(("div:season:%s:%s" % (w["symbol"], w["from"]),
+                    "💰 DIVIDENDO PRÓXIMO · %s\nSuele separar su dividendo entre el %s y el %s (antes: %s). Dividendo "
+                    "habitual %.2f, %.1f %% del precio.\nRegla en papel: comprar al cierre del día hábil anterior a la "
+                    "fecha ex y vender %d días después. Confirma la fecha exacta en su aviso de derechos (BMV o tu casa "
+                    "de bolsa).\n" % (name, _fecha(w["from"]), _fecha(w["to"]), ", ".join("%s %s" % (_fecha(p), p[:4]) for p in w["past"]),
+                                      w["usual"], w["yield_pct"], hold)))
+    for t in div.get("ledger", {}).get("trades", []):
+        name = t["symbol"].replace(".MX", "")
+        out.append(("div:open:%s" % t["id"],
+                    "📒 PAPEL · DIVIDENDOS · %s\nFecha ex %s, dividendo %.2f (%.1f %%). Compra en papel al cierre del %s: "
+                    "%.2f. Venta en papel %d días después (y %d para comparar).\n"
+                    % (name, _fecha(t["ex"]), t["dividend"], t["yield_pct"], _fecha(t["buy_date"]), t["buy"], hold, also)))
+        c = t.get("closed", {}).get(str(hold))
+        if c:
+            out.append(("div:close:%s:%d" % (t["id"], hold),
+                        "📒 PAPEL · CERRADA · %s\nCompra %.2f (%s), venta %.2f (%s): %+.2f %% neto de comisiones e "
+                        "impuestos. En los mismos días: NAFTRAC %s, CETES %+.2f %%.\n"
+                        % (name, t["buy"], _fecha(t["buy_date"]), c["sell"], _fecha(c["sell_date"]), c["net_pct"],
+                           "-" if c["naftrac_pct"] is None else "%+.1f %%" % c["naftrac_pct"], c["cetes_pct"])))
+    return out
+
+
+def summary_text(dash, log, now, base=None, div=None):
     lines = ["📊 Resumen diario · %s" % now.strftime("%Y-%m-%d %H:%M UTC")]
     if dash:
         counts = {}
@@ -174,6 +219,13 @@ def summary_text(dash, log, now, base=None):
                 if done else ""))
     if base and base.get("now"):
         lines.append("Capa base (%s): tendencia 4 activos %s." % (base["now"]["month"], base_mix(base["now"].get("trend_4"))))
+    if div:
+        need = div.get("min_yield", 2.0)
+        nxt = [w for w in div.get("calendar", []) if w["yield_pct"] >= need]
+        open_ = [t for t in div.get("ledger", {}).get("trades", []) if str(div.get("hold", 7)) not in t.get("closed", {})]
+        lines.append("Dividendos: %s; %d operaciones abiertas en papel." % (
+            "próxima ventana %s (%s, %.1f %%)" % (nxt[0]["symbol"].replace(".MX", ""), _fecha(nxt[0]["from"]),
+                                                 nxt[0]["yield_pct"]) if nxt else "ninguna ventana próxima", len(open_)))
     return "\n".join(lines) + "\n"
 
 
@@ -326,6 +378,7 @@ def run(site, state_path, now, dry_run=False, say=print):
     dash = _load_json(os.path.join(site, "dashboard.json"))
     log = _load_json(os.path.join(site, "insider-log.json"))
     base = _load_json(os.path.join(site, "base.json"))
+    div = _load_json(os.path.join(site, "dividendos.json"))
     state = _load_json(state_path)
     first = state is None
     state = state or {"sent": [], "last_summary": None}
@@ -336,12 +389,14 @@ def run(site, state_path, now, dry_run=False, say=print):
     now_active = {k.split(":")[1] for k, _ in crypto}
     new = [(k, t) for k, t in crypto if k.split(":")[1] not in active]
     new += [(k, t) for k, t in insider_alerts(log) if k not in sent]
+    new += [(k, t) for k, t in dividend_alerts(div, now.date()) if k not in sent]
     errors = []
     if first:
         say("First run: %d existing signals recorded, none sent." % len(new))
     else:
         for k, t in new:
-            subject = "Señal cripto" if k.startswith("crypto:") else "Compra de directivos"
+            subject = ("Señal cripto" if k.startswith("crypto:") else "Dividendos" if k.startswith("div:")
+                       else "Compra de directivos")
             errors += deliver(subject, t, dry_run, say)
     sent.update(k for k, _ in new)
     btxt = base_alert(base, state.get("base"))
@@ -351,7 +406,7 @@ def run(site, state_path, now, dry_run=False, say=print):
                                                                                           "dual_momentum")}}
     today = now.date().isoformat()
     if state.get("last_summary") != today:      # one summary a day, also on the first run (one message)
-        errors += deliver("Resumen diario", summary_text(dash, log, now, base), dry_run, say)
+        errors += deliver("Resumen diario", summary_text(dash, log, now, base, div), dry_run, say)
         state["last_summary"] = today
     state["sent"] = sorted(sent)[-5000:]
     if dash is not None:

@@ -150,6 +150,7 @@ python3 trader-timemachine/funding.py backtest                        # crypto f
 python3 trader-timemachine/baselayer.py backtest                      # commodities + a base layer in pesos (CETES, ETFs)
 python3 trader-timemachine/base_panel.py --site trader/site             # base.html: this month's base layer, in pesos
 python3 trader-timemachine/dividends.py --html dividendos.html            # dividend capture after Mexican taxes and fees
+python3 trader-timemachine/dividend_panel.py --site trader/site         # dividendos.html: seasonal calendar + paper ledger
 python3 trader-timemachine/context.py climate                           # what followed each market scare
 python3 trader-timemachine/textsignals.py backtest                      # what the 10-Ks say, as factors
 python3 trader-timemachine/macro.py backtest                            # policy, geopolitics, news, yield curve

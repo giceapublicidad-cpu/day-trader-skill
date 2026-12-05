@@ -298,7 +298,7 @@ def render(d):
                         {"target": "objetivo", "stop": "stop", "time": "10 días"}[t["outcome"]],
                         "up" if t["R"] > 0 else "down", t["R"]) for t in reversed(d["strategy"]["recent"]))
     out = ["<div class='tdash'><style>%s</style>" % CSS,
-           "<p class='sub'><b>Panel cripto</b> · <a href='acciones.html'>Acciones: compras de directivos</a> · <a href='base.html'>Capa base</a></p>",
+           "<p class='sub'><b>Panel cripto</b> · <a href='acciones.html'>Acciones: compras de directivos</a> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a></p>",
            "<h1>Panel cripto: capas y señales</h1>",
            "<div class='sub'>Generado %s · datos hasta %s · 14 criptomonedas · velas diarias de Yahoo Finance</div>"
            % (e(d["created_at"]), e(d["data_through"])),
