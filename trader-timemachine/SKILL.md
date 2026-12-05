@@ -696,6 +696,15 @@ Timing (when the price moves; every dividend inside a window added back, so quar
 - Mexico has no public announcement dates (the BMV notices load by script) and pays about on the
   ex-date, so its calendar runs 90 days back instead.
 
+**Live, on paper (`dividend_panel.py`, dividendos.html on the panel, once a day).** The Mexican
+rule held 7 days (20 followed too). A seasonal calendar: each company's ex-dates of the last 3 years
+moved to the coming year give a window (Yahoo has no announced dates; the exact one is in the BMV
+notice); notify.py sends a heads-up 21 days before a window whose usual payment is 2 % of the price or
+more. A paper ledger that starts on its first run and never fills the past: a qualifying ex-date is
+recorded at the close before it, closed 7 and 20 days later after costs and taxes, against NAFTRAC
+and CETES; each opening and closing is a Telegram message. The ledger lives in dividendos.json on
+the panel branch.
+
 `python3 dividends.py --days 20 --html dividendos.html` prints the tables and writes the Spanish page;
 Nasdaq dates need api.nasdaq.com (skipped without it).
 
