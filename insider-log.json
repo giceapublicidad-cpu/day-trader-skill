@@ -1,0 +1,5652 @@
+{
+ "version": 1,
+ "pool": {
+  "date": "2026-11-30",
+  "symbols": {
+   "NVDA": 1045810,
+   "MU": 723125,
+   "ANT": 2130357,
+   "TSLA": 1318605,
+   "SNDK": 2023554,
+   "SPCX": 1181412,
+   "GOOGL": 1652044,
+   "META": 1326801,
+   "AMD": 2488,
+   "MSFT": 789019,
+   "AAPL": 320193,
+   "AMZN": 1018724,
+   "GOOG": 1652044,
+   "TSM": 1046179,
+   "AVGO": 1730168,
+   "INTC": 50863,
+   "NBIS": 1513845,
+   "DELL": 1571996,
+   "SKHY": 2120882,
+   "CRWV": 1769628,
+   "MRVL": 1835632,
+   "PANW": 1327567,
+   "BE": 1664703,
+   "CRWD": 1535527,
+   "PLTR": 1321655,
+   "COHR": 820318,
+   "STX": 1137789,
+   "WDC": 106040,
+   "MRNA": 1682852,
+   "V": 1403161,
+   "WMT": 104169,
+   "LITE": 1633978,
+   "LLY": 59478,
+   "MSTR": 1050446,
+   "ORCL": 1341439,
+   "IREN": 1878848,
+   "GEV": 1996810,
+   "SMMT": 1599298,
+   "AMAT": 6951,
+   "COST": 909832,
+   "SHOP": 1594805,
+   "GS": 886982,
+   "ASML": 937966,
+   "LRCX": 707549,
+   "SNOW": 1640147,
+   "CAT": 18230,
+   "BRK.B": 1067983,
+   "MA": 1141391,
+   "JNJ": 200406,
+   "NFLX": 1065280,
+   "XOM": 2115436,
+   "LIND": 1512499,
+   "ANET": 1596532,
+   "QCOM": 804328,
+   "NET": 1477333,
+   "ABBV": 1551152,
+   "NOW": 1373715,
+   "APP": 1751008,
+   "KO": 21344,
+   "INSM": 1104506,
+   "VRT": 1674101,
+   "DIS": 1744489,
+   "CRM": 1108524,
+   "ZS": 1713683,
+   "JPM": 19617,
+   "OKTA": 1660134,
+   "TTWO": 946581,
+   "CSCO": 858877,
+   "UNH": 731766,
+   "KLAC": 319201,
+   "BABA": 1577552,
+   "COIN": 1679788,
+   "TXN": 97476,
+   "SLGL": 1684693,
+   "HOOD": 1783879,
+   "ADI": 6281,
+   "RKLB": 1819994,
+   "CRDO": 1807794,
+   "ETN": 1551182,
+   "VZ": 732712,
+   "SMCI": 1375365,
+   "IONQ": 1824920,
+   "BAC": 70858,
+   "C": 831001,
+   "ASTS": 1780312,
+   "UBER": 1543151,
+   "ARM": 1973239,
+   "MRK": 310158,
+   "ACN": 1467373,
+   "APH": 820313,
+   "CLS": 1030894,
+   "HPE": 1645590,
+   "MCD": 63908,
+   "HD": 354950,
+   "GLW": 24741,
+   "PG": 80424,
+   "T": 732717,
+   "PDD": 1737806,
+   "SPOT": 1639920,
+   "NKE": 320187,
+   "ADBE": 796343,
+   "CVX": 93410,
+   "AMT": 1053507,
+   "ALAB": 1736297,
+   "CBRS": 2021728,
+   "CEG": 1868275,
+   "TER": 97210,
+   "LIN": 1707925,
+   "TMUS": 1283699,
+   "AAOI": 1158114,
+   "B": 756894,
+   "KNTK": 1692787,
+   "MCHP": 827054,
+   "MELI": 1099590,
+   "BA": 12927,
+   "BKNG": 1075531,
+   "TJX": 109198,
+   "INTU": 896878,
+   "FTNT": 1262039,
+   "WULF": 1083301,
+   "PEP": 77476,
+   "AXTI": 1051627,
+   "MS": 895421,
+   "MDT": 1613103,
+   "AMGN": 318154,
+   "LOW": 60667,
+   "PWR": 1050915,
+   "NXPI": 1413447,
+   "CIEN": 936395,
+   "AEHL": 1470683,
+   "LFST": 1845257,
+   "VLO": 1035002,
+   "ISRG": 1035267,
+   "SYK": 310764,
+   "APLD": 1144879,
+   "TRGP": 1389170,
+   "VRTX": 875320,
+   "MPWR": 1280452,
+   "EBAY": 1065088,
+   "NVS": 1114448,
+   "ABNB": 1559720,
+   "IBM": 51143,
+   "DE": 315189,
+   "RBLX": 1315098,
+   "TGT": 27419,
+   "U": 1810806,
+   "LMT": 936468,
+   "F": 37996,
+   "GE": 40545,
+   "TMO": 97745,
+   "NU": 1691493,
+   "AXP": 4962,
+   "GILD": 882095,
+   "ORLY": 898173,
+   "CVS": 64803,
+   "HPQ": 47217,
+   "SOFI": 1818874,
+   "CRCL": 1876042,
+   "NOK": 924613,
+   "NTRA": 1604821,
+   "REGN": 872589,
+   "SCHW": 316709,
+   "ROST": 745732,
+   "TEM": 1717115,
+   "ASH": 1674862,
+   "SE": 1703399,
+   "MPC": 1510295,
+   "BMNR": 1829311,
+   "PFE": 78003,
+   "SBUX": 829224,
+   "CMCSA": 1166691,
+   "NEE": 753308,
+   "COP": 1163165,
+   "PM": 1413329,
+   "SNPS": 883241,
+   "DKS": 1089063,
+   "HCA": 860730,
+   "DDOG": 1561550,
+   "PGR": 80661,
+   "CRH": 849395,
+   "NEM": 1164727,
+   "BSX": 885725,
+   "WFC": 72971,
+   "EQIX": 1101239,
+   "COF": 927628,
+   "SPGI": 64040,
+   "VST": 1692819,
+   "CDE": 215466,
+   "PSX": 1534701,
+   "DASH": 1792789,
+   "BNTX": 1776985,
+   "NTSK": 2063196,
+   "AJG": 354190,
+   "FCX": 831259,
+   "HDB": 1144967,
+   "EPD": 1061219,
+   "RBRK": 1943896,
+   "ANF": 1018840,
+   "ABT": 1800,
+   "EOG": 821189,
+   "BMY": 14272,
+   "ON": 1097864,
+   "AZN": 901832,
+   "BLK": 2012383,
+   "IR": 1699150,
+   "UPS": 1090727,
+   "CDNS": 813672,
+   "BURL": 1579298,
+   "FIX": 1035983,
+   "ULTA": 1403568,
+   "MRSH": 62709,
+   "FIVE": 1177609,
+   "MMM": 66740,
+   "LULU": 1397187,
+   "CMG": 1058090,
+   "HON": 773840,
+   "LNG": 3570,
+   "PRAX": 1689548,
+   "STM": 932787,
+   "ASX": 1122411,
+   "MCK": 927653,
+   "AEM": 2809,
+   "KMB": 55785,
+   "URI": 1067701,
+   "JD": 1549802,
+   "ICE": 1571949,
+   "PYPL": 1633917,
+   "DECK": 910521,
+   "ADP": 8670,
+   "FERG": 2011641,
+   "CHTR": 1091667,
+   "FSLR": 1274494,
+   "ADSK": 769397,
+   "GIS": 40704,
+   "AZO": 866787,
+   "RIOT": 1167419,
+   "WM": 823768,
+   "KDP": 1418135,
+   "MDB": 1441816,
+   "AXON": 1069183,
+   "CIFR": 1819989,
+   "AAL": 6201,
+   "FISV": 798354,
+   "FN": 1408710,
+   "KEYS": 1601046,
+   "SHEL": 1306965,
+   "KR": 56873,
+   "OXY": 797468,
+   "AU": 1973832,
+   "RBC": 1324948,
+   "PH": 76334,
+   "WDAY": 1327811,
+   "SO": 92122,
+   "BX": 1393818,
+   "AKAM": 1086222,
+   "S": 1583708,
+   "WAT": 1000697,
+   "PHM": 822416,
+   "UNP": 100885,
+   "TRI": 1075124,
+   "ELV": 1156039,
+   "AON": 315293,
+   "NVO": 353278,
+   "RCL": 884887,
+   "FLEX": 866374,
+   "CTSH": 1058290,
+   "SITM": 1451809,
+   "VRSN": 1014473,
+   "CME": 1156375,
+   "ONC": 1651308,
+   "TPR": 1116132,
+   "MDLN": 2046386,
+   "SNY": 1121404,
+   "PBR": 1119639,
+   "MLM": 916076,
+   "ZM": 1585521,
+   "AFRM": 1820953,
+   "DHR": 313616,
+   "SLB": 87347,
+   "RDDT": 1713445,
+   "DVN": 1090012,
+   "HUT": 1964789,
+   "CMI": 26172,
+   "BILL": 1786352,
+   "ARGX": 1697862,
+   "MO": 764180,
+   "LEN": 920760,
+   "CORZ": 1839341,
+   "CCL": 815097,
+   "TRV": 86312,
+   "TLN": 1622536,
+   "RMD": 943819,
+   "GNRC": 1474735,
+   "XEL": 72903,
+   "FANG": 1539838,
+   "VALE": 917851,
+   "PAAS": 771992,
+   "RIG": 1451505,
+   "WELL": 766704,
+   "SHAZ": 2068385,
+   "ENTG": 1101302,
+   "CB": 896159,
+   "ITUB": 1132597,
+   "SMTC": 88941,
+   "SN": 1957132,
+   "RIVN": 1874178,
+   "EQT": 33213,
+   "CI": 1739940,
+   "P": 1474432,
+   "GEN": 849399,
+   "UTHR": 1082554,
+   "HWM": 4281,
+   "HUM": 49071,
+   "TFC": 92230,
+   "MP": 1801368,
+   "SAP": 1000184,
+   "CPRT": 900075,
+   "LVS": 1300514,
+   "ALL": 899051,
+   "MNST": 865752,
+   "RTX": 101829,
+   "MSI": 68505,
+   "RVMD": 1628171,
+   "SHW": 89800,
+   "HONA": 2089271,
+   "CL": 21665,
+   "WY": 106535,
+   "JCI": 833444,
+   "BBY": 764478,
+   "ADT": 1703056,
+   "KHC": 1637459,
+   "GWRE": 1528396,
+   "TEAM": 1650372,
+   "IBKR": 1381197,
+   "O": 726728,
+   "XP": 1787425,
+   "TDG": 1260221,
+   "GFI": 1172724,
+   "EMR": 32604,
+   "CAH": 721371,
+   "ECL": 31462,
+   "DPZ": 1286681,
+   "ODFL": 878927,
+   "TECH": 842023,
+   "GM": 1467858,
+   "CSX": 277948,
+   "TT": 1466258,
+   "MKSI": 1049502,
+   "RKT": 1805284,
+   "CFG": 759944,
+   "XYZ": 1512673,
+   "USB": 36104,
+   "DHI": 882184,
+   "VEEV": 1393052,
+   "HL": 719413,
+   "UL": 217410,
+   "GWW": 277135,
+   "YPF": 904851,
+   "APO": 1858681,
+   "TSEM": 928876,
+   "ITW": 49826,
+   "SUNB": 2083785,
+   "NVT": 1720635,
+   "DAL": 27904,
+   "MARA": 1507605,
+   "FRO": 913290,
+   "WPM": 1323404,
+   "BRK.A": 1067983,
+   "WSO": 105016,
+   "CRL": 1100682,
+   "SAIL": 2030781,
+   "AG": 1308648,
+   "KKR": 1404912,
+   "EXC": 1109357,
+   "PTC": 857005,
+   "LUNR": 1844452,
+   "DY": 67215,
+   "KYMR": 1815442,
+   "TME": 1744676,
+   "NLY": 1043219,
+   "DUK": 1326160,
+   "AWK": 1410636,
+   "TXT": 217346,
+   "GMAB": 1434265,
+   "FCNCA": 798941,
+   "BBIO": 1743881,
+   "TYL": 860731,
+   "MDLZ": 1103982,
+   "DLR": 1297996,
+   "CCJ": 1009001,
+   "LSCC": 855658,
+   "UAL": 100517,
+   "MANH": 1056696,
+   "FDXF": 2082247,
+   "CBOE": 1374310,
+   "MOD": 67347,
+   "DRI": 940944,
+   "TECK": 886986,
+   "FAST": 815556,
+   "VFC": 103379,
+   "BP": 313807,
+   "AGNC": 1423689,
+   "HIMS": 1773751,
+   "TTD": 1671933,
+   "NTAP": 1002047,
+   "CVNA": 1690820,
+   "BJ": 1531152,
+   "WST": 105770,
+   "WAB": 943452,
+   "PINS": 1506293,
+   "CTAS": 723254,
+   "FFIV": 1048695,
+   "NTNX": 1618732,
+   "TWLO": 1447669,
+   "TIGO": 912958,
+   "RIO": 863064,
+   "RGTI": 1838359,
+   "FOXA": 1754301,
+   "NVR": 906163,
+   "FROG": 1800667,
+   "BTI": 1303523,
+   "SLS": 1390478,
+   "KSS": 885639,
+   "LYV": 1335258,
+   "NOC": 1133421,
+   "PNC": 713676,
+   "INFY": 1067491,
+   "OKLO": 1849056,
+   "TEL": 1385157,
+   "KGC": 701818,
+   "ROIV": 1635088,
+   "ALNY": 1178670,
+   "BIDU": 1329099,
+   "ROK": 1024478,
+   "PLD": 1045609,
+   "SIMO": 1329394,
+   "NTES": 1110646,
+   "FITB": 35527,
+   "KMI": 1506307,
+   "W": 1616707,
+   "OTIS": 1781335,
+   "NDAQ": 1120193,
+   "MET": 1099219,
+   "MSCI": 1408198,
+   "DBX": 1467623,
+   "NTR": 1725964,
+   "M": 794367,
+   "TSCO": 916365,
+   "DOCU": 1261333,
+   "EXE": 895126,
+   "IDXX": 874716,
+   "HLT": 1585689,
+   "DG": 29534,
+   "RACE": 1648416,
+   "BBWI": 701985,
+   "FTAI": 1590364,
+   "COGT": 1622229,
+   "ZTS": 1555280,
+   "ITT": 216228,
+   "CHYM": 1795586,
+   "TEVA": 818686,
+   "NBIX": 914475,
+   "COR": 1140859,
+   "SUI": 912593,
+   "AME": 1037868,
+   "SPG": 1063761,
+   "DT": 1773383,
+   "DLTR": 935703,
+   "EL": 1001250,
+   "LOGI": 1032975,
+   "RF": 1281761,
+   "BSP": 2004711,
+   "IP": 51434,
+   "SWKS": 4127,
+   "GAP": 39911,
+   "MTSI": 1493594,
+   "MKC": 63754,
+   "YUM": 1041061,
+   "JBL": 898293,
+   "WTW": 1140536,
+   "IQV": 1478242,
+   "DOW": 1751788,
+   "GME": 1326380,
+   "PBF": 1534504,
+   "PBR.A": 1119639,
+   "SIG": 832988,
+   "CASY": 726958,
+   "QBTS": 1907982,
+   "REG": 910606,
+   "CARR": 1783180,
+   "HUBB": 48898,
+   "BIIB": 875045,
+   "ONON": 1858985,
+   "PAYX": 723531,
+   "PCAR": 75362,
+   "ZETA": 1851003,
+   "TTMI": 1116942,
+   "ONTO": 704532,
+   "GKOS": 1192448,
+   "STRL": 874238,
+   "QLYS": 1107843,
+   "NUE": 73309,
+   "BMRN": 1048477,
+   "RETO": 1687277,
+   "BUD": 1668717,
+   "NXT": 1852131,
+   "TOST": 1650164,
+   "FNV": 1456346,
+   "TCOM": 1269238,
+   "FIG": 1579878,
+   "CBIO": 1253689,
+   "MAA": 912595,
+   "ETR": 65984,
+   "EXPE": 1324424,
+   "QXO": 1236275,
+   "ATI": 1018963,
+   "CHKP": 1015922,
+   "CBRE": 1138118,
+   "VRNS": 1361113,
+   "HLN": 1900304,
+   "SYF": 1601712,
+   "WCN": 1318220,
+   "MCO": 1059556,
+   "XYL": 1524472,
+   "CNQ": 1017413,
+   "ILMN": 1110803,
+   "VTR": 740260,
+   "HSY": 47111,
+   "GD": 40533,
+   "DXCM": 1093557,
+   "WSM": 719955,
+   "AS": 1988894,
+   "ROP": 882835,
+   "ARES": 1176948,
+   "EAT": 703351,
+   "BHP": 811809,
+   "PODD": 1145197,
+   "IBN": 1103838,
+   "BNAI": 1838163,
+   "BKR": 1701605,
+   "NVMI": 1109345,
+   "DD": 1666700,
+   "CRS": 17843,
+   "VRDN": 1590750,
+   "FND": 1507079,
+   "OKE": 1039684,
+   "NRG": 1013871,
+   "OMC": 29989,
+   "EXPD": 746515,
+   "FPS": 2080126,
+   "COO": 711404,
+   "KEY": 91576,
+   "LYG": 1160106,
+   "TWST": 1581280,
+   "CNC": 1071739,
+   "ECG": 2015845,
+   "ALB": 915913,
+   "A": 1090872,
+   "MAR": 1048286,
+   "CCC": 1818201,
+   "VSXY": 1856437,
+   "WMB": 107263,
+   "AGI": 1178819,
+   "LII": 1069202,
+   "SR": 1126956,
+   "BDX": 10795,
+   "SJM": 91419,
+   "ASST": 1920406,
+   "BNY": 1390777,
+   "ADM": 7084,
+   "RPRX": 1802768,
+   "HUBS": 1404655,
+   "CLX": 21076,
+   "AEP": 4904,
+   "SU": 311337,
+   "ECHO": 1415404,
+   "VYLR": 2128626,
+   "STT": 93751,
+   "TPL": 1811074,
+   "FICO": 814547,
+   "USAR": 1970622,
+   "Q": 2058873,
+   "DKNG": 1883685,
+   "PCG": 1004980,
+   "VLTO": 1967680,
+   "VTRS": 1792044,
+   "BIP": 2155396,
+   "HBAN": 49196,
+   "YUMC": 1673358,
+   "HSBC": 1089113,
+   "CLSK": 827876,
+   "VMRK": 906107,
+   "AEHR": 1040470,
+   "CROX": 1334036,
+   "ED": 1047862,
+   "FIS": 1136893,
+   "GTLB": 1653482,
+   "SAIA": 1177702,
+   "RSG": 1060391,
+   "TENB": 1660280,
+   "HAS": 46080,
+   "FDX": 1048911,
+   "DOV": 29905,
+   "TDY": 1094285,
+   "HIG": 874766,
+   "STZ": 16918,
+   "KNX": 1492691,
+   "AWI": 7431,
+   "DGX": 1022079,
+   "FUTU": 1754581,
+   "LH": 920148,
+   "GSK": 1131399,
+   "XPO": 1166003,
+   "NSC": 702165,
+   "ET": 1276187,
+   "XPEV": 1810997,
+   "RY": 1000275,
+   "FWONK": 1560385,
+   "EQNR": 1140625,
+   "FER": 1468522,
+   "PATH": 1734722,
+   "HAL": 45012,
+   "NCLH": 1513761,
+   "WEC": 783325,
+   "EW": 1099800,
+   "AFL": 4977,
+   "D": 715957,
+   "JHX": 1159152,
+   "LYFT": 1759509,
+   "ZBH": 1136869,
+   "GH": 1576280,
+   "BN": 1001085,
+   "LHX": 202058,
+   "SONY": 313838,
+   "SRE": 1032208,
+   "LYB": 1489393,
+   "TSN": 100493,
+   "ENPH": 1463101,
+   "BRZE": 1676238,
+   "VIK": 1745201,
+   "JBS": 1791942,
+   "HQY": 1428336,
+   "VMC": 1396009,
+   "VICI": 1705696,
+   "ICLR": 1060955,
+   "CHRW": 1043277,
+   "ETSY": 1370637,
+   "AMP": 820027,
+   "SNAP": 1564408,
+   "CPNG": 1834584,
+   "AVAV": 1368622,
+   "APA": 1841666,
+   "SYNA": 817720,
+   "FLUT": 1635327,
+   "AMRZ": 2035989,
+   "COKE": 317540,
+   "IOT": 1642896,
+   "QSR": 1618756,
+   "UMC": 1033767,
+   "CCEP": 1650107,
+   "DUOL": 1562088,
+   "AMBA": 1280263,
+   "BB": 1070235,
+   "MTN": 812011,
+   "KIM": 879101,
+   "CHWY": 1766502,
+   "VIAV": 912093,
+   "MTD": 1037646,
+   "WCC": 929008,
+   "RXO": 1929561,
+   "MXL": 1288469,
+   "ALC": 1167379,
+   "LIFE": 1788451,
+   "GPN": 1123360,
+   "ALH": 1317685,
+   "EME": 105634,
+   "HRL": 48465,
+   "TPG": 1880661,
+   "SEI": 1697500,
+   "CGON": 1991792,
+   "PNFP": 2082866,
+   "SGI": 1206264,
+   "VSAT": 797721,
+   "EG": 1095073,
+   "STLD": 1022671,
+   "GXO": 1852244,
+   "ENB": 895728,
+   "SITE": 1650729,
+   "ING": 1039765,
+   "SCCO": 1001838,
+   "CVE": 1475260,
+   "MTZ": 15615,
+   "SWK": 93556,
+   "APD": 2969,
+   "RRX": 82811,
+   "AMG": 1004434,
+   "GDS": 1526125,
+   "IBRX": 1326110,
+   "NVTS": 1821769,
+   "CPB": 16732,
+   "EQX": 1756607,
+   "BZ": 1842827,
+   "RH": 1528849,
+   "EPAM": 1352010,
+   "SYY": 96021,
+   "WWD": 108312,
+   "ABVX": 1956827,
+   "VRSK": 1442145,
+   "GEHC": 1932393,
+   "CNH": 1567094,
+   "ESTC": 1707753,
+   "RBA": 1046102,
+   "CCI": 1051470,
+   "BAX": 10456,
+   "NI": 1111711,
+   "AIG": 5272,
+   "DHT": 1331284,
+   "JAZZ": 1232524,
+   "FBIN": 1519751,
+   "DEO": 835403,
+   "AER": 1378789,
+   "BH.A": 1726173,
+   "INVH": 1687229,
+   "URBN": 912615,
+   "FIGS": 1846576,
+   "PNR": 77360,
+   "CDNA": 1217234,
+   "BRO": 79282,
+   "MGM": 789570,
+   "PRU": 1137774,
+   "ASO": 1817358,
+   "FORM": 1039399,
+   "CP": 16875,
+   "IAG": 1203464,
+   "CTVA": 1755672,
+   "CF": 1324404,
+   "CSGP": 1057352,
+   "WTRG": 78128,
+   "AIZ": 1267238,
+   "CVLT": 1169561,
+   "CDW": 1402057,
+   "CELH": 1341766,
+   "AMKR": 1047127,
+   "SQM": 909037,
+   "TXG": 1770787,
+   "SYRE": 1636282,
+   "PSA": 1393311,
+   "NNN": 751364,
+   "ZIM": 1654126,
+   "HNGE": 1673743,
+   "PPL": 922224,
+   "TGTX": 1001316,
+   "AEIS": 927003,
+   "BHF": 1685040,
+   "EQH": 1333986,
+   "KVYO": 1835830,
+   "TKO": 1973266,
+   "POOL": 945841,
+   "FTI": 1681459,
+   "SBSW": 1786909,
+   "PENG": 1616533,
+   "GLXY": 1859392,
+   "AA": 1675149,
+   "ROL": 84839,
+   "BRKR": 1109354,
+   "PCOR": 1611052,
+   "G": 1398659,
+   "ALLE": 1579241,
+   "BCS": 312069,
+   "AMH": 1562401,
+   "DINO": 1915657,
+   "RDW": 1819810,
+   "TNGX": 1819133,
+   "MLI": 89439,
+   "ATAT": 1853717,
+   "RGLD": 85535,
+   "EXR": 1289490,
+   "WING": 1636222,
+   "IESC": 1048268,
+   "IRON": 1816736,
+   "PVH": 78239,
+   "HSIC": 1000228,
+   "KTOS": 1069258,
+   "FNF": 1331875,
+   "RL": 1037038,
+   "CSL": 790051,
+   "SW": 2005951,
+   "BLDR": 1316835,
+   "CHD": 313927,
+   "MTB": 36270,
+   "ARQQ": 1859690,
+   "INCY": 879169,
+   "VMI": 102729,
+   "SARO": 2025410,
+   "OVV": 1792580,
+   "TD": 947263,
+   "VAL": 314808,
+   "HMY": 1023514,
+   "KNSL": 1669162,
+   "ASND": 1612042,
+   "CAVA": 1639438,
+   "SFM": 1575515,
+   "CPAY": 1175454,
+   "ZBRA": 877212,
+   "PAYC": 1590955,
+   "ACGL": 947484,
+   "SSNC": 1402436,
+   "PEN": 1321732,
+   "ELF": 1600033,
+   "RYTM": 1649904,
+   "RVTY": 31791,
+   "IRM": 1020569,
+   "DOCN": 1582961,
+   "PKG": 75677,
+   "FE": 1031296,
+   "MIRM": 1759425,
+   "MAS": 62996,
+   "CINF": 20286,
+   "OUST": 1816581,
+   "AOS": 91142,
+   "LPLA": 1397911,
+   "JBHT": 728535,
+   "JLL": 1037976,
+   "XIFR": 1603145,
+   "FTV": 1659166,
+   "RGEN": 730272,
+   "SNX": 1177394,
+   "SEDG": 1419612,
+   "WYNN": 1174922,
+   "SYM": 1837240,
+   "ALK": 766421,
+   "OWL": 1823945,
+   "MOS": 1285785,
+   "ZTO": 1677250,
+   "VIST": 1762506,
+   "BAH": 1443646,
+   "IBP": 1580905,
+   "LFTO": 1850351,
+   "CAG": 23217,
+   "IFF": 51253,
+   "EWTX": 1710072,
+   "VKTX": 1607678,
+   "BOOT": 1610250,
+   "CG": 1527166,
+   "CLF": 764065,
+   "STNE": 1745431,
+   "TEX": 97216,
+   "BAM": 1937926,
+   "ERAS": 1761918,
+   "TROW": 1113169,
+   "TW": 1758730,
+   "RJF": 720005,
+   "SHAK": 1620533,
+   "AEO": 919012,
+   "GFL": 1780232,
+   "OGN": 1821825,
+   "ETON": 1710340,
+   "BR": 1383312,
+   "BOX": 1372612,
+   "ATO": 731802,
+   "VG": 2007855,
+   "COLB": 887343,
+   "GRMN": 1121788,
+   "MT": 1243429,
+   "EVRG": 1711269,
+   "HST": 1070750,
+   "PURR": 2078856,
+   "MDGL": 1157601,
+   "EFX": 33185,
+   "CNP": 1130310,
+   "RRC": 315852,
+   "QNT": 2110105,
+   "BILI": 1723690,
+   "COCO": 1482981,
+   "KBH": 795266,
+   "SBAC": 1034054,
+   "SNN": 845982,
+   "PJT": 1626115,
+   "AEE": 1002910,
+   "CNI": 16868,
+   "GGG": 42888,
+   "RELX": 929869,
+   "TM": 1094517,
+   "FLNC": 1868941,
+   "LUV": 92380,
+   "HII": 1501585,
+   "TRU": 1552033,
+   "UUUU": 1385849,
+   "PPG": 79879,
+   "AMTM": 2011286,
+   "TRMB": 864749,
+   "FIGR": 2064124,
+   "AR": 1433270,
+   "SANM": 897723,
+   "CYTK": 1061983,
+   "QGEN": 1015820,
+   "SPXC": 88205,
+   "FLY": 1860160,
+   "SKYD": 2041610,
+   "ARCC": 1287750,
+   "WRBY": 1504776,
+   "TVTX": 1438533,
+   "ESLT": 1027664,
+   "DX": 826675,
+   "DAVE": 1841408,
+   "CRBG": 1889539,
+   "SBLK": 1386716,
+   "SKM": 1015650,
+   "TTE": 879764,
+   "GDDY": 1609711,
+   "LNT": 352541,
+   "APTV": 1521332,
+   "AAON": 824142,
+   "LEGN": 1801198,
+   "SAN": 891478,
+   "AXTA": 1616862,
+   "CW": 26324,
+   "CVCO": 278166,
+   "TOL": 794170,
+   "FOUR": 1794669,
+   "GGAL": 1114700,
+   "AMCR": 1748790,
+   "BROS": 1866581,
+   "PRMB": 2042694,
+   "HBM": 1322422,
+   "THC": 70318,
+   "EGO": 918608,
+   "PEG": 788784,
+   "AXS": 1214816,
+   "TRP": 1232384,
+   "NAVN": 1639723,
+   "EXEL": 939767,
+   "OSCR": 1568651,
+   "KRMN": 2040127,
+   "SKY": 90896,
+   "OLLI": 1639300,
+   "APPF": 1433195,
+   "UBS": 1610520,
+   "EIX": 827052,
+   "PR": 1658566,
+   "DDS": 28917,
+   "PCTY": 1591698,
+   "DOC": 765880,
+   "J": 52988,
+   "ESE": 866706,
+   "CART": 1579091,
+   "BMO": 927971,
+   "CMS": 811156,
+   "LI": 1791706,
+   "CHE": 19584,
+   "IDCC": 1405495,
+   "PL": 1836833,
+   "TAP": 24545,
+   "ACMR": 1680062,
+   "MHK": 851968,
+   "MEDP": 1668397,
+   "GEO": 923796,
+   "RNR": 913144,
+   "Z": 1617640,
+   "GMED": 1237831,
+   "ES": 72741,
+   "CSW": 1624794,
+   "HRI": 1364479,
+   "MTCH": 891103,
+   "MPLX": 1552000,
+   "SEZL": 1662991,
+   "HTHT": 1483994,
+   "BWXT": 1486957,
+   "IT": 749251,
+   "IEX": 832101,
+   "FHN": 36966,
+   "KAI": 886346,
+   "TRIP": 1526520,
+   "KLAR": 2003292,
+   "BRX": 1581068,
+   "POWL": 80420,
+   "LTH": 1869198,
+   "KRYS": 1711279,
+   "AGX": 100591,
+   "TU": 868675,
+   "ACM": 868857,
+   "FRT": 34903,
+   "ERIC": 717826,
+   "ARMK": 1584509,
+   "CHA": 2013649,
+   "INFQ": 2007825,
+   "UEC": 1334933,
+   "SIRI": 908937,
+   "BEKE": 1809587,
+   "AUGO": 1468642,
+   "HYMC": 1718405,
+   "OBDC": 1655888,
+   "XE": 2088896,
+   "BCE": 718940,
+   "ST": 1477294,
+   "MWH": 2065636,
+   "BELFA": 729580,
+   "COMP": 1563190,
+   "VVV": 1674910,
+   "VICR": 751978
+  }
+ },
+ "days_read": [
+  "2026-11-02",
+  "2026-11-03",
+  "2026-11-04",
+  "2026-11-05",
+  "2026-11-06",
+  "2026-11-09",
+  "2026-11-10",
+  "2026-11-11",
+  "2026-11-12",
+  "2026-11-13",
+  "2026-11-16",
+  "2026-11-17",
+  "2026-11-18",
+  "2026-11-19",
+  "2026-11-20",
+  "2026-11-23",
+  "2026-11-24",
+  "2026-11-25",
+  "2026-11-26",
+  "2026-11-27",
+  "2026-11-30",
+  "2026-12-01",
+  "2026-12-02",
+  "2026-12-03",
+  "2026-12-04"
+ ],
+ "events": [
+  {
+   "symbol": "CRBG",
+   "issuer": "Corebridge Financial, Inc.",
+   "filed": "2026-11-02",
+   "value": 8750953.15,
+   "insiders": [
+    [
+     "NIPPON LIFE INSURANCE CO",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1889539/0001193125-26-443677.txt"
+   ],
+   "entry": {
+    "date": "2026-11-03",
+    "price": 35.57
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-01",
+     "ret": 0.112,
+     "spy": -1.817,
+     "excess": 1.83
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 34.74
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ENPH",
+   "issuer": "Enphase Energy, Inc.",
+   "filed": "2026-11-02",
+   "value": 267514.0,
+   "insiders": [
+    [
+     "Kothandaraman Badrinarayanan",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1463101/0001543777-26-000006.txt"
+   ],
+   "entry": {
+    "date": "2026-11-03",
+    "price": 28.28
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-01",
+     "ret": -20.05,
+     "spy": -1.817,
+     "excess": -18.332
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 21.88
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ROL",
+   "issuer": "ROLLINS INC",
+   "filed": "2026-11-02",
+   "value": 99913330.66,
+   "insiders": [
+    [
+     "LOR INC",
+     "owner"
+    ],
+    [
+     "R. Randall Rollins Voting Trust U/A dated August 25, 1994",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/84839/0001104659-26-121502.txt",
+    "edgar/data/84839/0001104659-26-121503.txt"
+   ],
+   "entry": {
+    "date": "2026-11-03",
+    "price": 36.5
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-01",
+     "ret": 2.548,
+     "spy": -1.817,
+     "excess": 4.265
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 37.16
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "BA",
+   "issuer": "BOEING CO",
+   "filed": "2026-11-03",
+   "value": 1508847.7,
+   "insiders": [
+    [
+     "MOLLENKOPF STEVEN M",
+     "director"
+    ],
+    [
+     "Buckley Mortimer J",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/12927/0001225208-26-008641.txt",
+    "edgar/data/12927/0001225208-26-008642.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 177.0
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -2.316,
+     "spy": -3.163,
+     "excess": 0.746
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 169.49
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CAT",
+   "issuer": "CATERPILLAR INC",
+   "filed": "2026-11-03",
+   "value": 620390.0,
+   "insiders": [
+    [
+     "Fish James C Jr",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/18230/0001104659-26-121809.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 609.45
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -3.821,
+     "spy": -3.163,
+     "excess": -0.759
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 586.44
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CRBG",
+   "issuer": "Corebridge Financial, Inc.",
+   "filed": "2026-11-03",
+   "value": 7886206.7,
+   "insiders": [
+    [
+     "NIPPON LIFE INSURANCE CO",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1889539/0001193125-26-445611.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 36.28
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -2.122,
+     "spy": -3.163,
+     "excess": 0.94
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 34.74
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ENPH",
+   "issuer": "Enphase Energy, Inc.",
+   "filed": "2026-11-03",
+   "value": 30590.0,
+   "insiders": [
+    [
+     "Trivedi Shanker",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1463101/0001337887-26-000007.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 32.31
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -30.61,
+     "spy": -3.163,
+     "excess": -27.547
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 21.88
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "IBKR",
+   "issuer": "Interactive Brokers Group, Inc.",
+   "filed": "2026-11-03",
+   "value": 1961.0,
+   "insiders": [
+    [
+     "Conkling Lori A",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1381197/0001381197-26-000158.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 77.7
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -1.403,
+     "spy": -3.163,
+     "excess": 1.66
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 75.04
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "MAA",
+   "issuer": "MID AMERICA APARTMENT COMMUNITIES INC.",
+   "filed": "2026-11-03",
+   "value": 99887.4,
+   "insiders": [
+    [
+     "Hill Adrian",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/912595/0000912595-26-000095.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 119.78
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -2.313,
+     "spy": -3.163,
+     "excess": 0.75
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 118.38
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "MGM",
+   "issuer": "MGM Resorts International",
+   "filed": "2026-11-03",
+   "value": 51740827.48,
+   "insiders": [
+    [
+     "Meister Keith A.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/789570/0001011438-26-000643.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 32.25
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": 3.628,
+     "spy": -3.163,
+     "excess": 6.69
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 32.77
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SIRI",
+   "issuer": "SIRIUS XM HOLDINGS INC.",
+   "filed": "2026-11-03",
+   "value": 53788490.36,
+   "insiders": [
+    [
+     "BERKSHIRE HATHAWAY INC",
+     "owner"
+    ],
+    [
+     "BUFFETT WARREN E",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1067983/0001193125-26-445930.txt",
+    "edgar/data/908937/0001193125-26-445930.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 31.48
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": 5.877,
+     "spy": -3.163,
+     "excess": 8.939
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 33.6
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SITE",
+   "issuer": "SiteOne Landscape Supply, Inc.",
+   "filed": "2026-11-03",
+   "value": 1003684.5,
+   "insiders": [
+    [
+     "BLACK DOUG",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650729/0001104659-26-122247.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 117.44
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -1.192,
+     "spy": -3.163,
+     "excess": 1.87
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 120.6
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TSM",
+   "issuer": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",
+   "filed": "2026-11-03",
+   "value": 71490.0,
+   "insiders": [
+    [
+     "Yuan Lipen",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1046179/0001046179-26-000732.txt"
+   ],
+   "entry": {
+    "date": "2026-11-04",
+    "price": 400.64
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-02",
+     "ret": -7.496,
+     "spy": -3.163,
+     "excess": -4.433
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 358.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CRBG",
+   "issuer": "Corebridge Financial, Inc.",
+   "filed": "2026-11-04",
+   "value": 6702961.28,
+   "insiders": [
+    [
+     "NIPPON LIFE INSURANCE CO",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1889539/0001193125-26-447693.txt"
+   ],
+   "entry": {
+    "date": "2026-11-05",
+    "price": 36.44
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-03",
+     "ret": -3.869,
+     "spy": -3.434,
+     "excess": -0.535
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 34.74
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "INTC",
+   "issuer": "INTEL CORP",
+   "filed": "2026-11-04",
+   "value": 9709680.0,
+   "insiders": [
+    [
+     "TAN LIP BU",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/50863/0000050863-26-000195.txt"
+   ],
+   "entry": {
+    "date": "2026-11-05",
+    "price": 56.51
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-03",
+     "ret": 11.591,
+     "spy": -3.434,
+     "excess": 14.925
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 58.51
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "LSCC",
+   "issuer": "LATTICE SEMICONDUCTOR CORP",
+   "filed": "2026-11-04",
+   "value": 1003689.33,
+   "insiders": [
+    [
+     "Tamer Ford",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/855658/0001437749-26-034881.txt"
+   ],
+   "entry": {
+    "date": "2026-11-05",
+    "price": 101.92
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-03",
+     "ret": 41.258,
+     "spy": -3.434,
+     "excess": 44.592
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 144.03
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "BB",
+   "issuer": "BLACKBERRY Ltd",
+   "filed": "2026-11-05",
+   "value": 40900.0,
+   "insiders": [
+    [
+     "Chaikof David",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1070235/0001070235-26-000145.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 8.66
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 23.788,
+     "spy": -0.917,
+     "excess": 24.605
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.72
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "BKR",
+   "issuer": "Baker Hughes Co",
+   "filed": "2026-11-05",
+   "value": 531000.0,
+   "insiders": [
+    [
+     "RICE JOHN G",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1701605/0001232377-26-000016.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 46.48
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 5.228,
+     "spy": -0.917,
+     "excess": 6.045
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 48.91
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CLX",
+   "issuer": "CLOROX CO /DE/",
+   "filed": "2026-11-05",
+   "value": 400250.8,
+   "insiders": [
+    [
+     "Breber Pierre R",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/21076/0001225208-26-008735.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 96.74
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 16.508,
+     "spy": -0.917,
+     "excess": 17.325
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 112.71
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CRBG",
+   "issuer": "Corebridge Financial, Inc.",
+   "filed": "2026-11-05",
+   "value": 12865524.03,
+   "insiders": [
+    [
+     "NIPPON LIFE INSURANCE CO",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1889539/0001193125-26-449978.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 34.54
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 0.579,
+     "spy": -0.917,
+     "excess": 1.396
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 34.74
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CRH",
+   "issuer": "CRH PUBLIC LTD CO",
+   "filed": "2026-11-05",
+   "value": 189260.0,
+   "insiders": [
+    [
+     "Talbot Siobhan",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/849395/0000849395-26-000015.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 92.86
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 3.457,
+     "spy": -0.917,
+     "excess": 4.274
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 96.07
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "GLXY",
+   "issuer": "Galaxy Digital Inc.",
+   "filed": "2026-11-05",
+   "value": 9864345.93,
+   "insiders": [
+    [
+     "Novogratz Michael",
+     "ceo_cfo"
+    ],
+    [
+     "Galaxy Group Investments LLC",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1859392/0001380615-26-000013.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 14.325
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": -27.679,
+     "spy": -0.917,
+     "excess": -26.862
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.36
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SPXC",
+   "issuer": "SPX Technologies, Inc.",
+   "filed": "2026-11-05",
+   "value": 493020.0,
+   "insiders": [
+    [
+     "Deck Brian A",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/88205/0001490816-26-000002.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 145.84
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 0.117,
+     "spy": -0.917,
+     "excess": 0.934
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 146.01
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SYY",
+   "issuer": "SYSCO CORP",
+   "filed": "2026-11-05",
+   "value": 191550.0,
+   "insiders": [
+    [
+     "Ondrof Thomas Gerard",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/96021/0001685591-26-000006.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 75.07
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 11.07,
+     "spy": -0.917,
+     "excess": 11.887
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 83.38
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TTMI",
+   "issuer": "TTM TECHNOLOGIES INC",
+   "filed": "2026-11-05",
+   "value": 631541.0,
+   "insiders": [
+    [
+     "Ali Wajid",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1116942/0001193125-26-449379.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 69.0
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": -5.174,
+     "spy": -0.917,
+     "excess": -4.357
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 65.43
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "VRNS",
+   "issuer": "VARONIS SYSTEMS INC",
+   "filed": "2026-11-05",
+   "value": 26105.8,
+   "insiders": [
+    [
+     "Prishkolnik Rachel",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1361113/0001628280-26-071087.txt"
+   ],
+   "entry": {
+    "date": "2026-11-06",
+    "price": 48.78
+   },
+   "out": {
+    "20": {
+     "date": "2026-12-04",
+     "ret": 2.05,
+     "spy": -0.917,
+     "excess": 2.867
+    }
+   },
+   "last": {
+    "date": "2026-12-04",
+    "price": 49.78
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CVS",
+   "issuer": "CVS HEALTH Corp",
+   "filed": "2026-11-06",
+   "value": 2001315.22,
+   "insiders": [
+    [
+     "Shah Prem S",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/64803/0000064803-26-000112.txt"
+   ],
+   "entry": {
+    "date": "2026-11-09",
+    "price": 84.6
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 86.05
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "FICO",
+   "issuer": "FAIR ISAAC CORP",
+   "filed": "2026-11-06",
+   "value": 20460.64,
+   "insiders": [
+    [
+     "Rey David A",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/814547/0001214659-26-013844.txt"
+   ],
+   "entry": {
+    "date": "2026-11-09",
+    "price": 704.7
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 653.46
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "KMI",
+   "issuer": "KINDER MORGAN, INC.",
+   "filed": "2026-11-06",
+   "value": 14994200.0,
+   "insiders": [
+    [
+     "KINDER RICHARD D",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1506307/0001506307-26-000139.txt"
+   ],
+   "entry": {
+    "date": "2026-11-09",
+    "price": 30.05
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 33.23
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "MDGL",
+   "issuer": "MADRIGAL PHARMACEUTICALS, INC.",
+   "filed": "2026-11-06",
+   "value": 35023032.1,
+   "insiders": [
+    [
+     "BAKER BROS. ADVISORS LP",
+     "director"
+    ],
+    [
+     "Baker Bros. Advisors (GP) LLC",
+     "director"
+    ],
+    [
+     "BAKER FELIX",
+     "director"
+    ],
+    [
+     "BAKER JULIAN",
+     "director"
+    ],
+    [
+     "667, L.P.",
+     "director"
+    ],
+    [
+     "Baker Brothers Life Sciences LP",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1157601/0001193125-26-452132.txt"
+   ],
+   "entry": {
+    "date": "2026-11-09",
+    "price": 411.5
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 453.85
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "YPF",
+   "issuer": "YPF SOCIEDAD ANONIMA",
+   "filed": "2026-11-06",
+   "value": 356340.6,
+   "insiders": [
+    [
+     "Francos Guillermo Alberto",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/904851/0001292814-26-005166.txt"
+   ],
+   "entry": {
+    "date": "2026-11-09",
+    "price": 38.33
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 33.25
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ADM",
+   "issuer": "Archer-Daniels-Midland Co",
+   "filed": "2026-11-09",
+   "value": 196756.0,
+   "insiders": [
+    [
+     "McAtee David R II",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/7084/0001225208-26-008783.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 69.74
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 66.02
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "AIG",
+   "issuer": "AMERICAN INTERNATIONAL GROUP, INC.",
+   "filed": "2026-11-09",
+   "value": 9999.99,
+   "insiders": [
+    [
+     "Inglis John C",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/5272/0001657175-26-000013.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 80.15
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 80.25
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "DKNG",
+   "issuer": "DraftKings Inc.",
+   "filed": "2026-11-09",
+   "value": 349987.08,
+   "insiders": [
+    [
+     "Ellingson Alan Wayne",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1883685/0002019299-26-000018.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 18.63
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 17.66
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ECHO",
+   "issuer": "EchoStar CORP",
+   "filed": "2026-11-09",
+   "value": 90410.0,
+   "insiders": [
+    [
+     "Wall William P",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1415404/0001393025-26-000007.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 100.59
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 90.59
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "MTCH",
+   "issuer": "Match Group, Inc.",
+   "filed": "2026-11-09",
+   "value": 97084.5,
+   "insiders": [
+    [
+     "Schiffman Glenn",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/891103/0000891103-26-000164.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 39.43
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 41.96
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "NLY",
+   "issuer": "ANNALY CAPITAL MANAGEMENT INC",
+   "filed": "2026-11-09",
+   "value": 940000.0,
+   "insiders": [
+    [
+     "Wede Scott",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1043219/0001994436-26-000004.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 18.75
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 17.73
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ROK",
+   "issuer": "ROCKWELL AUTOMATION, INC",
+   "filed": "2026-11-09",
+   "value": 1545449.54,
+   "insiders": [
+    [
+     "Moret Blake D.",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1024478/0001515154-26-000003.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 391.99
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 402.62
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TSM",
+   "issuer": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",
+   "filed": "2026-11-09",
+   "value": 299880.0,
+   "insiders": [
+    [
+     "SPLINTER MICHAEL R",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1046179/0001046179-26-000734.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 388.42
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 358.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TTMI",
+   "issuer": "TTM TECHNOLOGIES INC",
+   "filed": "2026-11-09",
+   "value": 309600.0,
+   "insiders": [
+    [
+     "FRANKLIN PHILIP G",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1116942/0001193125-26-452897.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 75.72
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 65.43
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "WCC",
+   "issuer": "WESCO INTERNATIONAL INC",
+   "filed": "2026-11-09",
+   "value": 603430.27,
+   "insiders": [
+    [
+     "Dev Indraneel",
+     "ceo_cfo"
+    ],
+    [
+     "Marino Anthony S",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/929008/0001193125-26-453812.txt",
+    "edgar/data/929008/0001193125-26-453825.txt"
+   ],
+   "entry": {
+    "date": "2026-11-10",
+    "price": 319.05
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 323.06
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CRH",
+   "issuer": "CRH PUBLIC LTD CO",
+   "filed": "2026-11-10",
+   "value": 569700.0,
+   "insiders": [
+    [
+     "FEARON RICHARD H",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/849395/0000849395-26-000017.txt"
+   ],
+   "entry": {
+    "date": "2026-11-11",
+    "price": 95.96
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 96.07
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "FIS",
+   "issuer": "Fidelity National Information Services, Inc.",
+   "filed": "2026-11-10",
+   "value": 52200.0,
+   "insiders": [
+    [
+     "Gibson Kourtney",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1136893/0001628280-26-072763.txt"
+   ],
+   "entry": {
+    "date": "2026-11-11",
+    "price": 28.08
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 26.39
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "GLXY",
+   "issuer": "Galaxy Digital Inc.",
+   "filed": "2026-11-10",
+   "value": 69900.0,
+   "insiders": [
+    [
+     "DEASON DOUGLAS R",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1859392/0001079500-26-000011.txt"
+   ],
+   "entry": {
+    "date": "2026-11-11",
+    "price": 15.335
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.36
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "NVT",
+   "issuer": "nVent Electric plc",
+   "filed": "2026-11-10",
+   "value": 339435.0,
+   "insiders": [
+    [
+     "Parker Herbert K",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1720635/0000897069-26-001913.txt"
+   ],
+   "entry": {
+    "date": "2026-11-11",
+    "price": 120.1
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 112.09
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SMCI",
+   "issuer": "Super Micro Computer, Inc.",
+   "filed": "2026-11-10",
+   "value": 49940.63,
+   "insiders": [
+    [
+     "Angel Scott",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1375365/0002063388-26-000006.txt"
+   ],
+   "entry": {
+    "date": "2026-11-11",
+    "price": 29.62
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 24.53
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SPXC",
+   "issuer": "SPX Technologies, Inc.",
+   "filed": "2026-11-10",
+   "value": 140750.0,
+   "insiders": [
+    [
+     "Deck Brian A",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/88205/0001490816-26-000004.txt"
+   ],
+   "entry": {
+    "date": "2026-11-11",
+    "price": 155.1
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 146.01
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TSM",
+   "issuer": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",
+   "filed": "2026-11-10",
+   "value": 116677.5,
+   "insiders": [
+    [
+     "Cao Min",
+     "officer"
+    ],
+    [
+     "Chin Yung-Pei",
+     "officer"
+    ],
+    [
+     "Chang Tzonz-Sheng",
+     "officer"
+    ],
+    [
+     "Chen Chih-Ho",
+     "officer"
+    ],
+    [
+     "Chen Pei-Hung",
+     "officer"
+    ],
+    [
+     "Chuang Juiping",
+     "officer"
+    ],
+    [
+     "He Jun",
+     "officer"
+    ],
+    [
+     "Hou Yung-Chin",
+     "officer"
+    ],
+    [
+     "Fang Shu-Hua",
+     "officer"
+    ],
+    [
+     "Hsu Kuo-Chin",
+     "officer"
+    ],
+    [
+     "Chuang Tzu-Sou",
+     "officer"
+    ],
+    [
+     "Huang Jen-Chau",
+     "ceo_cfo"
+    ],
+    [
+     "Mii Yuh-Jier",
+     "officer"
+    ],
+    [
+     "Lee Chun-Hsien",
+     "officer"
+    ],
+    [
+     "Lu Lee-Chung",
+     "officer"
+    ],
+    [
+     "Lin Shyue-Shyh",
+     "officer"
+    ],
+    [
+     "Wang Ying-Lang",
+     "officer"
+    ],
+    [
+     "Lu Chin-Sheng",
+     "officer"
+    ],
+    [
+     "Ku Yao-Ching",
+     "officer"
+    ],
+    [
+     "Jang Syun-Ming",
+     "officer"
+    ],
+    [
+     "Wei Che-Chia",
+     "ceo_cfo"
+    ],
+    [
+     "Hwang Yuan-Ko",
+     "officer"
+    ],
+    [
+     "Lin Chris Horng-Dar",
+     "officer"
+    ],
+    [
+     "Tien Bor-Zen",
+     "officer"
+    ],
+    [
+     "Yuan Lipen",
+     "officer"
+    ],
+    [
+     "Wu Yi-Huang",
+     "officer"
+    ],
+    [
+     "Zhang Kevin Xiaoqiang",
+     "officer"
+    ],
+    [
+     "Yeap Choh Fei",
+     "officer"
+    ],
+    [
+     "Yoo Chue-San",
+     "officer"
+    ],
+    [
+     "Wu Shien-Yang",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1046179/0001046179-26-000741.txt",
+    "edgar/data/1046179/0001046179-26-000742.txt",
+    "edgar/data/1046179/0001046179-26-000743.txt",
+    "edgar/data/1046179/0001046179-26-000744.txt",
+    "edgar/data/1046179/0001046179-26-000745.txt",
+    "edgar/data/1046179/0001046179-26-000746.txt",
+    "edgar/data/1046179/0001046179-26-000753.txt",
+    "edgar/data/1046179/0001046179-26-000754.txt",
+    "edgar/data/1046179/0001046179-26-000755.txt",
+    "edgar/data/1046179/0001046179-26-000756.txt",
+    "edgar/data/1046179/0001046179-26-000757.txt",
+    "edgar/data/1046179/0001046179-26-000758.txt",
+    "edgar/data/1046179/0001046179-26-000771.txt",
+    "edgar/data/1046179/0001046179-26-000772.txt",
+    "edgar/data/1046179/0001046179-26-000773.txt",
+    "edgar/data/1046179/0001046179-26-000774.txt",
+    "edgar/data/1046179/0001046179-26-000775.txt",
+    "edgar/data/1046179/0001046179-26-000776.txt",
+    "edgar/data/1046179/0001046179-26-000777.txt",
+    "edgar/data/1046179/0001046179-26-000778.txt",
+    "edgar/data/1046179/0001046179-26-000779.txt",
+    "edgar/data/1046179/0001046179-26-000780.txt",
+    "edgar/data/1046179/0001046179-26-000781.txt",
+    "edgar/data/1046179/0001046179-26-000782.txt",
+    "edgar/data/1046179/0001046179-26-000789.txt",
+    "edgar/data/1046179/0001046179-26-000790.txt",
+    "edgar/data/1046179/0001046179-26-000791.txt",
+    "edgar/data/1046179/0001046179-26-000792.txt",
+    "edgar/data/1046179/0001046179-26-000793.txt",
+    "edgar/data/1046179/0001046179-26-000794.txt"
+   ],
+   "entry": {
+    "date": "2026-11-11",
+    "price": 415.25
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 358.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ALNY",
+   "issuer": "ALNYLAM PHARMACEUTICALS, INC.",
+   "filed": "2026-11-12",
+   "value": 543126.2,
+   "insiders": [
+    [
+     "SCHULMAN AMY W",
+     "director"
+    ],
+    [
+     "Sigal Charles Elliott",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1178670/0001178670-26-000085.txt",
+    "edgar/data/1178670/0001178670-26-000087.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 159.17
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 176.68
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "AMH",
+   "issuer": "American Homes 4 Rent",
+   "filed": "2026-11-12",
+   "value": 105366.0,
+   "insiders": [
+    [
+     "CORRIGAN JACK E",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1562401/0001227454-26-000018.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 32.5
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 33.52
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "BOOT",
+   "issuer": "Boot Barn Holdings, Inc.",
+   "filed": "2026-11-12",
+   "value": 270740.0,
+   "insiders": [
+    [
+     "Watkins James M",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1610250/0001562356-26-000004.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 138.15
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 139.0
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "BX",
+   "issuer": "Blackstone Inc.",
+   "filed": "2026-11-12",
+   "value": 54721.19,
+   "insiders": [
+    [
+     "Porat Ruth",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1393818/0001193125-26-458686.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 119.96
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 121.88
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "COHR",
+   "issuer": "COHERENT CORP.",
+   "filed": "2026-11-12",
+   "value": 1220285.0,
+   "insiders": [
+    [
+     "Digirolomo Enrico",
+     "director"
+    ],
+    [
+     "ANDERSON JAMES ROBERT",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/820318/0000899140-26-001275.txt",
+    "edgar/data/820318/0000899140-26-001276.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 229.75
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 244.3
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "DKNG",
+   "issuer": "DraftKings Inc.",
+   "filed": "2026-11-12",
+   "value": 98800.0,
+   "insiders": [
+    [
+     "Wendt Gregory Westin",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1883685/0002088880-26-000008.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 19.305
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 17.66
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ECL",
+   "issuer": "ECOLAB INC.",
+   "filed": "2026-11-12",
+   "value": 184875.0,
+   "insiders": [
+    [
+     "MacLennan David",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/31462/0001628280-26-073457.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 309.57
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 313.33
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "MP",
+   "issuer": "MP Materials Corp. / DE",
+   "filed": "2026-11-12",
+   "value": 3353605.68,
+   "insiders": [
+    [
+     "WEISENBURGER RANDALL J",
+     "director"
+    ],
+    [
+     "Corbett Ryan",
+     "ceo_cfo"
+    ],
+    [
+     "Rosenthal Michael Stuart",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1801368/0001031609-26-000009.txt",
+    "edgar/data/1801368/0001831686-26-000010.txt",
+    "edgar/data/1801368/0001832050-26-000010.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 37.34
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 39.66
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SEI",
+   "issuer": "Solaris Energy Infrastructure, Inc.",
+   "filed": "2026-11-12",
+   "value": 40717.0,
+   "insiders": [
+    [
+     "TEAGUE AJ",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1697500/0001628280-26-073438.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 65.47
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 72.71
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-12",
+   "value": 2013990.18,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000033.txt"
+   ],
+   "entry": {
+    "date": "2026-11-13",
+    "price": 154.24
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "AKAM",
+   "issuer": "AKAMAI TECHNOLOGIES INC",
+   "filed": "2026-11-13",
+   "value": 2552400.0,
+   "insiders": [
+    [
+     "LEIGHTON F THOMSON",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1086222/0001106232-26-000012.txt"
+   ],
+   "entry": {
+    "date": "2026-11-16",
+    "price": 85.14
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 108.82
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CAT",
+   "issuer": "CATERPILLAR INC",
+   "filed": "2026-11-13",
+   "value": 208635.0,
+   "insiders": [
+    [
+     "MacLennan David",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/18230/0001104659-26-127088.txt"
+   ],
+   "entry": {
+    "date": "2026-11-16",
+    "price": 588.0
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 586.44
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-13",
+   "value": 2004422.32,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000034.txt"
+   ],
+   "entry": {
+    "date": "2026-11-16",
+    "price": 149.03
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "WY",
+   "issuer": "WEYERHAEUSER CO",
+   "filed": "2026-11-13",
+   "value": 306600.0,
+   "insiders": [
+    [
+     "BECKWITT RICHARD",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/106535/0001197193-26-000008.txt"
+   ],
+   "entry": {
+    "date": "2026-11-16",
+    "price": 21.02
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 20.21
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "AMG",
+   "issuer": "AFFILIATED MANAGERS GROUP, INC.",
+   "filed": "2026-11-16",
+   "value": 1000000.0,
+   "insiders": [
+    [
+     "Cates G. Staley",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1004434/0001004434-26-000110.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 391.79
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 402.77
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "BRK.B",
+   "issuer": "BERKSHIRE HATHAWAY INC",
+   "filed": "2026-11-16",
+   "value": 250207.3,
+   "insiders": [
+    [
+     "O'Sullivan Michael J.",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1067983/0001193125-26-463989.txt"
+   ],
+   "entry": null,
+   "out": {},
+   "gpr_high": false
+  },
+  {
+   "symbol": "CNH",
+   "issuer": "CNH Industrial N.V.",
+   "filed": "2026-11-16",
+   "value": 566584.56,
+   "insiders": [
+    [
+     "Simonelli Lorenzo",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1567094/0001193125-26-463967.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 11.46
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 12.42
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CTVA",
+   "issuer": "Corteva, Inc.",
+   "filed": "2026-11-16",
+   "value": 485712.37,
+   "insiders": [
+    [
+     "KISSAM LUTHER C IV",
+     "ceo_cfo"
+    ],
+    [
+     "PAGE GREGORY R",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1755672/0001193125-26-463714.txt",
+    "edgar/data/1755672/0001193125-26-463735.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 9.25
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 8.17
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "DX",
+   "issuer": "DYNEX CAPITAL INC",
+   "filed": "2026-11-16",
+   "value": 75737.55,
+   "insiders": [
+    [
+     "Popenoe Smriti Laxman",
+     "ceo_cfo"
+    ],
+    [
+     "BOSTON BYRON L",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/826675/0000826675-26-000131.txt",
+    "edgar/data/826675/0000826675-26-000132.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 9.94
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 9.95
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "FPS",
+   "issuer": "Forgent Power Solutions, Inc.",
+   "filed": "2026-11-16",
+   "value": 1078334.71,
+   "insiders": [
+    [
+     "Ard Amy E",
+     "ceo_cfo"
+    ],
+    [
+     "Niederpruem Gary John",
+     "ceo_cfo"
+    ],
+    [
+     "Bhatia Neel",
+     "director"
+    ],
+    [
+     "Hottinger Tyson",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2080126/0000950142-26-003067.txt",
+    "edgar/data/2080126/0000950142-26-003068.txt",
+    "edgar/data/2080126/0000950142-26-003069.txt",
+    "edgar/data/2080126/0000950142-26-003077.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 21.5
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 21.9
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "HL",
+   "issuer": "HECLA MINING CO/DE/",
+   "filed": "2026-11-16",
+   "value": 125000.0,
+   "insiders": [
+    [
+     "Andres Dale",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/719413/0001866675-26-000007.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 12.48
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 13.0
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "HUBS",
+   "issuer": "HUBSPOT INC",
+   "filed": "2026-11-16",
+   "value": 4997858.4,
+   "insiders": [
+    [
+     "Halligan Brian",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1404655/0001193125-26-462154.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 226.06
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 190.59
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "KTOS",
+   "issuer": "KRATOS DEFENSE & SECURITY SOLUTIONS, INC.",
+   "filed": "2026-11-16",
+   "value": 201091.2,
+   "insiders": [
+    [
+     "King David Arnold",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1069258/0001803860-26-000005.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 31.71
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 30.89
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "LEGN",
+   "issuer": "Legend Biotech Corp",
+   "filed": "2026-11-16",
+   "value": 183250.0,
+   "insiders": [
+    [
+     "Salovey Peter",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1801198/0002088468-26-000008.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 16.14
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 19.275
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "MP",
+   "issuer": "MP Materials Corp. / DE",
+   "filed": "2026-11-16",
+   "value": 128625.0,
+   "insiders": [
+    [
+     "Corbett Ryan",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1801368/0001831686-26-000012.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 36.75
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 39.66
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "OBDC",
+   "issuer": "Blue Owl Capital Corp",
+   "filed": "2026-11-16",
+   "value": 10810.0,
+   "insiders": [
+    [
+     "Kaye Eric A.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1655888/0001193125-26-463541.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 10.79
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.88
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SEI",
+   "issuer": "Solaris Energy Infrastructure, Inc.",
+   "filed": "2026-11-16",
+   "value": 35242.4,
+   "insiders": [
+    [
+     "TEAGUE AJ",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1697500/0001628280-26-074185.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 61.87
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 72.71
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SKYD",
+   "issuer": "Skydance Corp",
+   "filed": "2026-11-16",
+   "value": 1000637.15,
+   "insiders": [
+    [
+     "Cardinale Gerald J.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2041610/0000895345-26-000491.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 7.04
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 6.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-16",
+   "value": 2010792.81,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000035.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 148.34
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "YUMC",
+   "issuer": "Yum China Holdings, Inc.",
+   "filed": "2026-11-16",
+   "value": 247500.0,
+   "insiders": [
+    [
+     "DIMITRIEF ALEXANDER",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1673358/0001673358-26-000169.txt"
+   ],
+   "entry": {
+    "date": "2026-11-17",
+    "price": 51.42
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 52.74
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "DKNG",
+   "issuer": "DraftKings Inc.",
+   "filed": "2026-11-17",
+   "value": 1002100.0,
+   "insiders": [
+    [
+     "Kalish Matthew",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1883685/0001810190-26-000018.txt"
+   ],
+   "entry": {
+    "date": "2026-11-18",
+    "price": 18.205
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 17.66
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ETN",
+   "issuer": "Eaton Corp plc",
+   "filed": "2026-11-17",
+   "value": 170893.7,
+   "insiders": [
+    [
+     "Foster David B",
+     "officer"
+    ],
+    [
+     "Johnson Gerald",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1551182/0001104659-26-129065.txt",
+    "edgar/data/1551182/0001104659-26-129068.txt"
+   ],
+   "entry": {
+    "date": "2026-11-18",
+    "price": 337.63
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 342.78
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "GLXY",
+   "issuer": "Galaxy Digital Inc.",
+   "filed": "2026-11-17",
+   "value": 200850.0,
+   "insiders": [
+    [
+     "DEASON DOUGLAS R",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1859392/0001079500-26-000013.txt"
+   ],
+   "entry": {
+    "date": "2026-11-18",
+    "price": 13.35
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.36
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "MP",
+   "issuer": "MP Materials Corp. / DE",
+   "filed": "2026-11-17",
+   "value": 91577.22,
+   "insiders": [
+    [
+     "Corbett Ryan",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1801368/0001831686-26-000014.txt"
+   ],
+   "entry": {
+    "date": "2026-11-18",
+    "price": 34.77
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 39.66
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "RDW",
+   "issuer": "Redwire Corp",
+   "filed": "2026-11-17",
+   "value": 99996.67,
+   "insiders": [
+    [
+     "Cannito Peter Anthony Jr",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1819810/0001819810-26-000144.txt"
+   ],
+   "entry": {
+    "date": "2026-11-18",
+    "price": 6.97
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 6.86
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SANM",
+   "issuer": "SANMINA CORP",
+   "filed": "2026-11-17",
+   "value": 53109.6,
+   "insiders": [
+    [
+     "Trivedi Shanker",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/897723/0001104659-26-129042.txt"
+   ],
+   "entry": {
+    "date": "2026-11-18",
+    "price": 157.06
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 153.94
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-17",
+   "value": 1998766.73,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000036.txt"
+   ],
+   "entry": {
+    "date": "2026-11-18",
+    "price": 139.35
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "BA",
+   "issuer": "BOEING CO",
+   "filed": "2026-11-18",
+   "value": 500067.0,
+   "insiders": [
+    [
+     "JOHRI AKHIL",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/12927/0001225208-26-009059.txt"
+   ],
+   "entry": {
+    "date": "2026-11-19",
+    "price": 163.8
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 169.49
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CGON",
+   "issuer": "CG Oncology, Inc.",
+   "filed": "2026-11-18",
+   "value": 2665586.25,
+   "insiders": [
+    [
+     "Kalofonos Isabel",
+     "officer"
+    ],
+    [
+     "Kuan Arthur",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1991792/0001193125-26-467159.txt",
+    "edgar/data/1991792/0001193125-26-467162.txt"
+   ],
+   "entry": {
+    "date": "2026-11-19",
+    "price": 84.03
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 84.82
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "FPS",
+   "issuer": "Forgent Power Solutions, Inc.",
+   "filed": "2026-11-18",
+   "value": 64980.0,
+   "insiders": [
+    [
+     "Lund Inez",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2080126/0000950142-26-003126.txt"
+   ],
+   "entry": {
+    "date": "2026-11-19",
+    "price": 22.53
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 21.9
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-18",
+   "value": 1960527.45,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000037.txt"
+   ],
+   "entry": {
+    "date": "2026-11-19",
+    "price": 134.91
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TSM",
+   "issuer": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",
+   "filed": "2026-11-18",
+   "value": 500039.38,
+   "insiders": [
+    [
+     "BURNS URSULA M",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1046179/0001046179-26-000803.txt"
+   ],
+   "entry": {
+    "date": "2026-11-19",
+    "price": 369.56
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 358.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "USAR",
+   "issuer": "USA Rare Earth, Inc.",
+   "filed": "2026-11-18",
+   "value": 2996645.0,
+   "insiders": [
+    [
+     "BLITZER MICHAEL",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1970622/0001458423-26-000012.txt"
+   ],
+   "entry": {
+    "date": "2026-11-19",
+    "price": 6.89
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 7.51
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "DX",
+   "issuer": "DYNEX CAPITAL INC",
+   "filed": "2026-11-19",
+   "value": 50002.68,
+   "insiders": [
+    [
+     "BOSTON BYRON L",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/826675/0001283563-26-000006.txt"
+   ],
+   "entry": {
+    "date": "2026-11-20",
+    "price": 9.93
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 9.95
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ITT",
+   "issuer": "ITT INC.",
+   "filed": "2026-11-19",
+   "value": 501560.62,
+   "insiders": [
+    [
+     "Berryman Kevin C",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/216228/0001193125-26-468584.txt"
+   ],
+   "entry": {
+    "date": "2026-11-20",
+    "price": 205.75
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 231.1
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "PLD",
+   "issuer": "Prologis, Inc.",
+   "filed": "2026-11-19",
+   "value": 587349.6,
+   "insiders": [
+    [
+     "KELLY ALFRED F JR",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1045609/0001193125-26-468660.txt"
+   ],
+   "entry": {
+    "date": "2026-11-20",
+    "price": 123.65
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 128.37
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SEI",
+   "issuer": "Solaris Energy Infrastructure, Inc.",
+   "filed": "2026-11-19",
+   "value": 10081.5,
+   "insiders": [
+    [
+     "TEAGUE AJ",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1697500/0001628280-26-075068.txt"
+   ],
+   "entry": {
+    "date": "2026-11-20",
+    "price": 58.7
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 72.71
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SKYD",
+   "issuer": "Skydance Corp",
+   "filed": "2026-11-19",
+   "value": 494843.85,
+   "insiders": [
+    [
+     "Cardinale Gerald J.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2041610/0000895345-26-000494.txt"
+   ],
+   "entry": {
+    "date": "2026-11-20",
+    "price": 6.32
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 6.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-19",
+   "value": 1881887.54,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000038.txt"
+   ],
+   "entry": {
+    "date": "2026-11-20",
+    "price": 131.08
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CL",
+   "issuer": "COLGATE PALMOLIVE CO",
+   "filed": "2026-11-20",
+   "value": 502.53,
+   "insiders": [
+    [
+     "Malcolm Gregory",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/21665/0001225208-26-009090.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 95.2
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 99.08
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ELV",
+   "issuer": "Elevance Health, Inc.",
+   "filed": "2026-11-20",
+   "value": 383860.0,
+   "insiders": [
+    [
+     "PERU RAMIRO G",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1156039/0001192045-26-000006.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 386.03
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 388.96
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "GLXY",
+   "issuer": "Galaxy Digital Inc.",
+   "filed": "2026-11-20",
+   "value": 4968843.47,
+   "insiders": [
+    [
+     "DEASON DOUGLAS R",
+     "director"
+    ],
+    [
+     "Novogratz Michael",
+     "ceo_cfo"
+    ],
+    [
+     "Galaxy Group Investments LLC",
+     "owner"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1859392/0001079500-26-000015.txt",
+    "edgar/data/1859392/0001380615-26-000016.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 14.0
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.36
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "LEGN",
+   "issuer": "Legend Biotech Corp",
+   "filed": "2026-11-20",
+   "value": 163200.0,
+   "insiders": [
+    [
+     "Zhang Ingrid",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1801198/0001964342-26-000006.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 15.96
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 19.275
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SEI",
+   "issuer": "Solaris Energy Infrastructure, Inc.",
+   "filed": "2026-11-20",
+   "value": 671911.25,
+   "insiders": [
+    [
+     "Zartler William A",
+     "ceo_cfo"
+    ],
+    [
+     "Brock Amanda M",
+     "ceo_cfo"
+    ],
+    [
+     "Ramachandran Kyle S.",
+     "officer"
+    ],
+    [
+     "TEAGUE AJ",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1697500/0001628280-26-075232.txt",
+    "edgar/data/1697500/0001628280-26-075233.txt",
+    "edgar/data/1697500/0001628280-26-075234.txt",
+    "edgar/data/1697500/0001628280-26-075235.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 62.18
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 72.71
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-20",
+   "value": 1845676.96,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000039.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 138.89
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TJX",
+   "issuer": "TJX COMPANIES INC /DE/",
+   "filed": "2026-11-20",
+   "value": 199822.81,
+   "insiders": [
+    [
+     "PINTOFF CRAIG ADAM",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/109198/0001664921-26-000002.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 140.78
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 138.83
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TSM",
+   "issuer": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD",
+   "filed": "2026-11-20",
+   "value": 302850.0,
+   "insiders": [
+    [
+     "Lu Lee-Chung",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1046179/0002114032-26-000002.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 385.49
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 358.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TTMI",
+   "issuer": "TTM TECHNOLOGIES INC",
+   "filed": "2026-11-20",
+   "value": 291988.5,
+   "insiders": [
+    [
+     "FRANKLIN PHILIP G",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1116942/0001193125-26-470573.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 69.89
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 65.43
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "WMB",
+   "issuer": "WILLIAMS COMPANIES, INC.",
+   "filed": "2026-11-20",
+   "value": 4840.56,
+   "insiders": [
+    [
+     "Tyson Jesse J",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/107263/0001914341-26-000003.txt"
+   ],
+   "entry": {
+    "date": "2026-11-23",
+    "price": 65.83
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 73.1
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "AMRZ",
+   "issuer": "Amrize Ltd",
+   "filed": "2026-11-23",
+   "value": 244.58,
+   "insiders": [
+    [
+     "Gibson Dwight Audley Konrad",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2035989/0002035989-26-000092.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 40.73
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 43.87
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ANT",
+   "issuer": "Anthropic, PBC",
+   "filed": "2026-11-23",
+   "value": 4999920.0,
+   "insiders": [
+    [
+     "LIDDELL CHRISTOPHER P",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2130357/0001221820-26-000005.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 83.4
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 126.0
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CTVA",
+   "issuer": "Corteva, Inc.",
+   "filed": "2026-11-23",
+   "value": 37473.04,
+   "insiders": [
+    [
+     "Engel Klaus A",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1755672/0001193125-26-472353.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 8.08
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 8.17
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ETN",
+   "issuer": "Eaton Corp plc",
+   "filed": "2026-11-23",
+   "value": 145329.0,
+   "insiders": [
+    [
+     "Foster David B",
+     "officer"
+    ],
+    [
+     "RUIZ STERNADT PAULO",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1551182/0001104659-26-131074.txt",
+    "edgar/data/1551182/0001104659-26-131076.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 328.39
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 342.78
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "FPS",
+   "issuer": "Forgent Power Solutions, Inc.",
+   "filed": "2026-11-23",
+   "value": 462000.0,
+   "insiders": [
+    [
+     "SPIERKEL GREGORY M",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2080126/0002080126-26-000048.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 19.87
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 21.9
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "RDW",
+   "issuer": "Redwire Corp",
+   "filed": "2026-11-23",
+   "value": 50996.11,
+   "insiders": [
+    [
+     "Cannito Peter Anthony Jr",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1819810/0001819810-26-000146.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 6.28
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 6.86
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SKYD",
+   "issuer": "Skydance Corp",
+   "filed": "2026-11-23",
+   "value": 701305.23,
+   "insiders": [
+    [
+     "Cardinale Gerald J.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2041610/0000895345-26-000503.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 6.4
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 6.41
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-23",
+   "value": 1824264.5,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000040.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 137.28
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "URI",
+   "issuer": "UNITED RENTALS, INC.",
+   "filed": "2026-11-23",
+   "value": 150086.21,
+   "insiders": [
+    [
+     "Taussig Alexander R.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1067701/0001193125-26-472335.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 1020.0
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 1137.73
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "WMB",
+   "issuer": "WILLIAMS COMPANIES, INC.",
+   "filed": "2026-11-23",
+   "value": 646500.0,
+   "insiders": [
+    [
+     "Turner Robb E",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/107263/0001405444-26-000008.txt"
+   ],
+   "entry": {
+    "date": "2026-11-24",
+    "price": 65.05
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 73.1
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ASTS",
+   "issuer": "AST SpaceMobile, Inc.",
+   "filed": "2026-11-24",
+   "value": 1025400.8,
+   "insiders": [
+    [
+     "Cisneros Adriana",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1780312/0001104659-26-131559.txt"
+   ],
+   "entry": {
+    "date": "2026-11-25",
+    "price": 22.64
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 27.94
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "COHR",
+   "issuer": "COHERENT CORP.",
+   "filed": "2026-11-24",
+   "value": 15218683.64,
+   "insiders": [
+    [
+     "PAGLIUCA STEPHEN G",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/820318/0000899140-26-001411.txt"
+   ],
+   "entry": {
+    "date": "2026-11-25",
+    "price": 182.76
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 244.3
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "PLTR",
+   "issuer": "Palantir Technologies Inc.",
+   "filed": "2026-11-24",
+   "value": 122253519.34,
+   "insiders": [
+    [
+     "THIEL PETER",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1321655/0001211060-26-000012.txt"
+   ],
+   "entry": {
+    "date": "2026-11-25",
+    "price": 154.22
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 177.92
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-24",
+   "value": 1870871.01,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000041.txt"
+   ],
+   "entry": {
+    "date": "2026-11-25",
+    "price": 137.42
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "COHR",
+   "issuer": "COHERENT CORP.",
+   "filed": "2026-11-25",
+   "value": 34652890.21,
+   "insiders": [
+    [
+     "PAGLIUCA STEPHEN G",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/820318/0000899140-26-001413.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 211.18
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 244.3
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "DX",
+   "issuer": "DYNEX CAPITAL INC",
+   "filed": "2026-11-25",
+   "value": 50326.58,
+   "insiders": [
+    [
+     "Popenoe Smriti Laxman",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/826675/0000826675-26-000134.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 10.34
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 9.95
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "EXE",
+   "issuer": "EXPAND ENERGY Corp",
+   "filed": "2026-11-25",
+   "value": 81560.0,
+   "insiders": [
+    [
+     "Teunissen Marcel",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/895126/0001730935-26-000015.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 86.5
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 84.7
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "GLXY",
+   "issuer": "Galaxy Digital Inc.",
+   "filed": "2026-11-25",
+   "value": 1223971.52,
+   "insiders": [
+    [
+     "Novogratz Michael",
+     "ceo_cfo"
+    ],
+    [
+     "Galaxy Group Investments LLC",
+     "owner"
+    ],
+    [
+     "Paquette Anthony",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1859392/0001380615-26-000018.txt",
+    "edgar/data/1859392/0002052994-26-000005.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 12.58
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.36
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "HL",
+   "issuer": "HECLA MINING CO/DE/",
+   "filed": "2026-11-25",
+   "value": 107250.0,
+   "insiders": [
+    [
+     "Andres Dale",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/719413/0001866675-26-000009.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 11.95
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 13.0
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "NTES",
+   "issuer": "NetEase, Inc.",
+   "filed": "2026-11-25",
+   "value": 30819.75,
+   "insiders": [
+    [
+     "Tang Grace Hui",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1110646/0001104659-26-131761.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 107.2
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 104.29
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SANM",
+   "issuer": "SANMINA CORP",
+   "filed": "2026-11-25",
+   "value": 148685.68,
+   "insiders": [
+    [
+     "Loparco Michael J",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/897723/0001104659-26-132051.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 146.07
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 153.94
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SBLK",
+   "issuer": "Star Bulk Carriers Corp.",
+   "filed": "2026-11-25",
+   "value": 25590.0,
+   "insiders": [
+    [
+     "Capralos Spyridon",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1386716/0001995565-26-000004.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 27.97
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 28.21
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-25",
+   "value": 3768419.18,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000042.txt",
+    "edgar/data/1650372/0001666120-26-000043.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 146.21
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "VRSN",
+   "issuer": "VERISIGN INC/CA",
+   "filed": "2026-11-25",
+   "value": 5686.55,
+   "insiders": [
+    [
+     "Armstrong Courtney D",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1014473/0001869319-26-000012.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 319.52
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 337.42
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "WMB",
+   "issuer": "WILLIAMS COMPANIES, INC.",
+   "filed": "2026-11-25",
+   "value": 978650.0,
+   "insiders": [
+    [
+     "Turner Robb E",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/107263/0001405444-26-000010.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 67.47
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 73.1
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "YPF",
+   "issuer": "YPF SOCIEDAD ANONIMA",
+   "filed": "2026-11-25",
+   "value": 48106.0,
+   "insiders": [
+    [
+     "Ottino Eduardo Alberto",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/904851/0001292814-26-005402.txt"
+   ],
+   "entry": {
+    "date": "2026-11-27",
+    "price": 33.74
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 33.25
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "IESC",
+   "issuer": "IES Holdings, Inc.",
+   "filed": "2026-11-27",
+   "value": 694150.2,
+   "insiders": [
+    [
+     "Gendell David B.",
+     "director"
+    ],
+    [
+     "Simmes Matthew J",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1048268/0001048268-26-000191.txt",
+    "edgar/data/1048268/0001048268-26-000200.txt"
+   ],
+   "entry": {
+    "date": "2026-11-30",
+    "price": 186.84
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 193.52
+   }
+  },
+  {
+   "symbol": "OBDC",
+   "issuer": "Blue Owl Capital Corp",
+   "filed": "2026-11-27",
+   "value": 44957.92,
+   "insiders": [
+    [
+     "Nicholson Logan",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1655888/0001193125-26-480287.txt"
+   ],
+   "entry": {
+    "date": "2026-11-30",
+    "price": 11.07
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 10.88
+   }
+  },
+  {
+   "symbol": "SEI",
+   "issuer": "Solaris Energy Infrastructure, Inc.",
+   "filed": "2026-11-27",
+   "value": 32351.0,
+   "insiders": [
+    [
+     "TEAGUE AJ",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1697500/0001628280-26-076084.txt"
+   ],
+   "entry": {
+    "date": "2026-11-30",
+    "price": 63.5
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 72.71
+   }
+  },
+  {
+   "symbol": "SKYD",
+   "issuer": "Skydance Corp",
+   "filed": "2026-11-27",
+   "value": 149882.59,
+   "insiders": [
+    [
+     "Cardinale Gerald J.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2041610/0000895345-26-000510.txt"
+   ],
+   "entry": {
+    "date": "2026-11-30",
+    "price": 6.6
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 6.41
+   }
+  },
+  {
+   "symbol": "APLD",
+   "issuer": "Applied Digital Corp.",
+   "filed": "2026-11-30",
+   "value": 968250.0,
+   "insiders": [
+    [
+     "Zhang Jason Gechen",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1144879/0001900445-26-000008.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 14.48
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 14.49
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "COHR",
+   "issuer": "COHERENT CORP.",
+   "filed": "2026-11-30",
+   "value": 2201293.64,
+   "insiders": [
+    [
+     "PAGLIUCA STEPHEN G",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/820318/0000899140-26-001416.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 249.84
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 244.3
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "DOCN",
+   "issuer": "DigitalOcean Holdings, Inc.",
+   "filed": "2026-11-30",
+   "value": 99461.4,
+   "insiders": [
+    [
+     "JENSON WARREN",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1582961/0001193846-26-000015.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 78.92
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 80.88
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ET",
+   "issuer": "Energy Transfer LP",
+   "filed": "2026-11-30",
+   "value": 18816000.0,
+   "insiders": [
+    [
+     "WARREN KELCY L",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1276187/0001193125-26-482256.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 19.33
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 19.22
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "ETN",
+   "issuer": "Eaton Corp plc",
+   "filed": "2026-11-30",
+   "value": 504256.5,
+   "insiders": [
+    [
+     "Trabacchin Andrea",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1551182/0001104659-26-132815.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 337.89
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 342.78
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "HOOD",
+   "issuer": "Robinhood Markets, Inc.",
+   "filed": "2026-11-30",
+   "value": 14996970.46,
+   "insiders": [
+    [
+     "Malka Meyer",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1783879/0001104659-26-132872.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 73.42
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 69.06
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "KYMR",
+   "issuer": "Kymera Therapeutics, Inc.",
+   "filed": "2026-11-30",
+   "value": 624999973.18,
+   "insiders": [
+    [
+     "BAKER BROS. ADVISORS LP",
+     "director"
+    ],
+    [
+     "667, L.P.",
+     "director"
+    ],
+    [
+     "Baker Bros. Advisors (GP) LLC",
+     "director"
+    ],
+    [
+     "Baker Brothers Life Sciences LP",
+     "director"
+    ],
+    [
+     "BAKER FELIX",
+     "director"
+    ],
+    [
+     "BAKER JULIAN",
+     "director"
+    ],
+    [
+     "BBA 860W S Fund, L.P.",
+     "director"
+    ],
+    [
+     "BBA 860W G Fund, L.P.",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1815442/0001193125-26-482201.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 176.0
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 172.34
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "SEI",
+   "issuer": "Solaris Energy Infrastructure, Inc.",
+   "filed": "2026-11-30",
+   "value": 22388.0,
+   "insiders": [
+    [
+     "BURKE JAMES R",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1697500/0001628280-26-076231.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 67.01
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 72.71
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-11-30",
+   "value": 2000185.4,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000044.txt"
+   ],
+   "entry": {
+    "date": "2026-12-01",
+    "price": 142.41
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "APLD",
+   "issuer": "Applied Digital Corp.",
+   "filed": "2026-12-01",
+   "value": 275800.0,
+   "insiders": [
+    [
+     "MILLER DOUGLAS S",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1144879/0001628280-26-076532.txt"
+   ],
+   "entry": {
+    "date": "2026-12-02",
+    "price": 14.92
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 14.49
+   }
+  },
+  {
+   "symbol": "BMNR",
+   "issuer": "BITMINE IMMERSION TECHNOLOGIES, INC.",
+   "filed": "2026-12-01",
+   "value": 98879.78,
+   "insiders": [
+    [
+     "Lee Thomas Jong",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1829311/0001493152-26-054862.txt"
+   ],
+   "entry": {
+    "date": "2026-12-02",
+    "price": 13.955
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 12.27
+   }
+  },
+  {
+   "symbol": "FLNC",
+   "issuer": "Fluence Energy, Inc.",
+   "filed": "2026-12-01",
+   "value": 131750.0,
+   "insiders": [
+    [
+     "BULLS HERMAN E",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1868941/0001104659-26-133458.txt"
+   ],
+   "entry": {
+    "date": "2026-12-02",
+    "price": 5.71
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 5.19
+   }
+  },
+  {
+   "symbol": "NLY",
+   "issuer": "ANNALY CAPITAL MANAGEMENT INC",
+   "filed": "2026-12-01",
+   "value": 875000.0,
+   "insiders": [
+    [
+     "Wede Scott",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1043219/0001994436-26-000005.txt"
+   ],
+   "entry": {
+    "date": "2026-12-02",
+    "price": 17.82
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 17.73
+   }
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-12-01",
+   "value": 1952925.96,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000045.txt"
+   ],
+   "entry": {
+    "date": "2026-12-02",
+    "price": 148.62
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   }
+  },
+  {
+   "symbol": "YPF",
+   "issuer": "YPF SOCIEDAD ANONIMA",
+   "filed": "2026-12-01",
+   "value": 3550.0,
+   "insiders": [
+    [
+     "Alvarez Jose Daniel",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/904851/0001292814-26-005436.txt"
+   ],
+   "entry": {
+    "date": "2026-12-02",
+    "price": 35.29
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 33.25
+   }
+  },
+  {
+   "symbol": "YUMC",
+   "issuer": "Yum China Holdings, Inc.",
+   "filed": "2026-12-01",
+   "value": 201620.62,
+   "insiders": [
+    [
+     "DIMITRIEF ALEXANDER",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1673358/0001673358-26-000171.txt"
+   ],
+   "entry": {
+    "date": "2026-12-02",
+    "price": 51.63
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 52.74
+   }
+  },
+  {
+   "symbol": "IBKR",
+   "issuer": "Interactive Brokers Group, Inc.",
+   "filed": "2026-12-02",
+   "value": 2030.0,
+   "insiders": [
+    [
+     "Conkling Lori A",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1381197/0001381197-26-000165.txt"
+   ],
+   "entry": {
+    "date": "2026-12-03",
+    "price": 75.86
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 75.04
+   }
+  },
+  {
+   "symbol": "IESC",
+   "issuer": "IES Holdings, Inc.",
+   "filed": "2026-12-02",
+   "value": 485475.0,
+   "insiders": [
+    [
+     "Fouts John Louis",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1048268/0001048268-26-000202.txt"
+   ],
+   "entry": {
+    "date": "2026-12-03",
+    "price": 207.29
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 193.52
+   }
+  },
+  {
+   "symbol": "PBR",
+   "issuer": "PETROBRAS - PETROLEO BRASILEIRO SA",
+   "filed": "2026-12-02",
+   "value": 4215.0,
+   "insiders": [
+    [
+     "Laureano Angelica Garcia Cobas",
+     "officer"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1119639/0001292814-26-005450.txt"
+   ],
+   "entry": {
+    "date": "2026-12-03",
+    "price": 16.56
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 16.49
+   }
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-12-02",
+   "value": 1933167.42,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000046.txt"
+   ],
+   "entry": {
+    "date": "2026-12-03",
+    "price": 141.44
+   },
+   "out": {},
+   "gpr_high": false,
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   }
+  },
+  {
+   "symbol": "BMNR",
+   "issuer": "BITMINE IMMERSION TECHNOLOGIES, INC.",
+   "filed": "2026-12-03",
+   "value": 99886.99,
+   "insiders": [
+    [
+     "Sechan II Robert J",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1829311/0001493152-26-055168.txt"
+   ],
+   "entry": {
+    "date": "2026-12-04",
+    "price": 12.85
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 12.27
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "CGON",
+   "issuer": "CG Oncology, Inc.",
+   "filed": "2026-12-03",
+   "value": 1706400.0,
+   "insiders": [
+    [
+     "Kuan Arthur",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1991792/0001193125-26-486989.txt"
+   ],
+   "entry": {
+    "date": "2026-12-04",
+    "price": 89.27
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 84.82
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "JBS",
+   "issuer": "JBS N.V.",
+   "filed": "2026-12-03",
+   "value": 9492210.0,
+   "insiders": [
+    [
+     "Batista Joesley Mendonca",
+     "director"
+    ],
+    [
+     "Batista Wesley Mendonca",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1791942/0001213900-26-126612.txt",
+    "edgar/data/1791942/0001213900-26-126614.txt"
+   ],
+   "entry": {
+    "date": "2026-12-04",
+    "price": 13.17
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 13.18
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-12-03",
+   "value": 1998034.14,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000047.txt"
+   ],
+   "entry": {
+    "date": "2026-12-04",
+    "price": 142.3
+   },
+   "out": {},
+   "last": {
+    "date": "2026-12-04",
+    "price": 136.45
+   },
+   "gpr_high": false
+  },
+  {
+   "symbol": "AUGO",
+   "issuer": "Aura Minerals Inc.",
+   "filed": "2026-12-04",
+   "value": 67530.0,
+   "insiders": [
+    [
+     "Fenn Richmond Lee",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1468642/0000950103-26-018874.txt"
+   ],
+   "entry": null,
+   "out": {},
+   "gpr_high": false
+  },
+  {
+   "symbol": "FIGR",
+   "issuer": "Figure Technology Solutions, Inc.",
+   "filed": "2026-12-04",
+   "value": 100.0,
+   "insiders": [
+    [
+     "Kgil Minchung",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/2064124/0001493152-26-055448.txt"
+   ],
+   "entry": null,
+   "out": {},
+   "gpr_high": false
+  },
+  {
+   "symbol": "HSIC",
+   "issuer": "HENRY SCHEIN INC",
+   "filed": "2026-12-04",
+   "value": 833130.0,
+   "insiders": [
+    [
+     "DANIEL WILLIAM K",
+     "director"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1000228/0001193125-26-488362.txt"
+   ],
+   "entry": null,
+   "out": {},
+   "gpr_high": false
+  },
+  {
+   "symbol": "TEAM",
+   "issuer": "Atlassian Corp",
+   "filed": "2026-12-04",
+   "value": 1874025.03,
+   "insiders": [
+    [
+     "Cannon-Brookes Michael",
+     "ceo_cfo"
+    ]
+   ],
+   "filings": [
+    "edgar/data/1650372/0001666120-26-000048.txt"
+   ],
+   "entry": null,
+   "out": {},
+   "gpr_high": false
+  }
+ ],
+ "settled_at": "2026-12-06",
+ "status": "ok",
+ "market": {
+  "date": "2026-12-04",
+  "spy": 728.08,
+  "sma50": 753.89,
+  "sma200": 734.65,
+  "trend": "down",
+  "ytd_pct": 6.77,
+  "y1_pct": 6.38,
+  "y1_drawdown_pct": -11.5,
+  "vix": 21.67,
+  "vix_level": "nervous"
+ },
+ "geo": {
+  "date": "2026-12-01",
+  "gpr30": 158.3,
+  "pct3y": 0.75,
+  "high": false,
+  "threat_spike": false,
+  "act_spike": false
+ }
+}
