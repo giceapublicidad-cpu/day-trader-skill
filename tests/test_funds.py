@@ -112,7 +112,8 @@ class Fees(unittest.TestCase):
             "listings": [{"identifiers": [{"altIdCode": "TIDM", "altIdValue": "VUAA"}, {"altIdCode": "RIC",
                                                                                          "altIdValue": "VUAA.L"}]}],
             "feesAndExpenses": {"feesAndExpensesType": [{"expenseType": [{"code": "ADJEXPRTPC", "value": 0.07}]}]}}}]}})
-        self.assertEqual(vg, {"VUAA": {"name": "Vanguard S&P 500 UCITS ETF", "fee": 0.07, "src": "Vanguard México"}})
+        self.assertEqual(vg, {"VUAA": {"name": "Vanguard S&P 500 UCITS ETF", "fee": 0.07, "src": "Vanguard México",
+                                       "rics": ["VUAA.L"]}})
 
     def test_fee_rows_and_access(self):
         port = dict(op="GBM", fund="F", date="d", kind="completa", src="u", holdings=[
@@ -206,7 +207,7 @@ class Pages(unittest.TestCase):
             self.assertIn("Fondos: ", page)
 
     def test_rebuild_schedule(self):
-        prev = {"built": "2026-12-08", "problems": []}
+        prev = {"built": "2026-12-08", "problems": [], "risk": {}}
         self.assertFalse(fp.due(prev, datetime.date(2026, 12, 20)))
         self.assertFalse(fp.due(prev, datetime.date(2027, 1, 5)))     # waits for the month's documents
         self.assertTrue(fp.due(prev, datetime.date(2027, 1, 10)))
@@ -217,7 +218,7 @@ class Pages(unittest.TestCase):
         site = tempfile.mkdtemp()
         try:
             with open(os.path.join(site, "fondos.json"), "w", encoding="utf-8") as fh:
-                json.dump(dict(sample_doc(), problems=[]), fh)
+                json.dump(dict(sample_doc(), problems=[], risk={}), fh)
             self.assertEqual(fp.main(["--site", site, "--today", "2026-12-20"]), 0)
             for name in ("fondos.html", "carteras.html", "comisiones.html"):
                 self.assertTrue(os.path.exists(os.path.join(site, name)))

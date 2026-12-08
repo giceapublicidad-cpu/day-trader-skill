@@ -710,7 +710,7 @@ Nasdaq dates need api.nasdaq.com (skipped without it).
 
 ## Mexican mutual funds: returns, portfolios and fees (`funds.py`, `fund_panel.py`)
 
-Three Spanish pages on the panel, rebuilt once a month (from day 10, when the operators have published
+Four Spanish pages on the panel, rebuilt once a month (from day 10, when the operators have published
 the previous month's documents; retried weekly while a source fails) and redrawn on every run:
 
 - **fondos.html, returns.** Every .MX mutual-fund series Yahoo Finance lists for GBM, BBVA, Banorte,
@@ -730,6 +730,17 @@ the previous month's documents; retried weekly while a source fails) and redrawn
   issuers stay "no encontrado". Which series a persona física gets: Sura's DICI header per series, the GBM
   service guide rule (series BO), Valmex's FI series. The cumulative difference on $100,000 is labeled as
   a calculation (fee x years, minus buying and selling the ETFs once at 0.25 % + IVA, GBM's guide).
+
+- **perfiles.html, risk 1 to 5 and example profiles (`fund_risk.py`).** Level by price (the higher of
+  1-year volatility, cuts 1 / 3 / 8 / 16 %, and the 5-year worst drop, cuts 1 / 5 / 15 / 35 %), +1 when the
+  4 largest single stocks or FIBRAs weigh over 50 %, at least 3 for a fund that moves with USD/MXN, and
+  the official market-risk rating printed in the DICI or Valmex's ratios (CNBV 1 to 7, put on this scale
+  by a correspondence shown on the page) when it says more risk. Each fund with 60 % or more in ETFs is
+  compared with the same ETFs bought and held in pesos (Yahoo prices: the SIC listing, the listings
+  Vanguard publishes or the single ETF Yahoo finds for the ticker; net of buying and selling once), against
+  the fund's persona física series when Yahoo lists it. Three example profiles (low, medium, high) on fixed
+  weights by level: a calculation with each level's median returns, and a paper record from the first
+  build that is never filled backwards. A fondos.json without risk levels is rebuilt on the next run.
 
 Only what the documents say is shown; nothing is estimated. Each source that fails (a timeout, a site
 that refuses automated requests with 403) is listed at the top of the pages and keeps last month's data;
