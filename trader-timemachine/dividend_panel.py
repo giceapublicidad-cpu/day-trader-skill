@@ -248,7 +248,7 @@ def render(doc, now):
     body = [
         "<div class='tdash'><style>%s.tdash td:first-child{white-space:normal;min-width:110px}</style>" % db.CSS,
         "<p class='sub'><a href='index.html'>Panel cripto</a> · <a href='acciones.html'>Acciones: compras de directivos</a>"
-        " · <a href='base.html'>Capa base</a> · <b>Dividendos</b></p>",
+        " · <a href='base.html'>Capa base</a> · <b>Dividendos</b> · <a href='fondos.html'>Fondos</a></p>",
         "<h1>Dividendos en México: calendario y registro en papel</h1>",
         "<div class='sub'>Actualizado %s · cierres hasta %s · se revisa una vez al día</div>"
         % (e(now.strftime("%Y-%m-%d %H:%M UTC")), e(fecha(today - datetime.timedelta(days=1)))),

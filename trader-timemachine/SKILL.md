@@ -708,6 +708,35 @@ the panel branch.
 `python3 dividends.py --days 20 --html dividendos.html` prints the tables and writes the Spanish page;
 Nasdaq dates need api.nasdaq.com (skipped without it).
 
+## Mexican mutual funds: returns, portfolios and fees (`funds.py`, `fund_panel.py`)
+
+Three Spanish pages on the panel, rebuilt once a month (from day 10, when the operators have published
+the previous month's documents; retried weekly while a source fails) and redrawn on every run:
+
+- **fondos.html, returns.** Every .MX mutual-fund series Yahoo Finance lists for GBM, BBVA, Banorte,
+  Santander, Actinver, Sura, Scotia, Valmex and Monex (found by each operator's ticker prefixes). One
+  row per fund (the series with the longest history, skipping series with a one-day jump of 25 % or
+  more): 3-month annualized, 12-month, 3- and 5-year yearly returns, worst drop, volatility. Grouped by
+  how the price moves: debt (volatility under 2.5 %), mixed (2.5 to 8 %), dollar (correlation with
+  USD/MXN above 0.5) and equity.
+- **carteras.html, official portfolios.** GBM and Sura monthly portfolio PDFs, Valmex's monthly page per
+  fund and BBVA's fact sheets (top 10 only). A portfolio is used only if its lines add up to 100 % (BBVA:
+  the sheet's own top-10 total). Composition by the document's section titles (Valmex's codes take the
+  title GBM and Sura give the same code), one level of look-through into same-operator funds (labeled as a
+  calculation), and pairs of funds that share 50 % or more of their named positions.
+- **comisiones.html, fees against ETFs.** Total yearly fee per series from each fund's DICI (GBM, Sura;
+  representative series as the DICI marks it) and Valmex's monthly Razones financieras; ETF costs from
+  Vanguard México (its GraphQL product list) and iShares/BlackRock México (product screener); other
+  issuers stay "no encontrado". Which series a persona física gets: Sura's DICI header per series, the GBM
+  service guide rule (series BO), Valmex's FI series. The cumulative difference on $100,000 is labeled as
+  a calculation (fee x years, minus buying and selling the ETFs once at 0.25 % + IVA, GBM's guide).
+
+Only what the documents say is shown; nothing is estimated. Each source that fails (a timeout, a site
+that refuses automated requests with 403) is listed at the top of the pages and keeps last month's data;
+no other identity is tried. Banorte, Santander, Actinver, Scotia and Monex portfolios are not read for
+that reason. Needs `pdftotext` (poppler-utils). The data lives in fondos.json on the panel branch.
+Education, not advice.
+
 ## Alerts by Telegram and email (`notify.py`)
 
 Runs at the end of every scheduled panel build. Each thing is sent once:

@@ -1,0 +1,52 @@
+                                         GBMTRV GBM INVERSIONES EN INDICES INTERNACIONALES DE RENTA VARIABLE, S.A. DE C.V., F.I.R.V.
+                                                              CARTERA DE VALORES AL 30 NOVIEMBRE, 2026
+
+        Tipo Valor                     Emisora                         Serie                     Calif. / Bursatilidad               Cant. Títulos               Valor Razonable           Participación Porcentual
+DIRECTO
+TRACKS EXTRANJEROS (TIPO DE CAMBIO CIERRE)
+1ISP                         VUAA                           N                             ALTA                                                     523,000              1,460,953,325.40                          47.70
+1ISP                         IWMO                           N                             ALTA                                                     398,000                778,792,029.41                          25.43
+1ISP                         VWCG                           N                             ALTA                                                     254,000                327,181,467.05                          10.68
+1ISP                         VFEA                           N                             ALTA                                                     139,000                222,196,864.57                           7.26
+1ISP                         VAPU                           N                             ALTA                                                     150,000                148,365,469.80                           4.84
+1ISP                         VJPA                           N                             ALTA                                                     136,000                123,589,105.26                           4.04
+TOTAL INVERSIONES EN DIRECTO                                                                                                                                            3,061,078,261.49                          99.95
+
+
+OTROS VALORES                                                                                                                                        40,740                 1,580,483.79                           0.05
+
+
+TOTAL DE INVERSIONES EN VALORES                                                                                                                                         3,062,658,745.28                        100.00
+
+
+                                                                                              Fondos de inversión o Mecanismos de inversión colectiva
+                                                                    Instrumento                                    Dirección electrónica de Inversión Colectiva
+                                                            1ISP IWMO N                   https://www.blackrock.com/mx/intermediarios/productos/lista-de-producto#!type=ishares&style=All&view=perfNav
+                                                            1ISP VUAA N                   https://www.vanguardmexico.com
+                                                            1ISP VWCG N                   https://www.vanguardmexico.com
+
+
+
+                                                                                                     CATEGORÍA
+                                                                                                     RVESPTKINT
+
+
+                                     CALIFICACIÓN                                                   VaR Promedio                                                    Límite de VaR
+                                                                                                        1.197%                                                         2.790%
+
+
+
+
+ Para llevar a cabo la estimación del Valor en Riesgo (VaR) de mercado para las Fondos de Inversión administrados por Operadora GBM, se acordó con la empresa Valor de Mercado (Valmer) que sea ella quien lo realice,
+                                                    siguiendo los criterios metodológicos aprobados por la Unidad de Administración Integral de riesgos de la Operadora.
+                                        El método utilizado para la estimación del VaR es el conocido como simulación histórica, con los parámetros que se presentan a continuación:
+                                                                                                 - Un periodo de muestra de un año
+                                                                                         - El nivel de confianza para el VaR fijado al 95%
+                                                                        - El horizonte temporal para el que se estime la posible minusvalía será de 1 día
+
+
+
+
+                                                                               _________________________________________________
+                                                                                             Lic. Julio Andres Maza Casas
+

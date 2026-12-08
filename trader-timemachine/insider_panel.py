@@ -488,7 +488,7 @@ def render(log, now):
     years = "".join("<td class='num %s'>%+.1f</td>" % ("up" if v > 0 else "down", v) for _, v in BACKTEST["years"])
     started = log["days_read"][0] if log["days_read"] else "n/d"
     body = ["<div class='tdash'><style>%s</style>" % db.CSS,
-            "<p class='sub'><a href='index.html'>Panel cripto</a> · <b>Acciones: compras de directivos</b> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a></p>",
+            "<p class='sub'><a href='index.html'>Panel cripto</a> · <b>Acciones: compras de directivos</b> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a></p>",
             "<h1>Acciones: compras de directivos</h1>",
             "<div class='sub'>Generado %s · formularios 4 de la SEC leídos desde %s · %d empresas grandes vigiladas</div>"
             % (e(now.strftime("%Y-%m-%d %H:%M UTC")), e(started), len(log["pool"]["symbols"])),

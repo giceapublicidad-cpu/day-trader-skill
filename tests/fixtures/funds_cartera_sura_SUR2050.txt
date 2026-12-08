@@ -1,0 +1,52 @@
+                                              SUR2050                                                                      NA
+
+                                     FONDO DE INVERSION DE RENTA VARIABLE
+                                                 DISCRECIONAL
+
+   T.VALOR                EMISORA                 SERIE            CALIF / BURS VALOR TOTAL                                %
+
+DIRECTO
+ACCIONES DE FONDOS DE INVERSIÓN DE RENTA VARIABLE
+          52               SURGLOB                  BFF                    NA              1,535,917,390                 20.27%
+          52                 SUR-RV                BOE0                    NA              1,450,820,388                 19.15%
+          52                 SURPAT                 BFF                    NA              1,095,510,642                 14.46%
+          52                 SUR-FIB                BFF                    NA               335,930,977                  4.43%
+          52                SUR-RFI                 BFF                    NA               269,268,576                  3.55%
+ACCIONES DE FONDOS DE INVERSIÓN EN INSTRUMENTOS DE DEUDA
+          51                 SURB10                 BFF                   AAA/4             654,293,046                  8.64%
+          51                SURREAL                 BFF                   AA/6              552,520,499                  7.29%
+ACCIONES DE FONDOS DE INVERSIÓN EXTRANJEROS (TIPO DE CAMBIO CIERRE)
+       56SP                 AMEGFMU                  LX                    NA               206,626,996                  2.73%
+       56SP                                                                                 205,114,370                  2.71%
+TITULOS REFERENCIADOS A ACCIONES
+          1B                NAFTRAC                ISHRS                  ALTA              410,902,100                  5.42%
+TRACKS EXTRANJEROS (TIPO DE CAMBIO CIERRE)
+       1ISP                   CBU0                    N                   ALTA              264,395,830                  3.49%
+       1ISP                                                                                 550,295,635                  7.26%
+                                                                                           7,531,596,449                 99.41%
+
+OTROS VALORES                                                                                45,020,712                  0.59%
+                                                                                             45,020,712                  0.59%
+
+                       TOTAL CARTERA                                                     7,576,617,161           100.00%
+                       ACTIVO NETO                                                       8,033,003,731
+                       VAR ESTABLECIDO $                                                 96,456,742              1.20%
+                       VAR OBSERVADO PROMEDIO $                                          45,393,764              .58%
+                       Cartera al:                                30-Nov-26
+
+
+
+
+Para calcular el límite máximo de VaR, se considera la totalidad de la composición de la cartera. El límite de
+VaR autorizado de la cartera de inversión respecto de sus activos netos es del 1.20% con una probabilidad
+del 95%.
+
+
+
+
+               Direcciones electrónicas para consultar la Tenencia de Activos Objeto de Inversión:
+
+52 SURGLOB BFF                                       https://www.suraim.com.mx/FondosInversion
+ 52 SURPAT BFF                                       https://www.suraim.com.mx/FondosInversion
+ 52 SUR-RV BOE0                                      https://www.suraim.com.mx/FondosInversion
+
