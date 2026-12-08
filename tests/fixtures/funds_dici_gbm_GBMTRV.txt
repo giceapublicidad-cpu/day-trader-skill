@@ -1,0 +1,233 @@
+                                                    DOCUMENTO CON INFORMACION CLAVE PARA LA INVERSION
+  GBM INVERSIONES EN ÍNDICES INTERNACIONALES DE RENTA VARIABLE, S.A. DE C.V. FONDO DE INVERSION DE RENTA VARIABLE, administrado por GBM Administradora de
+                                               Activos, S.A. de C.V., Sociedad Operadora de Fondos de Inversión
+
+ Tipo                          Fondo de Inversión de Renta             Series Accionarias        Posibles Adquirentes                               Montos Mínimos de
+                               Variable                                                                                                             Inversión ($)
+ Categoría                     Especializada en renta variable         Serie BO                  Personas físicas con residencia fiscal en México   N/A
+ Clave de Pizarra              GBMTRV                                                            Ver apartado 2 inciso a) del prospecto
+ Fecha de Autorización         2 de junio de 2026.
+Importante: El valor de un fondo de inversión, cualquiera que sea su política de                relación con el dinamismo esperado entre los diferentes sectores objeto de
+inversión, está sujeta a la fluctuación de los mercados, por lo que el inversionista            estudio. Utilizaremos el análisis técnico para encontrar el mejor momento
+puede obtener ganancias y pérdidas.                                                             de entrada y salida para las inversiones en el mercado accionario.
+                                                                                                Las inversiones en deuda normalmente se llevarán a cabo a través de
+Objetivo de Inversión:                                                                          instrumentos de alta calidad crediticia y/o en ETFs listados en el SIC cuyo
+Buscará ofrecer al inversionista un instrumento para la diversificación de su cartera a         subyacente se encuentre relacionado con instrumentos de deuda,
+bajo costo, invirtiendo principalmente sus activos en ETF´s y Trac´s listados en el SIC         pudiendo invertir en valores tanto de tasa fija, revisable y nominal y
+que repliquen índices internacionales de renta variable, en acciones listadas en el             estarán conformadas por una mezcla de valores gubernamentales,
+Sistema Internacional de Cotizaciones (SIC), complementándose con valores de deuda,             estatales, municipales, bancarios o corporativos, estas inversiones se
+valores estructurados, instrumentos financieros derivados, warrants y ETF´s y Trac´s de         harán en instrumentos con calificación mínima A+ en escala nacional. El
+deuda. El horizonte de inversión recomendado es de más de un año.                               fondo también podrá invertir en trackers o ETF´s de deuda, para la
+                                                                                                selección de éstos, se analizará su comportamiento reciente y se tomará en
+Información Relevante: No se cuenta con información relevante. Los fondos de                    cuenta el análisis de ganancias esperadas respecto a la posibilidad de
+inversión no cuentan con asamblea de accionistas, consejo de administración o                   enfrentar escenarios relacionados con algún tipo de pérdida.
+comisario: las funciones de la asamblea de accionistas, así como las actividades del          d) Utilizará el Índice S&P Global BMI (que se puede consultar en la página
+consejo de administración están encomendadas a GBM Administradora de Activos, S.A.               S&P Global BMI | S&P Dow Jones Indices spglobal.com) en
+de C.V., Sociedad Operadora de Fondos de Inversión. La vigilancia del Fondo de                   comparaciones de rendimientos.
+inversión está asignada al contralor normativo de dicha sociedad operadora.                  e) El fondo podrá invertir en valores emitidos por entidades pertenecientes
+Valor en Riesgo (VaR) de la cartera de inversión respecto de sus activos netos:                  al mismo consorcio o grupo empresarial al que la operadora pertenece,
+3.12% con una probabilidad de 95% horizonte a 1 día.                                             hasta el 20% del total de activos.
+La pérdida que en un escenario pesimista (5 en 100 veces) puede enfrentar el fondo de        f)  Podrá celebrar operaciones de préstamo de valores, valores
+inversión en un lapso de un día, es de 31.20 pesos por cada 1000 invertidos. (Este dato          estructurados, derivados (futuros, opciones, swaps y warrants) y
+es solo una estimación, las expectativas de pérdida podrían ser mayores, incluso                 certificados bursátiles fiduciarios indizados, pero no con valores
+por el monto total de la inversión realizada. La información de valor en riesgo es               respaldados por activos.
+válida únicamente en condiciones de mercado normales.)
+                                                                                             Composición de la cartera de inversión:
+Desempeño histórico                                                                          Principales inversiones al mes de noviembre 2026
+Serie “BO”: Índice de Referencia: S&P Global BMI                                              Clave de        Activo objeto de inversión            Monto           %
+                                            Últimos                                            Pizarra     Emisora Subyacente        Tipo
+                      Ultimo    Últimos                    Año        Año         Año
+                                               12
+                       Mes      3 meses                   2023        2024        2025        VUAA N      VUAA          Acciones    Variable   1,460,953,325.00     47.65
+                                              meses
+                                                                                              IWMO N      IWMO          Acciones    Variable     778,792,029.00     25.40
+  Rendimiento
+                     -3.650%     3.940%     11.537%      1.368%     41.989%     4.138%        VWCG N      VEUD          Acciones    Variable     327,181,467.00     10.67
+       Bruto
+  Rendimiento                                                                                 VFEA N      VFEA          Acciones    Variable     222,196,865.00      7.25
+                     -3.651%     3.940%     11.537%      1.368%     41.987%     4.136%
+       Neto                                                                                   VAPU N      VAPU          Acciones    Variable     148,365,470.00      4.84
+    Tasa libre                                                                                VJPA N      VJPA          Acciones    Variable     123,589,105.00      4.03
+                    10.430% 10.430% 10.430% 10.403% 10.597% 10.430%
+    de Riesgo                                                                                 MXN *                     No aplica   Deuda          3,333,403.00      0.11
+    Indice de
+                       N/D         N/D         N/D      19.602% 15.694%         5.785%        BONDESG     GOBMEX        No aplica   Deuda          1,555,332.00      0.05
+   Referencia
+                                                                                              290412
+El rendimiento neto es después de comisiones y el que obtuvo el inversionista en el
+período.                                                                                      Cartera                                          3,065,966,996.00    100.00
+* La tasa libre de riesgo es una tasa que no incluye descuentos por comisiones o cualquier    Total
+otro gasto.
+El desempeño del fondo en el pasado, no necesariamente es indicativo del desempeño que                            Por sector de actividad económica
+tendrá en el futuro.
+Régimen y política de inversión:
+a) El fondo seguirá una estrategia de inversión activa.
+b) La inversión en ETF´s y Trac´s que repliquen índices internacionales listados en el SIC
+   y/o acciones del SIC, será entre el 80% y el 100%, en ETF´s y Trac´s cuyo subyacente
+   se encuentre relacionado con instrumentos de deuda listados en el SIC, valores de
+   deuda gubernamentales, estatales, municipales, bancarios o corporativos, valores
+   estructurados, instrumentos financieros derivados y warrants será entre el 0% y el
+   20%.
+c) El fondo mantendrá un enfoque de inversión internacional y buscará una estrategia
+   de administración activa que combinará una exposición general a los mercados de
+   acciones internacionales listadas en el SIC, complementada por una estrategia basada
+   en factores de estilo, buscando obtener un rendimiento superior al del mercado en
+   general en el mediano plazo. Estos factores son características de las acciones que
+   han sido identificadas como generadores amplios y persistentes de rendimientos en
+   el mercado. Los factores más conocidos son valor, calidad, tamaño, momentum,
+   mínima volatilidad y carry. En relación con el proceso de inversión, los ETF´s y/o
+   Trackers de las emisoras objeto de inversión serán previamente seleccionadas por el
+   administrador del portafolio de inversión y su elección se basará principalmente en
+   el potencial de crecimiento de las utilidades esperadas del ETF´s y/o Trackers y
+   emisora en relación tanto con el crecimiento esperado en la región al que pertenece,
+   como en
+Comisiones y Remuneraciones por la prestación de servicios                                                      Información sobre comisiones y remuneraciones
+                                 Pagadas directamente por el cliente:
+                                                             Serie “BO”            Serie “BO” (serie más      Las comisiones por compra y venta de acciones
+                                                                                     representativa)          pueden disminuir el monto total de su inversión.
+ Concepto                                                    %           $                                    Esto implica que usted recibiría un monto menor
+ Compra de acciones (hasta el porcentaje por operación)      0.75%                 0.75%                      después de una operación. Lo anterior, junto con
+ Venta de acciones (hasta el porcentaje por operación)       0.75%                 0.75%                      las comisiones pagadas por el fondo, representa
+                                                                                                              una reducción del rendimiento total que recibiría
+                                    Pagadas por el fondo de inversión:                                        por su inversión en el fondo.
+                                       Serie "BO"            Serie "BO" (Serie más
+                                                                representativa)                               Algunos prestadores de servicios pueden
+                                                                                                              establecer acuerdos con el fondo y ofrecerle
+ Concepto                             %             $            %               $                            descuentos por sus servicios. Para conocer de su
+ Administración de activos         0.60000       6.00000      0.60000         6.00000                         existencia y el posible beneficio para usted,
+ Administración de activos           N/A                        N/A                                           pregunte a su distribuidor.
+ / sobre desempeño
+ Distribución de acciones          1.40000      14.00000      1.40000        14.00000                         El prospecto de información contiene un mayor
+                                                                                                              detalle de los conflictos de interés a los que
+ Valuación de acciones             0.00522       0.05220      0.00522         0.05220                         pudiera estar sujeto.
+ Depósito de acciones                N/A                        N/A
+ Depósito de activos objeto        0.02099       0.20990      0.02099         0.20990
+ de inversión
+ Contabilidad                      0.00667       0.06670      0.00667         0.06670
+ Otros*                            0.02641       0.26408      0.02641         0.26408
+ Total                                          20.59288                     20.59288
+
+* Comisión por Intermediación/Proveeduría de Precios
+Los % y $ de las comisiones se presentan anualizados, considerando una inversión de $1,000.00.
+
+Políticas para la compra-venta de acciones
+Plazo mínimo de permanencia         N/A                            Liquidez           Diaria
+Recepción de órdenes                Todos los días hábiles.        Horario            8:45 – 13:45
+Ejecución de operaciones            El mismo día de recepción      Límites de         Consultar el inciso b) del punto 2 del Prospecto Genérico
+                                    de la solicitud.               recompra
+Liquidación de operaciones          72 hrs. a partir de la         Diferencia*        No se ha aplicado diferencial alguno en el último año
+                                    ejecución de las mismas.
+El fondo de inversión ante condiciones desordenadas de mercado u operaciones inusuales podrá aplicar a las operaciones de compraventa de sus acciones, un
+diferencial sobre el precio actualizado de valuación de dichas acciones, que haya determinado previamente, y conservarlo a favor de los inversionistas que permanecen
+en el fondo.
+Prestadores de servicios                                                     Advertencias
+  Operadora           GBM Administradora de Activos, S.A. de C.V.,
+                      Sociedad Operadora de Fondos de Inversión              Las inversiones realizadas en el fondo de inversión no se encuentran protegidas ni
+  Distribuidoras      Integrales: GBM ADMINISTRADORA DE ACTIVOS,             garantizadas por el Gobierno Federal ni las entidades de la administración pública
+                      S.A. DE C.V. SOCIEDAD OPERADORA DE FONDOS              paraestatal.
+                      DE INVERSION; GRUPO BURSÁTIL MEXICANO,
+                      S.A. DE C.V. CASA DE BOLSA                             La autorización de los prospectos de información al público inversionista no implica
+  Valuadora           Operadora Covaf, S.A. de C.V., Sociedad Operadora      certificación sobre la bondad de las acciones que emitan o sobre la solvencia, liquidez,
+                      Limitada de Fondos de Inversión                        calidad crediticia o desempeño futuro de los fondos, ni de los Activos Objeto de Inversión
+  Institución         N/A                                                    que conforman su cartera.
+  calificadora de
+  valores                                                                    Ningún intermediario financiero, apoderado para celebrar operaciones con el público, o
+Centro de atención al inversionista                                          cualquier otra persona, está autorizado para proporcionar información o hacer
+  Contacto                       Centro de Atención a Clientes               declaración alguna adicional al contenido del presente documento o el prospecto de
+  Número Telefónico              01800-717-7480                              información al público inversionista, por lo que deberán entenderse como no autorizadas
+                                                                             por el fondo.
+  Horario                        8:45 – 13:45
+Páginas electrónicas
+                                                                             Para mayor información, visitar la página electrónica de nuestra operadora y/o
+  Operadora                      www.gbmfondos.com.mx
+                                                                             distribuidora(s), donde podrá consultar el prospecto de información al público
+  Distribuidora(s)               www.gbm.com.mx                              inversionista del fondo, así como la información actualizada sobre la cartera de inversión
+                                                                             del fondo.
+
+                                                                             El presente documento y el prospecto de información al público inversionista son los
+                                                                             únicos documentos de venta que reconoce el fondo de inversión como válidos.
+                                                      DOCUMENTO CON INFORMACION CLAVE PARA LA INVERSION
+  GBM INVERSIONES EN ÍNDICES INTERNACIONALES DE RENTA VARIABLE, S.A. DE C.V. FONDO DE INVERSION DE RENTA VARIABLE, administrado por GBM Administradora de
+                                               Activos, S.A. de C.V., Sociedad Operadora de Fondos de Inversión
+
+ Tipo                           Fondo de Inversión de Renta              Series Accionarias         Posibles Adquirentes                                Montos Mínimos
+                                Variable                                                                                                                de Inversión ($)
+ Categoría                      Especializada en renta variable          Serie BO1                  Personas físicas con residencia fiscal en México    N/A
+ Clave de Pizarra               GBMTRV                                                              Ver apartado 2 inciso a) del prospecto
+ Fecha de Autorización          2 de junio de 2026.
+Importante: El valor de un fondo de inversión, cualquiera que sea su política de                   Las inversiones en deuda normalmente se llevarán a cabo a través de
+inversión, está sujeta a la fluctuación de los mercados, por lo que el inversionista               instrumentos de alta calidad crediticia y/o en ETFs listados en el SIC cuyo
+puede obtener ganancias y pérdidas.                                                                subyacente se encuentre relacionado con instrumentos de deuda,
+                                                                                                   pudiendo invertir en valores tanto de tasa fija, revisable y nominal y
+Objetivo de Inversión:                                                                             estarán conformadas por una mezcla de valores gubernamentales,
+Buscará ofrecer al inversionista un instrumento para la diversificación de su cartera a            estatales, municipales, bancarios o corporativos, estas inversiones se
+bajo costo, invirtiendo principalmente sus activos en ETF´s y Trac´s listados en el SIC            harán en instrumentos con calificación mínima A+ en escala nacional. El
+que repliquen índices internacionales, ya sean de deuda o de renta variable, en acciones           fondo también podrá invertir en trackers o ETF´s de deuda, para la
+listadas en el Sistema Internacional de Cotizaciones (SIC), complementándose con                   selección de éstos, se analizará su comportamiento reciente y se tomará en
+valores de deuda, valores estructurados, instrumentos financieros derivados, warrants y            cuenta el análisis de ganancias esperadas respecto a la posibilidad de
+ETF´s y Trac´s de deuda. El horizonte de inversión recomendado es de más de un año.                enfrentar escenarios relacionados con algún tipo de pérdida.
+                                                                                                d) Utilizará el Índice S&P Global BMI (que se puede consultar en la página
+Información Relevante: No se cuenta con información relevante. Los fondos de                        S&P Global BMI | S&P Dow Jones Indices spglobal.com) en comparaciones
+inversión no cuentan con asamblea de accionistas, consejo de administración o                       de rendimientos.
+comisario: las funciones de la asamblea de accionistas, así como las actividades del            e) El fondo podrá invertir en valores emitidos por entidades pertenecientes
+consejo de administración están encomendadas a GBM Administradora de Activos, S.A.                 al mismo consorcio o grupo empresarial al que la operadora pertenece,
+de C.V., Sociedad Operadora de Fondos de Inversión. La vigilancia del Fondo de                     hasta el 20% del total de activos.
+inversión está asignada al contralor normativo de dicha sociedad operadora.                     f) Podrá celebrar operaciones de préstamo de valores, valores estructurados,
+Valor en Riesgo (VaR) de la cartera de inversión respecto de sus activos netos:                    derivados (futuros, opciones, swaps y warrants) y certificados bursátiles
+3.12% con una probabilidad de 95% horizonte a 1 día.                                               fiduciarios indizados, pero no con valores respaldados por activos.
+La pérdida que en un escenario pesimista (5 en 100 veces) puede enfrentar el fondo de
+inversión en un lapso de un día, es de 31.20 pesos por cada 1000 invertidos. (Este dato         Composición de la cartera de inversión:
+es solo una estimación, las expectativas de pérdida podrían ser mayores, incluso                Principales inversiones al mes de noviembre 2026
+por el monto total de la inversión realizada. La información de valor en riesgo es               Clave de        Activo objeto de inversión            Monto           %
+válida únicamente en condiciones de mercado normales.)                                            Pizarra      Emisora Subyacente        Tipo
+Desempeño histórico                                                                             VUAA N      VUAA           Acciones    Variable    1,460,953,325.00    47.65
+Serie “BO1”: Índice de Referencia: S&P Global BMI                                               IWMO N      IWMO           Acciones    Variable      778,792,029.00    25.40
+                                          Últimos                                               VWCG N      VEUD           Acciones    Variable      327,181,467.00    10.67
+                   Ultimo     Últimos                     Año          Año         Año
+                                             12                                                 VFEA N      VFEA           Acciones    Variable      222,196,865.00     7.25
+                     Mes      3 meses                     2023         2024        2025
+                                           meses                                                VAPU N      VAPU           Acciones    Variable      148,365,470.00     4.84
+ Rendimiento                                                                                    VJPA N      VJPA           Acciones    Variable      123,589,105.00     4.03
+                     N/D        N/D         N/D            N/D         N/D           N/D
+      Bruto
+                                                                                                MXN *                      No aplica   Deuda           3,333,403.00     0.11
+ Rendimiento
+                     N/D        N/D         N/D            N/D         N/D           N/D        BONDESG     GOBMEX         No aplica   Deuda           1,555,332.00     0.05
+      Neto
+   Tasa libre                                                                                   290412
+                  10.430% 10.430% 10.430%               10.403%      10.597%     10.430%        Cartera                                            3,065,966,996.00   100.00
+   de Riesgo
+                                                                                                Total
+El rendimiento neto es después de comisiones y el que obtuvo el inversionista en el
+período. * La tasa libre de riesgo es una tasa que no incluye descuentos por comisiones o                            Por sector de actividad económica
+cualquier otro gasto. El desempeño del fondo en el pasado, no necesariamente es indicativo
+del desempeño que tendrá en el futuro.
+
+Régimen y política de inversión:
+a) El fondo seguirá una estrategia de inversión activa.
+b) La inversión en ETF´s y Trac´s que repliquen índices internacionales listados en el SIC
+   y/o acciones del SIC, será entre el 80% y el 100%, en ETF´s y Trac´s cuyo subyacente
+   se encuentre relacionado con instrumentos de deuda listados en el SIC, valores de
+   deuda gubernamentales, estatales, municipales, bancarios o corporativos, valores
+   estructurados, instrumentos financieros derivados y warrants será entre el 0% y el
+   20%.
+c) El fondo mantendrá un enfoque de inversión internacional y buscará una estrategia de
+   administración activa que combinará una exposición general a los mercados de acciones
+   internacionales listadas en el SIC, complementada por una estrategia basada en factores de
+   estilo, buscando obtener un rendimiento superior al del mercado en general en el mediano
+   plazo. Estos factores son características de las acciones que han sido identificadas como
+   generadores amplios y persistentes de rendimientos en el mercado. Los factores más
+   conocidos son valor, calidad, tamaño, momentum, mínima volatilidad y carry. En relación
+   con el proceso de inversión, los ETF´s y/o Trackers de las emisoras objeto de
+   inversión serán previamente seleccionadas por el administrador del portafolio de
+   inversión y su elección se basará principalmente en el potencial de crecimiento de las
+   utilidades esperadas del ETF´s y/o Trackers y emisora en relación tanto con el
+   crecimiento esperado en la región al que pertenece, como
+Comisiones y Remuneraciones por la prestación de servicios                                                             Información sobre comisiones y
+                                 Pagadas directamente por el cliente:                                                         remuneraciones
+                                                            Serie “BO1”            Serie “BO” (serie más
+                                                                                     representativa)           Las comisiones por compra y venta de acciones
+ Concepto                                                    %           $                                     pueden disminuir el monto total de su
+ Compra de acciones (hasta el porcentaje por operación)      0.75%                 0.75%                       inversión. Esto implica que usted recibiría un
+ Venta de acciones (hasta el porcentaje por operación)       0.75%                 0.75%                       monto menor después de una operación. Lo
+                                                                                                               anterior, junto con las comisiones pagadas por

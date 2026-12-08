@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,6 +53,13 @@ jobs:
         run: |
           git show origin/panel:dividendos.json > site/dividendos.json 2>/dev/null || rm -f site/dividendos.json
           python3 trader-timemachine/dividend_panel.py --site site
+      - name: Fund pages (fondos, carteras, comisiones), rebuilt once a month
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          command -v pdftotext > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null)
+          git show origin/panel:fondos.json > site/fondos.json 2>/dev/null || rm -f site/fondos.json
+          python3 trader-timemachine/fund_panel.py --site site
       - name: Alerts (Telegram and email)
         # Recipients and credentials are repository secrets; a channel without them is skipped.
         env:

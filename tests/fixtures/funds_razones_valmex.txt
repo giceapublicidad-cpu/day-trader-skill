@@ -1,0 +1,30 @@
+                                                                OPERADORA VALMEX DE FONDOS DE INVERSIÓN, S.A DE C.V
+                                                                       Razones Financieras Fondo de Inversión
+
+                                                                              Información al 30-11-2026
+
+
+
+                                                                                                                                     ÍNDICE DE GASTOS TOTALES
+FONDO     SERIE                      TIPO                                              CATEGORIA                      CALIFICACION
+                                                                                                                                        (RAZÓN FINANCIERA)
+  BX+0      A     FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           0.8218%
+  BX+0    B-E1    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           1.1902%
+  BX+0    B-E2    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           0.9582%
+  BX+0    B-E3    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           0.7261%
+  BX+0    B-F1    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           2.7448%
+  BX+0    B-F2    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           2.0891%
+  BX+0    B-F3    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           1.7454%
+  BX+0    B-F4    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           0.0000%
+  BX+0    B-M1    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           2.7498%
+  BX+0    B-M2    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           2.0940%
+  BX+0    B-M3    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           1.7539%
+  BX+0      FF    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           0.0000%
+  BX+0      S1    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           0.0000%
+  BX+0      X1    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         CORTO PLAZO                                     HR AAA / 3CP           2.6408%
+  BX+1      A     FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         DISCRECIONAL                                    HR AAA / 5CP           1.0445%
+  BX+1    B-E1    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         DISCRECIONAL                                    HR AAA / 5CP           1.5634%
+  BX+1    B-E2    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         DISCRECIONAL                                    HR AAA / 5CP           1.3314%
+  BX+1    B-E3    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         DISCRECIONAL                                    HR AAA / 5CP           0.1832%
+  BX+1    B-F1    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         DISCRECIONAL                                    HR AAA / 5CP           3.0356%
+  BX+1    B-F2    FONDO DE INVERSION EN INSTRUMENTOS DE DEUDA         DISCRECIONAL                                    HR AAA / 5CP           2.3776%

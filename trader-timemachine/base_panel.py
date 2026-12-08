@@ -118,7 +118,7 @@ def render(doc, now):
     body = [
         "<div class='tdash'><style>%s.tdash td:first-child{white-space:normal;min-width:110px}</style>" % db.CSS,
         "<p class='sub'><a href='index.html'>Panel cripto</a> · <a href='acciones.html'>Acciones: compras de "
-        "directivos</a> · <b>Capa base</b> · <a href='dividendos.html'>Dividendos</a></p>",
+        "directivos</a> · <b>Capa base</b> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a></p>",
         "<h1>Capa base: dónde tener el dinero en pesos</h1>",
         "<div class='sub'>Decisión para %s · con cierres hasta %s · generado %s · se actualiza una vez al mes</div>"
         % (e(month), e(month_es(n["data_through"])), e(now.strftime("%Y-%m-%d %H:%M UTC"))),
