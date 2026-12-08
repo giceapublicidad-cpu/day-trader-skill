@@ -53,7 +53,7 @@ jobs:
         run: |
           git show origin/panel:dividendos.json > site/dividendos.json 2>/dev/null || rm -f site/dividendos.json
           python3 trader-timemachine/dividend_panel.py --site site
-      - name: Fund pages (fondos, carteras, comisiones), rebuilt once a month
+      - name: Fund pages (fondos, carteras, comisiones, perfiles), rebuilt once a month
         continue-on-error: true
         timeout-minutes: 45
         run: |

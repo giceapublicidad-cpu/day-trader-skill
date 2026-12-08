@@ -162,9 +162,26 @@ def matches_operator(symbol, prefixes):
     return symbol.endswith(".MX") and any(symbol.upper().startswith(p.upper()) for p in prefixes)
 
 
-def discover():
-    """{symbol: {op, name}} of every .MX mutual fund series Yahoo's search returns for the prefixes."""
+def _search(term):
+    try:
+        d = json.loads(scan.yahoo_get("/v1/finance/search?q=%s&quotesCount=50&newsCount=0" % urllib.parse.quote(term)))
+    except (scan.ScanError, ValueError):
+        return []
+    return [x for x in d.get("quotes", []) if x.get("quoteType") == "MUTUALFUND"]
+
+
+def discover(extra=None):
+    """{symbol: {op, name}} of every .MX mutual fund series Yahoo's search returns for the prefixes, plus a
+    search by each fund name in `extra` ({op: [names]}: a search returns at most 50 series, so a prefix alone
+    misses some funds)."""
     found = {}
+    for op, names in (extra or {}).items():
+        for n in sorted(set(names)):
+            for x in _search(n):
+                s = x.get("symbol", "")
+                if s.endswith(".MX") and s.upper().startswith(n.upper()) and \
+                        fund_name(s, x.get("longname") or x.get("shortname")) == n:
+                    found.setdefault(s, {"op": op, "name": x.get("longname") or x.get("shortname") or s})
     for op, prefixes in PREFIXES.items():
         for p in prefixes:
             for t in search_terms(p):
@@ -227,6 +244,12 @@ def metrics(px, fx):
             jump = max(jump, abs(r))
             rs.append((d, r))
     m["dd"], m["jump"] = round(100 * dd, 3), round(100 * jump, 3)
+    peak, dd5 = 0, 0
+    for d, c in px:
+        if d >= end - datetime.timedelta(days=1826):
+            peak = max(peak, c)
+            dd5 = min(dd5, c / peak - 1)
+    m["dd5"], m["last"] = round(100 * dd5, 3), last
     year = [r for d, r in rs if d > end - datetime.timedelta(days=365)]
     if len(year) > 20:
         mu = sum(year) / len(year)
@@ -280,8 +303,8 @@ def group(series, today):
     return rows
 
 
-def returns_part(prev_series, today, log):
-    found = discover()
+def returns_part(prev_series, today, log, extra=None):
+    found = discover(extra)
     for s, v in (prev_series or {}).items():          # a flaky search never drops a known series
         found.setdefault(s, {"op": v["op"], "name": v.get("name")})
     if not found:
@@ -693,6 +716,24 @@ def sura_series(n, t):
     return out
 
 
+def dici_rating(t):
+    """The 'Calificación' field of a DICI header, as printed (None when the document has none)."""
+    m = re.search(r"^\s*Calificaci[óo]n\s{2,}(\S.*?)(?:\s{3,}|$)", t, re.M)
+    if not m or m.group(1).startswith(("Cantidad", "Total")):
+        return None
+    return m.group(1).strip()
+
+
+def valmex_ratings(t):
+    """{fund: rating} from the CALIFICACION column of Valmex's Razones financieras (first series)."""
+    out = {}
+    for l in t.splitlines():
+        m = re.match(r"^\s*(\S+)\s+\S+\s+FONDO.*\s{2,}(\S[^%]*?/\s*\d\w*)\s+[\d.]+%\s*$", l)
+        if m:
+            out.setdefault(m.group(1), re.sub(r"\s+", " ", m.group(2)))
+    return out
+
+
 def valmex_fees(t, src):
     out = []
     for l in t.splitlines():
@@ -711,7 +752,7 @@ def gbm_fee_docs(names):
     def one(n):
         url = GBM_DICI % urllib.parse.quote(GBM_FILE.get(n, n))
         t = get_pdf_text(url)
-        return dict(fees=[dict(x, src=url) for x in gbm_fees(n, t)], rep=gbm_rep(t))
+        return dict(fees=[dict(x, src=url) for x in gbm_fees(n, t)], rep=gbm_rep(t), rating=dici_rating(t))
     return parallel(one, names)
 
 
@@ -720,7 +761,7 @@ def sura_fee_docs(names):
         url = SURA_DICI % urllib.parse.quote(n)
         t = get_pdf_text(url)
         fees, rep = sura_fees(n, t)
-        return dict(fees=[dict(x, src=url) for x in fees], rep=rep, series=sura_series(n, t))
+        return dict(fees=[dict(x, src=url) for x in fees], rep=rep, series=sura_series(n, t), rating=dici_rating(t))
     return parallel(one, names)
 
 
@@ -756,7 +797,8 @@ def vanguard_map(doc):
         ids = list(p.get("identifiers") or [])
         for li in p.get("listings") or []:
             ids += li.get("identifiers") or []
-        rec = {"name": p.get("fundFullName"), "fee": fee, "src": "Vanguard México"}
+        rec = {"name": p.get("fundFullName"), "fee": fee, "src": "Vanguard México",
+               "rics": [i["altIdValue"] for i in ids if i.get("altIdCode") == "RIC" and i.get("altIdValue")]}
         for i in ids:
             if i.get("altIdCode") in ("BMV", "TICK", "TIDM", "DBTK", "SWXT", "ENXT", "BITT") and i.get("altIdValue"):
                 out.setdefault(i["altIdValue"].upper().split()[0], rec)
@@ -904,7 +946,10 @@ def build(prev, today, log=lambda s: print(s, file=sys.stderr)):
         log("%s failed (%s); previous data kept" % (part, err))
 
     try:
-        doc["returns"] = returns_part((prev.get("returns") or {}).get("series"), today, log)
+        extra = {"GBM": list(GBM_FUNDS), "Sura": list(SURA_FUNDS)}
+        for f in prev.get("portfolios") or []:
+            extra.setdefault(f["op"], []).append(f["fund"])
+        doc["returns"] = returns_part((prev.get("returns") or {}).get("series"), today, log, extra)
         doc["sources"]["returns"] = today.isoformat()
     except (FundsError, scan.ScanError, ly.LYError) as ex:
         keep("Yahoo", ex)
@@ -916,6 +961,7 @@ def build(prev, today, log=lambda s: print(s, file=sys.stderr)):
     for f in prev.get("portfolios") or []:
         prev_ports.setdefault(f["op"], []).append(f)
     ports, fees, reps, sura_ser = [], [], {}, []
+    ratings = dict(prev.get("ratings") or {})
     prev_fees = {}
     for x in prev.get("fees") or []:
         prev_fees.setdefault(x["op"], []).append(x)
@@ -939,6 +985,8 @@ def build(prev, today, log=lambda s: print(s, file=sys.stderr)):
         for x in d:
             if x["rep"] and x["fees"]:
                 reps["GBM|%s" % x["fees"][0]["fund"]] = x["rep"]
+            if x.get("rating") and x["fees"]:
+                ratings["GBM|%s" % x["fees"][0]["fund"]] = x["rating"]
     else:
         keep("comisiones GBM", "ningún DICI leído")
         fees.extend(prev_fees.get("GBM", []))
@@ -956,6 +1004,8 @@ def build(prev, today, log=lambda s: print(s, file=sys.stderr)):
             sura_ser.extend(x["series"])
             if x["rep"] and x["fees"]:
                 reps["Sura|%s" % x["fees"][0]["fund"]] = x["rep"]
+            if x.get("rating") and x["fees"]:
+                ratings["Sura|%s" % x["fees"][0]["fund"]] = x["rating"]
     else:
         keep("comisiones Sura", "ningún DICI leído")
         fees.extend(prev_fees.get("Sura", []))
@@ -970,7 +1020,9 @@ def build(prev, today, log=lambda s: print(s, file=sys.stderr)):
         ratios = valmex_ratios_url(fetch(pages[0]).decode("utf-8", "replace")) if pages else None
         if not ratios:
             raise FundsError("no se encontró el enlace a Razones financieras")
-        vf = valmex_fees(get_pdf_text(ratios), ratios)
+        rt = get_pdf_text(ratios)
+        vf = valmex_fees(rt, ratios)
+        ratings.update({"Valmex|%s" % k: v for k, v in valmex_ratings(rt).items()})
         if not vf:
             raise FundsError("Razones financieras sin datos")
         fees.extend(vf)
@@ -1007,7 +1059,8 @@ def build(prev, today, log=lambda s: print(s, file=sys.stderr)):
     doc.update(portfolios=ports, analysis=analysis, pairs=pairs, fees=fees, reps=reps, sura_series=sura_ser,
                etf={k: v for k, v in etf.items() if k in etf_tickers}, etf_names={k: v for k, v in names.items()
                                                                                   if k in etf_tickers},
-               fee_rows=frows, access=access(frows, fees, sura_ser), trade_pct=TRADE_PCT)
+               fee_rows=frows, access=access(frows, fees, sura_ser), trade_pct=TRADE_PCT,
+               ratings=ratings)
     log("portfolios: %s; fees: %d series; ETF costs: %d" % (
         ", ".join("%s %d" % (op, sum(1 for f in ports if f["op"] == op)) for op in ("GBM", "Sura", "Valmex", "BBVA")),
         len(fees), len(doc["etf"])))

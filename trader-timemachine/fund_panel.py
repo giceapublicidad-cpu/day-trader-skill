@@ -29,6 +29,7 @@ def _load(name):
 
 
 fd = _load("funds")
+fr = _load("fund_risk")
 db = _load("dashboard")
 e = db.e
 
@@ -46,7 +47,8 @@ CAT_DESC = {
 }
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
           "noviembre", "diciembre"]
-PAGES = [("fondos.html", "Rendimientos"), ("carteras.html", "Carteras"), ("comisiones.html", "Comisiones")]
+PAGES = [("fondos.html", "Rendimientos"), ("carteras.html", "Carteras"), ("comisiones.html", "Comisiones"),
+         ("perfiles.html", "Riesgo y perfiles")]
 
 
 def fecha(iso):
@@ -59,6 +61,8 @@ def fecha(iso):
 def p(x, d=1, sign=False):
     if x is None:
         return "n/d"
+    if round(x, d) == 0:
+        x = 0.0
     return (("%+." if sign else "%.") + str(d) + "f\u00a0%%") % x
 
 
@@ -107,7 +111,7 @@ def _ret_cells(r):
                    for k in ("m3", "y1", "y3", "y5", "dd", "vol"))
 
 
-def _ret_row(r, first):
+def _ret_row(r, first, lv=None):
     note = []
     if r.get("glitch"):
         note.append("saltos raros en los datos (más de 25 % en un día)")
@@ -115,12 +119,14 @@ def _ret_row(r, first):
         note.append("historia corta")
     if r.get("n", 1) > 1 and r.get("y1min") is not None and r["y1max"] - r["y1min"] > 1.5:
         note.append("sus series van de %s a %s en 12 meses" % (p(r["y1min"]), p(r["y1max"])))
-    return ("<tr><td class='l'>%s</td><td class='l'><b>%s</b><br><span class='sub'>%s · %d serie%s</span></td>%s"
-            "<td class='l sub'>%s</td></tr>" % (e(first), e(r["fund"]), e(r["rep"]), r.get("n", 1),
-                                                 "s" if r.get("n", 1) > 1 else "", _ret_cells(r), e("; ".join(note))))
+    x = (lv or {}).get("%s|%s" % (r["op"], r["fund"]))
+    return ("<tr><td class='l'>%s</td><td class='l'><b>%s</b><br><span class='sub'>%s · %d serie%s</span></td>"
+            "<td class='num'>%s</td>%s<td class='l sub'>%s</td></tr>"
+            % (e(first), e(r["fund"]), e(r["rep"]), r.get("n", 1), "s" if r.get("n", 1) > 1 else "",
+               "<b>%d</b>" % x["level"] if x and x["level"] else "n/d", _ret_cells(r), e("; ".join(note))))
 
 
-RET_HEAD = ["Fondo", "3 meses<br><span class='sub'>anualizado</span>", "12 meses",
+RET_HEAD = ["Fondo", "Riesgo<br><span class='sub'>1 a 5</span>", "3 meses<br><span class='sub'>anualizado</span>", "12 meses",
             "3 años<br><span class='sub'>por año</span>", "5 años<br><span class='sub'>por año</span>", "Peor caída",
             "Volatilidad<br><span class='sub'>anual</span>", "Notas"]
 
@@ -170,13 +176,13 @@ def render_returns(doc, cetes):
         rs = sorted([r for r in rows if r["cat"] == cat], key=_by_3y)
         body.append("<h2>%s <span class='sub'>(%d fondos)</span></h2><p class='sub'>%s Ordenado por rendimiento a 3 "
                     "años.</p>" % (e(cat), len(rs), e(CAT_DESC[cat])))
-        body.append(table(["Operadora"] + RET_HEAD, [_ret_row(r, r["op"]) for r in rs]))
+        body.append(table(["Operadora"] + RET_HEAD, [_ret_row(r, r["op"], doc.get("risk")) for r in rs]))
     body.append("<h2>Por operadora</h2>")
     for op in fd.OPS:
         rs = sorted([r for r in rows if r["op"] == op], key=lambda r: (CATS.index(r["cat"]), _by_3y(r)))
         if rs:
             body.append("<details><summary>%s: %d fondos</summary>%s</details>"
-                        % (e(op), len(rs), table(["Tipo"] + RET_HEAD, [_ret_row(r, r["cat"]) for r in rs])))
+                        % (e(op), len(rs), table(["Tipo"] + RET_HEAD, [_ret_row(r, r["cat"], doc.get("risk")) for r in rs])))
     missing = [op for op in fd.OPS if not any(r["op"] == op for r in rows)]
     body.append("<h2>Cómo leer esto</h2><div class='card'><ul>"
                 "<li><b>Cobertura:</b> solo están los fondos que Yahoo publica con precio vigente (último precio de "
@@ -419,10 +425,162 @@ def render_fees(doc):
     return shell("comisiones.html", "Fondos: comisiones", body)
 
 
+# ---------------------------------------------------------------- perfiles.html
+
+DISCLAIMER = ("<div class='card warn'><b>Material educativo.</b> Datos públicos y cálculos explicados en esta página. "
+              "No es asesoría financiera ni recomendación de compra o venta, y no considera tu situación personal. "
+              "Rendimientos pasados no garantizan los futuros.</div>")
+
+
+def _lv(n):
+    return "<b>%d</b> <span class='sub'>%s</span>" % (n, e(fr.NAMES[n])) if n else "n/d"
+
+
+def render_profiles(doc, cetes):
+    levels = doc.get("risk") or {}
+    series = doc["returns"].get("series") or {}
+    rows, used = {}, {}
+    for r in doc["returns"]["rows"]:
+        k = "%s|%s" % (r["op"], r["fund"])
+        sym, m = fr.conservative(r["op"], r["fund"], series)
+        rows[k], used[k] = (m, sym) if m else (r, r["rep"])
+    acc = {"%s|%s" % (a["op"], a["fund"]): a for a in doc.get("access") or []}
+    fees = {"%s|%s" % (x["op"], x["fund"]): x for x in doc.get("fee_rows") or []}
+    body = ["<h1>Riesgo del 1 al 5 y perfiles de ejemplo</h1>"] + status(doc) + [DISCLAIMER]
+    body.append("<h2>Cómo se calcula el riesgo</h2><div class='card'><ol>"
+                "<li><b>Por precio:</b> el nivel más alto entre la volatilidad del último año y la peor caída de los "
+                "últimos 5 años (no se promedian).</li>"
+                "<li><b>Concentración:</b> sube 1 nivel si las 4 acciones o FIBRAs más grandes pesan más de %d %% "
+                "del fondo. Bonos de gobierno y ETFs no cuentan: no son una sola empresa. Solo con cartera completa.</li>"
+                "<li><b>Dólar:</b> si el fondo se mueve con el dólar (correlación mayor a %.1f), el mínimo es 3.</li>"
+                "<li><b>Calificación oficial:</b> si el documento del fondo trae una calificación de riesgo de mercado "
+                "(escala oficial de 1 a 7, por ejemplo \"AAA/4\") y equivale a más riesgo, se usa esa. La equivalencia "
+                "a esta escala es nuestra: 1→1, 2–3→2, 4–5→3, 6–7→4.</li>"
+                "<li><b>Historia corta:</b> con menos de 3 años de precios se marca; ese periodo puede no incluir una "
+                "crisis.</li></ol>" % (fr.CONC_PCT, fr.FX_CORR))
+    cuts = []
+    for n in range(1, 6):
+        v = ("menos de %d %%" % fr.VOL_CUTS[0]) if n == 1 else ("%d %% a %d %%" % (fr.VOL_CUTS[n - 2], fr.VOL_CUTS[n - 1])
+                                                               if n < 5 else "más de %d %%" % fr.VOL_CUTS[3])
+        d = ("hasta %d %%" % fr.DD_CUTS[n - 1]) if n < 5 else "más de %d %%" % fr.DD_CUTS[3]
+        cnt = sum(1 for x in levels.values() if x["level"] == n)
+        cuts.append("<tr><td class='l'>%s</td><td class='l'>%s</td><td class='l'>%s</td><td class='num'>%d</td></tr>"
+                    % (_lv(n), v, d, cnt))
+    body.append(table(["Nivel", "Volatilidad anual", "Peor caída (5 años)", "Fondos"], cuts) + "</div>")
+    # per level
+    body.append("<h2>Fondos por nivel</h2><p class='sub'>Cada fondo tiene varias series con distinta comisión. Aquí "
+                "se usa la serie con el <b>menor</b> rendimiento a 3 años que publica Yahoo (o a 12 meses si ninguna tiene "
+                "3 años), para no presentar un fondo mejor de lo que le fue a alguna de sus series. Mediana = el valor de "
+                "en medio de los fondos del nivel (cálculo). La comisión es la de la serie para persona física cuando el "
+                "documento la indica.</p>")
+    summ = []
+    for n in range(1, 6):
+        ks = [k for k, x in levels.items() if x["level"] == n]
+        med = lambda key: fr.statistics.median([rows[k][key] for k in ks if rows[k].get(key) is not None]) \
+            if any(rows[k].get(key) is not None for k in ks) else None
+        summ.append("<tr><td class='l'>%s</td><td class='num'>%d</td><td class='num'>%s</td><td class='num'>%s</td>"
+                    "<td class='num'>%s</td></tr>" % (_lv(n), len(ks), p(med("y1")), p(med("y3")), p(med("dd5"), 0)))
+    body.append(table(["Nivel", "Fondos", "Mediana 12 meses", "Mediana 3 años<br><span class='sub'>por año</span>",
+                       "Mediana peor caída"], summ))
+    for n in range(1, 6):
+        ks = sorted([k for k, x in levels.items() if x["level"] == n],
+                    key=lambda k: -(rows[k]["y3"] if rows[k].get("y3") is not None else -99))
+        trs = []
+        for k in ks:
+            r, x, a, f = rows[k], levels[k], acc.get(k) or {}, fees.get(k) or {}
+            fee = a.get("acc") if a.get("acc") is not None else f.get("rep_fee")
+            trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s · serie %s</span></td><td class='num'>%s</td>"
+                       "<td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='l sub'>%s%s</td>"
+                       "<td class='l sub'>%s</td></tr>"
+                       % (e(k.split("|", 1)[1]), e(k.split("|")[0]), e(used[k].replace(".MX", "")),
+                          p(r.get("y1")), p(r.get("y3")), p(-x["dd"], 0), p(fee, 2),
+                          e("; ".join(x["why"])), " · historia corta" if x["short"] else "", e(x["rating"] or "")))
+        if trs:
+            body.append("<details><summary>Nivel %d (%s): %d fondos</summary>%s</details>" % (
+                n, e(fr.NAMES[n]), len(trs), table(["Fondo", "12 meses", "3 años", "Peor caída", "Comisión anual",
+                                                    "Por qué este nivel", "Calificación oficial"], trs)))
+    none = sorted(k for k, x in levels.items() if not x["level"])
+    if none:
+        body.append("<p class='sub'>Sin nivel por datos de precio dudosos: %s.</p>" % e(", ".join(
+            k.replace("|", " ") for k in none)))
+    # fund against its ETFs
+    reps = doc.get("replicas") or []
+    trs = []
+    for x in sorted(reps, key=lambda x: -x["etf_w"]):
+        fm, rm = x.get("fund_m") or {}, x.get("replica_m")
+        k = "%s|%s" % (x["op"], x["fund"])
+        if not rm:
+            trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='l sub' colspan='7'>"
+                       "Sin réplica: solo hay precios de ETFs que cubren %s de sus ETFs (faltan %s).</td></tr>"
+                       % (e(x["fund"]), e(x["op"]), p(x["cover"], 0), e(", ".join(x["missing"][:8]))))
+            continue
+        cells = []
+        for key in ("y1", "y3", "y5"):
+            a, b = fm.get(key), rm.get(key)
+            d = None if a is None or b is None else b - a
+            cells.append("<td class='num'>%s<br>%s<br><span class='%s'>%s</span></td>"
+                         % (p(a), p(b), "up" if (d or 0) > 0 else "down", p(d, 1, True) if d is not None else "n/d"))
+        lv = (levels.get(k) or {}).get("level")
+        trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s · serie %s</span></td><td class='num'>%s</td>"
+                   "%s<td class='num'>%s<br>%s</td><td class='num'>%s<br>%s</td><td class='num'>%s<br>%s</td>"
+                   "<td class='l sub'>%s</td></tr>"
+                   % (e(x["fund"]), e(x["op"]), e((x.get("fund_series") or "n/d").replace(".MX", "")) +
+                      (" (%s)" % e(x["fund_why"]) if x.get("fund_why") else "") +
+                      ("<br>réplica desde %s" % e(fecha(x["replica_start"])) if x.get("replica_start") else ""),
+                      p(x["cover"], 0), "".join(cells), p(fm.get("dd5"), 0), p(rm.get("dd5"), 0),
+                      _lv(lv), _lv(x.get("replica_level")), p(x["fee"], 2), p(x["etf_cost"], 2),
+                      e(", ".join("%s=%s" % (t, s) for t, s in sorted((x.get("symbols") or {}).items())))))
+    body.append("<h2>El fondo contra comprar sus mismos ETFs</h2><p class='sub'>Cálculo para fondos con 60 %% o más en "
+                "ETFs: los mismos ETFs con los pesos de su última cartera publicada, comprados y mantenidos, en pesos, "
+                "menos comprar y vender una vez (%s + %s, Guía GBM). En cada celda: <b>fondo</b>, <b>réplica</b> y la "
+                "diferencia (positiva = la réplica rindió más). Del fondo se usa la serie para persona física si Yahoo "
+                "la publica; si no, la serie de menor rendimiento que publica. Límites: la cartera de hoy se aplica al pasado (el fondo pudo "
+                "tener otra), no incluye impuestos ni el diferencial del tipo de cambio, y la réplica solo cubre los ETFs "
+                "con precio.</p>" % (p(doc.get("trade_pct", fd.TRADE_PCT), 2), p(doc.get("trade_pct", fd.TRADE_PCT), 2)))
+    body.append(table(["Fondo", "ETFs con precio", "12 meses<br><span class='sub'>fondo / réplica</span>",
+                       "3 años por año", "5 años por año", "Peor caída", "Riesgo<br><span class='sub'>fondo / réplica</span>",
+                       "Costo anual<br><span class='sub'>fondo / ETFs</span>", "Precios usados (Yahoo)"], trs,
+                      "Sin fondos con 60 % o más en ETFs."))
+    # profiles
+    prof = doc.get("profiles") or {}
+    trs = []
+    for x in prof.get("past") or []:
+        mix = ", ".join("%d %% en nivel%s %s" % (w, "es" if "-" in g else "", g.replace("-", " y ")) for g, w in x["mix"])
+        trs.append("<tr><td class='l'><b>%s</b></td><td class='l'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
+                   "<td class='num'>%s</td></tr>" % (e(x["name"]), e(mix), p(x["y1"]), p(x["y3"]), p(x["dd5"], 0)))
+    body.append("<h2>Perfiles de ejemplo</h2><p class='sub'>Tres reglas fijas y públicas para ilustrar cómo cambia el "
+                "resultado con el riesgo. Dentro de cada nivel se toman todos los fondos en partes iguales; no se elige "
+                "ningún fondo. Lo que habría pasado es un cálculo con la mediana de cada nivel, con los fondos que existen "
+                "hoy (los que cerraron no aparecen, lo que mejora los números) y la serie de menor rendimiento de cada "
+                "fondo.</p>")
+    ref = (" CETES 28 días hoy: %s; en los últimos 12 meses: %s." % (p(cetes.get("rate"), 2), p(cetes.get("y1"), 2))
+           if cetes.get("rate") is not None else "")
+    body.append(table(["Perfil", "Regla", "12 meses<br><span class='sub'>cálculo</span>",
+                       "3 años por año<br><span class='sub'>cálculo</span>", "Peor caída<br><span class='sub'>cálculo</span>"],
+                      trs) + "<p class='sub'>%s</p>" % e(ref.strip()))
+    pp = doc.get("paper") or {}
+    hist = pp.get("history") or []
+    trs = ["<tr><td class='l'>%s</td>%s</tr>" % (e(fecha(h["date"])), "".join(
+        "<td class='num'>%s</td>" % p(h["profiles"].get(n), 2, True) for n, _ in fr.PROFILES)) for h in reversed(hist)]
+    body.append("<h3>Registro en papel</h3><p class='sub'>Empezó el %s con todos los fondos de cada nivel a su último "
+                "precio, en partes iguales, y se valora una vez al mes con los precios nuevos. No rellena el pasado. "
+                "Resultado acumulado desde el inicio, neto de las comisiones de los fondos (ya están en el precio), antes "
+                "de impuestos.</p>" % e(fecha(pp.get("since"))))
+    body.append(table(["Fecha"] + [n for n, _ in fr.PROFILES], trs, "Todavía sin registro."))
+    body.append("<h2>Límites</h2><div class='card'><ul>"
+                "<li>El nivel de riesgo describe cómo se movió el precio y lo que dicen los documentos; no predice el "
+                "futuro.</li><li>Las estrategias son ejemplos con reglas fijas. Todavía no se ajustan por temporada, "
+                "tasas, dólar ni geopolítica; eso se agregará solo con reglas que funcionen en pruebas.</li>"
+                "<li>Impuestos: no incluidos. El trato fiscal de fondos y de ETFs del SIC es distinto; no se verificó en "
+                "una fuente oficial.</li><li>Valmex y las operadoras que rechazan consultas automáticas tienen datos "
+                "incompletos (ver arriba).</li></ul></div>" + DISCLAIMER)
+    return shell("perfiles.html", "Fondos: riesgo y perfiles", body)
+
+
 # ---------------------------------------------------------------- main
 
 def due(prev, today, force=False):
-    if force or not prev or not prev.get("built"):
+    if force or not prev or not prev.get("built") or "risk" not in prev:
         return True
     built = datetime.date.fromisoformat(prev["built"])
     if (built.year, built.month) != (today.year, today.month):
@@ -442,7 +600,7 @@ def cetes_ref(site):
 def write_pages(doc, site):
     cetes = cetes_ref(site)
     for name, text in (("fondos.html", render_returns(doc, cetes)), ("carteras.html", render_portfolios(doc)),
-                       ("comisiones.html", render_fees(doc))):
+                       ("comisiones.html", render_fees(doc)), ("perfiles.html", render_profiles(doc, cetes))):
         with open(os.path.join(site, name), "w", encoding="utf-8") as fh:
             fh.write(text)
 
@@ -468,6 +626,7 @@ def main(argv=None):
         print("fund pages redrawn from fondos.json (%s)." % prev["built"], file=sys.stderr)
         return 0
     doc = fd.build(prev, today)
+    fr.enrich(doc, prev, today, lambda m: print(m, file=sys.stderr))
     if not doc["returns"]["rows"] and not doc["portfolios"]:
         print("fund_panel.py: no data from any source; the previous pages stay.", file=sys.stderr)
         return 0
