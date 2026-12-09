@@ -206,6 +206,28 @@ class Pages(unittest.TestCase):
             self.assertIn("href='dividendos.html'", page)
             self.assertIn("Fondos: ", page)
 
+    def test_restored_sections(self):
+        doc = sample_doc()
+        rows = [dict(op="GBM", fund="D1", cat="Deuda", y1=9.0, y3=10.5, dd=-1.0, m3=8.0, n=1),
+                dict(op="GBM", fund="D2", cat="Deuda", y1=7.5, y3=10.0, dd=-0.5, m3=40.0, n=3, y1min=6.0, y1max=9.5),
+                dict(op="Sura", fund="RV", cat="Renta variable", y1=20.0, y3=15.0, dd=-30.0, m3=5.0, n=1)]
+        main = "".join(fp.main_points(rows, {"y1": 6.8}))
+        self.assertIn("Lo principal", main)
+        self.assertIn("7.5\u00a0% a 9.0\u00a0% en 12 meses", main)      # the best debt funds, as computed
+        self.assertIn("CETES en 12 meses: 6.80\u00a0%", main)
+        self.assertIn("1 fondos", main)                                   # one fund with 30 % or more "annualized"
+        self.assertIn("D2 de 6.0\u00a0% a 9.5\u00a0%", main)
+        ops = fp.by_operator(rows)
+        self.assertIn("D1 10.5\u00a0%", ops)
+        self.assertIn("RV 15.0\u00a0%", ops)
+        car = fp.render_portfolios(doc)
+        self.assertIn("Comprobación", car)
+        self.assertIn("href='comisiones.html'", car)
+        com = fp.render_fees(doc)
+        self.assertIn("Lo que dicen los documentos sobre las series", com)
+        self.assertIn("Fondos con 60 % o más en ETFs", com)
+        self.assertIn(fd.GBM_GUIDE, com)
+
     def test_rebuild_schedule(self):
         prev = {"built": "2026-12-08", "problems": [], "risk": {}}
         self.assertFalse(fp.due(prev, datetime.date(2026, 12, 20)))
