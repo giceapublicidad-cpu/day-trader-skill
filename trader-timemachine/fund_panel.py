@@ -135,6 +135,68 @@ def _by_3y(r):
     return -(r["y3"] if r.get("y3") is not None else (r.get("y1") if r.get("y1") is not None else -99) - 100)
 
 
+def main_points(rows, cetes):
+    """'Lo principal': statements computed from the table, so they stay true every month."""
+    pts = []
+    debt = sorted([r for r in rows if r["cat"] == "Deuda" and r.get("y1") is not None], key=lambda r: -r["y1"])[:5]
+    debt3 = sorted([r for r in rows if r["cat"] == "Deuda" and r.get("y3") is not None], key=lambda r: -r["y3"])[:5]
+    if debt:
+        t = "<b>Deuda:</b> los 5 mejores fondos de deuda dieron %s a %s en 12 meses" % (p(debt[-1]["y1"]), p(debt[0]["y1"]))
+        if debt3:
+            t += " y %s a %s por año en 3 años" % (p(debt3[-1]["y3"]), p(debt3[0]["y3"]))
+        if cetes.get("y1") is not None:
+            t += " (CETES en 12 meses: %s)" % p(cetes["y1"], 2)
+        pts.append(t + ".")
+    hi = [r for r in rows if (r.get("y3") or 0) >= 12 and not r.get("glitch")]
+    if hi:
+        cats = ", ".join("%d %s" % (sum(1 for r in hi if r["cat"] == c), c.lower()) for c in CATS
+                         if any(r["cat"] == c for r in hi))
+        dds = sorted(r["dd"] for r in hi if r.get("dd") is not None)
+        pts.append("<b>12 %% o más por año en 3 años:</b> %d fondos (%s); sus peores caídas van de %s a %s."
+                   % (len(hi), e(cats), p(dds[-1], 0), p(dds[0], 0)) if dds else
+                   "<b>12 %% o más por año en 3 años:</b> %d fondos (%s)." % (len(hi), e(cats)))
+    m3 = [r for r in rows if (r.get("m3") or 0) >= 30]
+    if m3:
+        pts.append("<b>El anualizado de 3 meses engaña:</b> %d fondos muestran 30 %% o más \"anualizado\" con solo 3 "
+                   "meses de datos. Una cifra alta anunciada con base en el último trimestre puede venir de este efecto."
+                   % len(m3))
+    usd = [r for r in rows if r["cat"] == "Dólar/internacional"]
+    u1 = [r["y1"] for r in usd if r.get("y1") is not None]
+    u5 = [r["y5"] for r in usd if r.get("y5") is not None]
+    if u1 and u5:
+        pts.append("<b>Fondos en dólares:</b> mediana de %s en 12 meses y de %s por año en 5 años, en pesos. Su "
+                   "resultado depende sobre todo del tipo de cambio." % (p(fr.statistics.median(u1)), p(fr.statistics.median(u5))))
+    spread = sorted([r for r in rows if r.get("n", 1) > 1 and r.get("y1min") is not None and not r.get("glitch")],
+                    key=lambda r: -(r["y1max"] - r["y1min"]))[:3]
+    if spread and spread[0]["y1max"] - spread[0]["y1min"] > 1:
+        pts.append("<b>La serie importa:</b> dentro de un mismo fondo, las series (con distinta comisión) dieron "
+                   "resultados distintos en 12 meses: %s. La comisión de cada serie está en Comisiones."
+                   % e("; ".join("%s de %s a %s" % (r["fund"], p(r["y1min"]), p(r["y1max"])) for r in spread)))
+    if not pts:
+        return []
+    return ["<div class='card'><b>Lo principal</b> (cálculos sobre la tabla de abajo)<ul>%s</ul></div>"
+            % "".join("<li>%s</li>" % x for x in pts)]
+
+
+def by_operator(rows):
+    trs = []
+    for op in fd.OPS:
+        rs = [r for r in rows if r["op"] == op and not r.get("glitch")]
+        if not rs:
+            continue
+        best = lambda xs, k: max([r for r in xs if r.get(k) is not None], key=lambda r: r[k], default=None)
+        debt = [r for r in rs if r["cat"] == "Deuda"]
+        d3, d1, a3 = best(debt, "y3"), best(debt, "y1"), best(rs, "y3")
+        g = lambda r, k: "%s %s" % (e(r["fund"]), p(r[k])) if r else "n/d"
+        trs.append("<tr><td class='l'>%s</td><td class='num'>%d</td><td class='l'>%s</td><td class='l'>%s</td>"
+                   "<td class='l'>%s%s</td></tr>" % (e(op), len(rs), g(d3, "y3"), g(d1, "y1"), g(a3, "y3"),
+                                                     " <span class='sub'>(peor caída %s)</span>" % p(a3["dd"], 0)
+                                                     if a3 and a3.get("dd") is not None else ""))
+    return table(["Operadora", "Fondos", "Mejor deuda<br><span class='sub'>3 años por año</span>",
+                  "Mejor deuda<br><span class='sub'>12 meses</span>", "Mejor de todos<br><span class='sub'>3 años por año</span>"],
+                 trs)
+
+
 def render_returns(doc, cetes):
     R = doc["returns"]
     rows, ref = R["rows"], R.get("ref") or {}
@@ -155,6 +217,7 @@ def render_returns(doc, cetes):
         body.append("<div class='card'><b>Referencias:</b> %s. Los movimientos del dólar inflan o reducen los "
                     "rendimientos recientes de los fondos en dólares.<br><span class='sub'>CETES: página Capa base "
                     "(Banxico). Dólar: Yahoo Finanzas.</span></div>" % "; ".join(refs))
+    body += main_points(rows, cetes)
     # facts computed from the table
     facts = []
     for cat in CATS:
@@ -178,6 +241,7 @@ def render_returns(doc, cetes):
                     "años.</p>" % (e(cat), len(rs), e(CAT_DESC[cat])))
         body.append(table(["Operadora"] + RET_HEAD, [_ret_row(r, r["op"], doc.get("risk")) for r in rs]))
     body.append("<h2>Por operadora</h2>")
+    body.append(by_operator(rows))
     for op in fd.OPS:
         rs = sorted([r for r in rows if r["op"] == op], key=lambda r: (CATS.index(r["cat"]), _by_3y(r)))
         if rs:
@@ -220,6 +284,47 @@ def _link(url):
     return "<a href='%s' target='_blank' rel='noopener'>abrir</a>" % e(url)
 
 
+def debt_composition(doc):
+    """Funds with half or more in debt: their debt by the section title printed in the document, and their largest
+    debt positions with series and rating as printed."""
+    ports = doc.get("portfolios") or []
+    codes = fd.section_codes(ports)
+    rets = {(o["op"], o["fund"]): o.get("ret") or {} for o in doc.get("analysis") or []}
+    trs = []
+    for f in sorted(ports, key=lambda f: (f["op"], f["fund"])):
+        if f["kind"] != "completa":
+            continue
+        debt = [h for h in f["holdings"] if h.get("bucket") in ("Deuda", "Reporto")]
+        tot = sum(h["pct"] for h in debt)
+        if tot < 50:
+            continue
+        sec = {}
+        for h in debt:
+            name = h.get("section") or codes.get(h["tipo"]) or "tipo de valor %s" % h["tipo"]
+            if h["block"] == "REPORTO":
+                name += " (en reporto)"
+            sec[name] = sec.get(name, 0) + h["pct"]
+        big = sorted([h for h in debt if not h["grouped"]], key=lambda h: -h["pct"])[:4]
+        r = rets.get((f["op"], f["fund"]), {})
+        trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s · %s en deuda</span></td><td class='l'>%s</td>"
+                   "<td class='l'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='l'>%s</td></tr>"
+                   % (e(f["fund"]), e(f["op"]), p(tot, 0),
+                      "<br>".join("%s %s" % (e(k), p(v, 0)) for k, v in
+                                  sorted(sec.items(), key=lambda kv: -kv[1]) if v >= 1),
+                      "<br>".join("%s %s%s %s" % (e(h["emisora"]), e(h["serie"]),
+                                                  " <span class='sub'>(%s)</span>" % e(h["calif"]) if h.get("calif") else "",
+                                                  p(h["pct"])) for h in big) or "n/d",
+                      p(r.get("y1")), p(r.get("y3")), _link(f["src"])))
+    if not trs:
+        return []
+    return ["<h2>Composición de la deuda</h2><p class='sub'>Fondos con la mitad o más en deuda. Los tipos son los títulos de "
+            "sección que trae cada documento (en Valmex, el título que GBM y Sura dan al mismo código). Las mayores "
+            "posiciones van con su serie y la calificación tal como la escribe el documento. \"En reporto\" = valores "
+            "recibidos en reporto.</p>",
+            "<details><summary>Ver %d fondos</summary>%s</details>" % (len(trs), table(
+                ["Fondo", "Por tipo de valor", "Mayores posiciones de deuda", "12 meses", "3 años", "Documento"], trs))]
+
+
 def render_portfolios(doc):
     A, names = doc["analysis"], doc.get("etf_names") or {}
     full = [o for o in A if o["kind"] == "completa"]
@@ -227,6 +332,7 @@ def render_portfolios(doc):
     body.append("<p class='sub'>Copiado de los documentos que publica cada operadora: cartera mensual (GBM, Sura, "
                 "Valmex) y ficha técnica (BBVA, solo sus 10 mayores posiciones). Cada fondo enlaza a su documento. "
                 "Solo se usa una cartera si sus renglones suman 100 % (en BBVA, el total que dice la ficha).</p>")
+    ports = {(f["op"], f["fund"]): f for f in doc.get("portfolios") or []}
     cov = []
     for op, what in (("GBM", "Cartera mensual completa (PDF, gbmfondos.com.mx)"),
                      ("Sura", "Cartera mensual completa (PDF, suraim.com.mx)"),
@@ -234,12 +340,21 @@ def render_portfolios(doc):
                      ("BBVA", "Ficha técnica: 10 posiciones principales (PDF, portal.bbva.mx)")):
         xs = [o for o in A if o["op"] == op]
         dates = sorted({o["date"] for o in xs if o.get("date")})
-        cov.append("<tr><td class='l'>%s</td><td class='l'>%s</td><td class='num'>%d</td><td class='l sub'>%s</td></tr>"
-                   % (op, what, len(xs), e(", ".join(dates[-2:])) or "n/d"))
-    cov.append("<tr><td class='l'>Banorte, Santander, Actinver, Scotia, Monex</td><td class='l' colspan='3'>No se "
+        ok = sum(1 for o in xs if (ports.get((o["op"], o["fund"])) or {}).get("check"))
+        if op == "BBVA":
+            chk = "%d con las 10 posiciones iguales al total de la ficha; %d fichas solo traen gráfica" % (
+                ok, sum(1 for o in xs if o["kind"] == "solo_grafica"))
+        else:
+            chk = "%d de %d suman 100 %%" % (ok, len(xs)) if xs else "n/d"
+        cov.append("<tr><td class='l'>%s</td><td class='l'>%s</td><td class='num'>%d</td><td class='l sub'>%s</td>"
+                   "<td class='l sub'>%s</td></tr>" % (op, what, len(xs), e(", ".join(dates[-2:])) or "n/d", e(chk)))
+    cov.append("<tr><td class='l'>Banorte, Santander, Actinver, Scotia, Monex</td><td class='l' colspan='4'>No se "
                "leen: sus sitios no respondieron o rechazan las consultas automáticas (error 403). No se intenta "
                "saltar ese bloqueo; sus carteras se consultan a mano en sus páginas.</td></tr>")
-    body.append("<h2>Qué se pudo leer</h2>" + table(["Operadora", "Documento", "Fondos", "Fecha del documento"], cov))
+    body.append("<h2>Qué se pudo leer</h2>" + table(["Operadora", "Documento", "Fondos", "Fecha del documento",
+                                                     "Comprobación"], cov))
+    body.append("<p class='sub'>Comprobación: la suma de todos los renglones leídos da el 100 % del documento (en BBVA, "
+                "las 10 posiciones suman el total que dice la ficha). Una cartera que no cuadra no se usa.</p>")
     # facts computed from the data
     facts = []
     etfh = sorted([o for o in full if o["buckets"].get("ETFs", 0) >= 60], key=lambda o: -o["buckets"]["ETFs"])
@@ -260,6 +375,15 @@ def render_portfolios(doc):
     if conc:
         facts.append("<li><b>Concentración en acciones:</b> %s (peso de sus 4 mayores posiciones).</li>"
                      % e(", ".join("%s %s" % (o["fund"], p(sum(v for _, v in o["top"][:4]), 0)) for o in conc)))
+    if etfh:
+        facts.append("<li><b>Pregunta que esto abre:</b> si un fondo es casi solo ETFs, conviene comparar su comisión "
+                     "contra comprar esos ETFs directo. La comparación está en <a href='comisiones.html'>Comisiones</a> "
+                     "y en <a href='perfiles.html'>Riesgo y perfiles</a>.</li>")
+    cross = [x for x in doc.get("pairs") or [] if x["a"][0] != x["b"][0] and x["overlap"] >= 50]
+    if cross:
+        facts.append("<li><b>Distintas operadoras, casi la misma cartera:</b> %s.</li>" % e("; ".join(
+            "%s (%s) y %s (%s) comparten %s (%s)" % (x["a"][1], x["a"][0], x["b"][1], x["b"][0], p(x["overlap"], 0),
+                                                     ", ".join(x["common"][:4])) for x in cross[:4])))
     if doc.get("pairs"):
         top = doc["pairs"][0]
         facts.append("<li><b>Carteras casi iguales:</b> %d parejas comparten 50 %% o más; la más parecida: %s (%s) y %s "
@@ -296,6 +420,7 @@ def render_portfolios(doc):
                 "sería la misma cartera. En BBVA solo se conocen las 10 mayores posiciones, así que su parecido real "
                 "puede ser mayor.</p>" + table(["Fondo A", "Fondo B", "Parecido", "En común (las mayores)"], prs,
                                                "Ninguna pareja de 50 % o más."))
+    body += debt_composition(doc)
     body.append("<h2>Todos los fondos</h2>")
     for op in ("GBM", "Sura", "Valmex", "BBVA"):
         xs = sorted([o for o in A if o["op"] == op], key=lambda o: o["fund"])
@@ -304,11 +429,19 @@ def render_portfolios(doc):
         rows = []
         for o in xs:
             r = o.get("ret") or {}
-            rows.append("<tr><td class='l'><b>%s</b></td><td class='l'>%s</td><td class='l'>%s</td><td class='num'>%s"
-                        "</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='l'>%s</td>"
-                        "</tr>" % (e(o["fund"]), _comp(o), _tops(o, names), p(o["top10"], 0) if o["top"] else "n/d",
-                                   p(o["grouped_pct"], 0) if o["kind"] == "completa" else "n/d", p(r.get("y1")),
-                                   p(r.get("y3")), _link(o["src"])))
+            pf = ports.get((o["op"], o["fund"])) or {}
+            if o["kind"] == "completa":
+                chk = "suma %s" % p(pf.get("sum_pct"), 2) if pf.get("sum_pct") is not None else "n/d"
+            elif o["kind"] == "top10":
+                chk = "10 mayores %s = total de la ficha %s" % (p(pf.get("sum_pct")), p(o.get("top10_total")))
+            else:
+                chk = "solo gráfica"
+            rows.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='l'>%s</td>"
+                        "<td class='l'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
+                        "<td class='num'>%s</td><td class='l'>%s<br><span class='sub'>%s</span></td></tr>"
+                        % (e(o["fund"]), e(chk), _comp(o), _tops(o, names), p(o["top10"], 0) if o["top"] else "n/d",
+                           p(o["grouped_pct"], 0) if o["kind"] == "completa" else "n/d", p(r.get("y1")),
+                           p(r.get("y3")), _link(o["src"]), e(o.get("date") or "")))
         body.append("<details><summary>%s: %d fondos</summary>%s</details>" % (e(op), len(xs), table(
             ["Fondo", "Composición", "Principales posiciones", "10 mayores", "Sin detalle", "12 meses", "3 años",
              "Documento"], rows)))
@@ -326,6 +459,36 @@ def render_portfolios(doc):
 
 
 # ---------------------------------------------------------------- comisiones.html
+
+GBM_SERIES_TEXT = ("una persona física con residencia en México y saldo menor a 800,000,000 queda en la serie <b>BO</b>. "
+                   "Las series BO1 y BO2 piden saldos mayores a 800,000,000 y 1,000,000,000,001, como lo escribe la guía; "
+                   "BOS requiere contratar servicios adicionales, que tienen su propio costo. Con plan personal de retiro "
+                   "(PPR) corresponde BE.")
+
+
+def series_rules(doc):
+    """What the documents say about who buys each series: GBM's guide (copied), a Sura example from its DICI
+    (the fund with the most persona física series that state an amount), Valmex's FI series."""
+    items = ["<li><b>GBM</b> (%s): %s</li>" % (e(fd.GBM_GUIDE), GBM_SERIES_TEXT)]
+    by = {}
+    for x in doc.get("sura_series") or []:
+        if x["adq"] == "Personas Físicas" and "$" in x["cond"]:
+            by.setdefault(x["fund"], []).append(x)
+    if by:
+        fund = max(sorted(by), key=lambda k: len(by[k]))
+        items.append("<li><b>Sura:</b> en varios fondos la serie depende de tu saldo en Sura. Ejemplo, %s según su DICI: "
+                     "%s. Algunas series dicen \"sin monto mínimo\", pero el documento no explica quién puede "
+                     "comprarlas; hay que preguntarle al distribuidor. Las series para planes personales de retiro "
+                     "aparecen aparte.</li>" % (e(fund), e("; ".join("%s: %s" % (x["series"], fr_clean(x["cond"]))
+                                                                    for x in by[fund][:4]))))
+    items.append("<li><b>Valmex:</b> las series que terminan en FI son para personas físicas; cuál te toca depende de "
+                 "los criterios de cada distribuidor (prospecto Valmex).</li>")
+    return "<div class='card'><b>Lo que dicen los documentos sobre las series</b><ul>%s</ul></div>" % "".join(items)
+
+
+def fr_clean(c):
+    return fd._clean_cond(c)
+
 
 def render_fees(doc):
     R = doc.get("fee_rows") or []
@@ -347,11 +510,22 @@ def render_fees(doc):
                      % (e(r["fund"]), e(r["op"]), p(r["etf_w"], 0), p(fee, 2),
                         " (serie %s, la más representativa según el DICI)" % e(r["rep"]) if r["rep_fee"] is not None
                         else " (la serie más cara)", p(r["etf_cost_on_known"], 2), p(r["etf_known"], 0)))
+    if E:
+        top = E[0]
+        fee = top["rep_fee"] if top["rep_fee"] is not None else top["max"]
+        if fee is not None:
+            facts.append("<li><b>Lo que pagas al fondo se suma al costo de los ETFs</b>, porque el costo de cada ETF ya "
+                         "está descontado de su precio. Con %s al año (%s), sobre $100,000 son unos %s al año (cálculo)."
+                         "</li>" % (p(fee, 2), e(top["fund"]), money(1000 * fee)))
+        wide = sorted([r for r in R if r["min"] is not None and r["max"] is not None], key=lambda r: -(r["max"] - r["min"]))[:3]
+        if wide:
+            facts.append("<li><b>La serie importa:</b> dentro del mismo fondo la comisión anual cambia mucho: %s. Quién "
+                         "puede comprar cada serie lo dice el DICI (ver abajo).</li>" % e("; ".join(
+                             "%s de %s a %s" % (r["fund"], p(r["min"], 2), p(r["max"], 2)) for r in wide)))
     if facts:
-        body.append("<div class='card'><b>Fondos que son casi solo ETFs</b><ul>%s</ul><span class='sub'>El costo de "
-                    "cada ETF ya está descontado de su precio; la comisión del fondo se cobra además. Comprar los ETFs "
-                    "directo tiene otros costos (casa de bolsa, tipo de cambio, impuestos) que hay que sumar.</span></div>"
-                    % "".join(facts))
+        body.append("<div class='card'><b>Lo principal</b><ul>%s</ul><span class='sub'>Comprar los ETFs directo tiene "
+                    "otros costos (casa de bolsa, tipo de cambio, impuestos) que hay que sumar antes de decidir.</span>"
+                    "</div>" % "".join(facts))
     rows = []
 
     def diffs(f):
@@ -382,6 +556,25 @@ def render_fees(doc):
     body.append("<p class='sub'>Diferencia acumulada (cálculo) = comisión anual del fondo × años × $100,000, menos "
                 "comprar y vender los ETFs una vez (%s + %s). Sin interés compuesto. No incluye la comisión de compra y "
                 "venta del fondo, rebalanceos, tipo de cambio ni impuestos.</p>" % (p(trade, 2), p(trade, 2)))
+    body.append(series_rules(doc))
+    trs = []
+    for r in E:
+        fee = r["rep_fee"]
+        trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='num'>%s</td>"
+                   "<td class='num'>%s</td><td class='num'>%s</td><td class='num'><b>%s</b>%s</td><td class='num'>%s a %s</td>"
+                   "<td class='num'>%s</td><td class='num'>%s</td></tr>"
+                   % (e(r["fund"]), e(r["op"]), p(r["etf_w"], 0), p(r["etf_cost_on_known"], 2), p(r["etf_known"], 0),
+                      p(fee, 2), " <span class='sub'>(%s)</span>" % e(r["rep"]) if fee is not None and r["rep"] else "",
+                      p(r["min"], 2), p(r["max"], 2), money(1000 * fee) if fee is not None else "n/d",
+                      p((r.get("ret") or {}).get("y3"))))
+    body.append("<h2>Fondos con 60 % o más en ETFs</h2><p class='sub'>Costo de sus ETFs = promedio ponderado del costo "
+                "anual de los ETFs cuyo costo publica Vanguard o iShares; \"cubre\" dice qué parte de la cartera tiene ese "
+                "dato. \"Serie más representativa\" es la que señala el DICI; Valmex no la indica. Diferencia al año "
+                "(cálculo) = comisión del fondo × $100,000, sin contar los costos de comprar los ETFs directo.</p>")
+    body.append(table(["Fondo", "En ETFs", "Costo de sus ETFs<br><span class='sub'>al año</span>", "Cubre",
+                       "Comisión del fondo<br><span class='sub'>serie más representativa</span>", "Rango entre series",
+                       "Diferencia al año<br><span class='sub'>sobre $100,000</span>", "3 años<br><span class='sub'>por año</span>"],
+                      trs))
     rows = []
     for r in E:
         it = sorted((r.get("etf_items") or {}).items(), key=lambda kv: -kv[1]["w"])
