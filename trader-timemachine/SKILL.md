@@ -799,6 +799,18 @@ channel without its secrets is skipped, and a failed send never fails the
 panel. `.github/workflows/alerts-test.yml` sends one test message by hand.
 `python3 notify.py --site site --state s.json --dry-run` prints instead.
 
+Reliability:
+- Every send is logged ("Sent ... to Telegram (2 chats)"), without the secrets. A run with no channel
+  configured, or a send that fails, leaves a warning on the GitHub run page; the hand test
+  (`--test`) fails the run instead, naming the missing secrets.
+- `--partial funds,summary`: the steps marked continue-on-error do not stop the panel, so the failure
+  notice never fires for them. The step "Partial failure notice" says which part failed, at most once a
+  Mexico City day per part (remembered in `alerts-state.json`).
+- `watchdog.yml` warns when the published panel is more than 7 hours old (it runs every 4; GitHub has
+  started scheduled runs up to about 2 hours late).
+- The panel runs at minute 37, away from the top of the hour, when GitHub delays scheduled runs most.
+- Pages and the daily summary show Mexico City time (UTC-6); the daily crypto candle closes at 18:00 there.
+
 ## Steps
 
 1. Make sure `trader/plan.json` is today's plan from `/trader-exit`. If there

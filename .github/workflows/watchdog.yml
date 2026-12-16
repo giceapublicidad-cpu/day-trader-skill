@@ -1,6 +1,6 @@
 # An independent check that the panel is being rebuilt: if the published dashboard is more than
-# 9 hours old (the panel runs every 4), it sends a notice by Telegram / email. It lives in its own
-# file so a broken panel.yml cannot silence it.
+# 7 hours old (the panel runs every 4; GitHub can start a run up to about 2 hours late), it sends a
+# notice by Telegram / email. It lives in its own file so a broken panel.yml cannot silence it.
 name: Vigilante del panel
 
 on:
@@ -30,4 +30,4 @@ jobs:
         run: |
           mkdir -p site
           git fetch -q --depth=1 origin panel && git show origin/panel:dashboard.json > site/dashboard.json || true
-          python3 trader-timemachine/notify.py --watchdog 9 --site site
+          python3 trader-timemachine/notify.py --watchdog 7 --site site
