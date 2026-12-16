@@ -810,6 +810,9 @@ Reliability:
   started scheduled runs up to about 2 hours late).
 - The panel runs at minute 37, away from the top of the hour, when GitHub delays scheduled runs most.
 - Pages and the daily summary show Mexico City time (UTC-6); the daily crypto candle closes at 18:00 there.
+- Late data: when a coin's last bar is older than the last finished crypto day (yesterday in UTC), the
+  crypto page, the decision summary and the daily Telegram summary say so, and whether Yahoo listed that day
+  with no close ("vela vacía") or has not published it. The empty day is never filled in.
 
 ## Steps
 

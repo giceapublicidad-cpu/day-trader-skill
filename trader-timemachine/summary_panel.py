@@ -460,6 +460,9 @@ def render_summary(docs, conf, journal, cal, fx, now_utc):
             "18:00; las demás actualizaciones refrescan precios.</p>" % (fecha_y(today), local.strftime("%H:%M")), DISCLAIMER]
     # in a few words, every sentence computed
     heads = []
+    note = db.data_note(dash.get("data_check"), len(coins)) if coins else None
+    if note:
+        heads.append("<b>Datos atrasados:</b> " + e(note))
     heads.append("Cripto: %d entradas confirmadas hoy de %d monedas." % (len(confirm), len(coins)) if confirm else
                  "Cripto: ninguna entrada confirmada hoy (%d monedas revisadas)." % len(coins))
     if t4 and dm:

@@ -202,6 +202,12 @@ def summary_text(dash, log, now, base=None, div=None):
         for c in dash.get("coins", []):
             counts[c["verdict"]] = counts.get(c["verdict"], 0) + 1
         lines.append("Cripto: %s." % ", ".join("%d %s" % (n, VERDICT_ES.get(v, v)) for v, n in sorted(counts.items())))
+        chk = dash.get("data_check") or {}
+        if chk.get("behind"):
+            lines.append("⚠️ Datos atrasados: Yahoo %s la vela del %s para %d de %d criptomonedas; las señales usan "
+                         "el cierre del %s." % ("publicó vacía" if chk.get("expected") in (chk.get("yahoo_empty") or [])
+                                                else "todavía no publica", chk.get("expected"), len(chk["behind"]),
+                                                len(dash.get("coins", [])), min(chk["behind"].values())))
         conf = [c["symbol"] for c in dash.get("coins", []) if c["verdict"] == "CONFIRM"]
         lines.append("Señales de entrada: %s." % (", ".join(conf) if conf else "ninguna (no operar también es una decisión)"))
         bt = dash.get("btc_trend") or {}
