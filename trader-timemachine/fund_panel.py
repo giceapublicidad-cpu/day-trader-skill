@@ -66,13 +66,19 @@ def p(x, d=1, sign=False):
     return (("%+." if sign else "%.") + str(d) + "f\u00a0%%") % x
 
 
+def mes_txt(m):
+    if not m:
+        return "n/d"
+    return "%s de %s" % (MONTHS[int(m[5:7]) - 1], m[:4])
+
+
 def money(x):
     return "n/d" if x is None else "$" + format(int(round(x)), ",")
 
 
 def nav(current):
     links = ["<a href='index.html'>Panel cripto</a>", "<a href='acciones.html'>Acciones: compras de directivos</a>",
-             "<a href='base.html'>Capa base</a>", "<a href='dividendos.html'>Dividendos</a>"]
+             "<a href='base.html'>Capa base</a>", "<a href='dividendos.html'>Dividendos</a>", "<a href='resumen.html'>Resumen para decidir</a>"]
     funds = " / ".join("<b>%s</b>" % t if f == current else "<a href='%s'>%s</a>" % (f, t) for f, t in PAGES)
     return "<p class='sub'>%s · Fondos: %s</p>" % (" · ".join(links), funds)
 
@@ -746,11 +752,34 @@ def render_profiles(doc, cetes):
                 "ningún fondo. Lo que habría pasado es un cálculo con la mediana de cada nivel, con los fondos que existen "
                 "hoy (los que cerraron no aparecen, lo que mejora los números) y la serie de menor rendimiento de cada "
                 "fondo.</p>")
-    ref = (" CETES 28 días hoy: %s; en los últimos 12 meses: %s." % (p(cetes.get("rate"), 2), p(cetes.get("y1"), 2))
-           if cetes.get("rate") is not None else "")
+    if cetes.get("y1") is not None:
+        trs.append("<tr><td class='l'><b>CETES 28 días</b></td><td class='l'>Mismo periodo, de Banxico, sin comisiones "
+                   "(cálculo con la tasa de cada mes)</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>"
+                   "0\u00a0%%</td></tr>" % (p(cetes.get("y1")), p(cetes.get("y3"))))
+    ref = (" CETES 28 días hoy: %s. Los perfiles van hasta el último precio mensual de Yahoo; CETES hasta %s."
+           % (p(cetes.get("rate"), 2), mes_txt(cetes.get("to"))) if cetes.get("rate") is not None else "")
     body.append(table(["Perfil", "Regla", "12 meses<br><span class='sub'>cálculo</span>",
                        "3 años por año<br><span class='sub'>cálculo</span>", "Peor caída<br><span class='sub'>cálculo</span>"],
                       trs) + "<p class='sub'>%s</p>" % e(ref.strip()))
+    hist = cetes.get("history") or {}
+    wins = hist.get("windows") or {}
+    if wins:
+        keys = sorted(wins, key=int)
+        trs = ["<tr><td class='l'><b>%s</b></td>%s</tr>" % (e(n), "".join(
+            "<td class='num'>%s</td>" % p(wins[k].get(n)) for k in keys)) for n in [n for n, _ in fr.PROFILES] + ["CETES"]]
+        heads = ["Perfil"] + ["%s<br><span class='sub'>%s a %s, por año</span>" % (
+            "%d meses" % int(k) if int(k) < 100 else "Todo", e(mes_txt(wins[k]["start"])), e(mes_txt(wins[k]["end"])))
+            for k in keys]
+        mc = hist.get("monte_carlo") or {}
+        body.append("<h3>Desde %s, contra CETES del mismo periodo</h3><p class='sub'>Cálculo con precios mensuales de "
+                    "Yahoo de todos los fondos de cada nivel (en partes iguales, rebalanceo mensual; se cuenta un nivel "
+                    "desde que tiene %d fondos con precio). CETES de Banxico. Le gana a CETES en 10 años (10,000 "
+                    "historias armadas con pedazos de 12 meses de esta misma historia): %s. Detalle en "
+                    "<a href='confianza.html'>¿Cuánto confiar?</a>.</p>"
+                    % (e(mes_txt(hist.get("from"))), 3, e(", ".join(
+                        "%s %d %%" % (n, (mc.get(n) or {}).get("120", {}).get("beat_pct", 0)) for n, _ in fr.PROFILES
+                        if n in mc)) or "n/d"))
+        body.append(table(heads, trs))
     pp = doc.get("paper") or {}
     hist = pp.get("history") or []
     trs = ["<tr><td class='l'>%s</td>%s</tr>" % (e(fecha(h["date"])), "".join(
@@ -782,12 +811,26 @@ def due(prev, today, force=False):
 
 
 def cetes_ref(site):
+    """CETES today and over the last 12 and 36 months (from base.json), and the profiles against CETES over the
+    same months since 2018 (from confidence.json, when it exists)."""
+    out = {}
     try:
         with open(os.path.join(site, "base.json"), encoding="utf-8") as fh:
-            n = json.load(fh)["now"]
-        return {"rate": n.get("cetes_rate_pct"), "y1": n.get("cetes_12m_pct")}
-    except (OSError, ValueError, KeyError, TypeError):
-        return {}
+            b = json.load(fh)
+        n = b["now"]
+        out = {"rate": n.get("cetes_rate_pct"), "y1": n.get("cetes_12m_pct")}
+        c = (b.get("curves") or {}).get("cetes") or []
+        if len(c) > 36:
+            out["y3"] = round(100 * ((c[-1][1] / c[-37][1]) ** (1 / 3.0) - 1), 2)
+            out["y3_from"], out["to"] = c[-37][0], c[-1][0]
+    except (OSError, ValueError, KeyError, TypeError, IndexError, ZeroDivisionError):
+        pass
+    try:
+        with open(os.path.join(site, "confidence.json"), encoding="utf-8") as fh:
+            out["history"] = json.load(fh).get("profiles") or None
+    except (OSError, ValueError, AttributeError):
+        pass
+    return out
 
 
 def write_pages(doc, site):

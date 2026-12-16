@@ -748,6 +748,38 @@ no other identity is tried. Banorte, Santander, Actinver, Scotia and Monex portf
 that reason. Needs `pdftotext` (poppler-utils). The data lives in fondos.json on the panel branch.
 Education, not advice.
 
+## Decision summary and confidence tests (`summary_panel.py`, `confidence.py`)
+
+Two pages and a journal, rebuilt every 4 hours after the other pages (step "Decision summary" in `panel.yml`).
+
+- **confidence.py -> confidence.json.** Three tests on data the panel already publishes, nothing new fitted:
+  - *Luck test*: probabilistic Sharpe (allows for skew and fat tails), the deflated Sharpe for the 4 base
+    rules tried together, and the years of data needed to tell the edge from luck at 95 % ((1.96 / Sharpe)^2).
+  - *Block Monte Carlo*: 10,000 paths of 12-month blocks of the real history, the same blocks for the rule
+    and for CETES; chance of ending above CETES at 1, 3, 5 and 10 years and the 5 % worst drop.
+  - *Shuffle*: the crypto strategy's out-of-sample trades in 10,000 random orders (expected bad run) and one
+    year of trades resampled (chance of a losing year).
+  - Fund profiles rebuilt from monthly Yahoo prices of every fund in the paper record's risk groups (equal
+    weight, a group counts from 3 funds, moves over 25 % in a month dropped as price errors, from 2018) against
+    CETES of the same months. Prices are fetched again only when fondos.json is rebuilt.
+  - Insider purchases, live log: mean excess at 20 sessions and the purchases needed to see the study's +0.52 %.
+- Results on 2026-12-15 (calculation): SPY in pesos needs 5 of 17.7 years and beats CETES in 83 % of 1-year
+  paths; the base rules need 20 to 42 years (none passed its out-of-sample test); crypto has 2.9 of 4.6 years,
+  real worst run -23.1R (worse than 97 % of random orders, losses cluster), 1 in 100 orders reaches -26.1R (about
+  -13 % of capital at 0.5 % a trade); fund profiles 2018-02 to 2026-11: Bajo 5.8 %, Medio 5.3 %, Alto 4.7 % a year
+  against CETES 8.0 %; over the last 3 years 7.4 / 8.4 / 10.4 % against CETES 9.0 % (the 12-month CETES figure
+  is not the right comparison for a 3-year return).
+- **summary_panel.py -> resumen.html, confianza.html, journal.json.** The summary: environment (CETES, USD/MXN,
+  SPY, VIX, geopolitical risk, bitcoin), what each rule says today with its test, years with data / needed and
+  chance of beating CETES, the profiles against CETES of the same months, what changed in the week, coming dates
+  (Banxico from its official yearly PDF calendar, the Fed from federalreserve.gov, dividend windows) and a
+  checklist. Times in Mexico City (UTC-6).
+- **Decision journal.** Once per Mexico City day: the base rules' mixes, SPY, the crypto verdicts and the prices
+  to score them. Each day is scored 1 and 3 months later in pesos against CETES of the same days (CETES accrues
+  rate x days / 365, calculation); crypto confirmations at 10 days against all coins. A day with a missing
+  price is not stored. It starts on its first run and is never filled backwards.
+- A source that fails keeps the previous data and is listed on the page; the calendars refresh once a month.
+
 ## Alerts by Telegram and email (`notify.py`)
 
 Runs at the end of every scheduled panel build. Each thing is sent once:
