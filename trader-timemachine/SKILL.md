@@ -795,6 +795,18 @@ without leverage, so both are the plain risk-parity mix: 6.02 % a year, worst dr
 (Medio) and 5.65 % / -9.8 % (Alto) fixed (t 0.39 and 0.20). Much less risk for the same return, but no edge
 proven, and CETES did 8.47 % a year over the same months: no profile beat it.
 
+## Look-ahead check (`lookahead.py`)
+
+Once a month, in the panel run (lookahead.json, shown on confianza.html): does any rule use data it could not
+have had on the day it decided? Each calculation is run again with the data CUT at an earlier date and compared
+with the full-data answer for that date (the idea of freqtrade's lookahead analysis, reimplemented):
+the 17 crypto layers on sampled days (coin and context prices deleted after the day), the learned weights and
+thresholds with the out-of-sample rows deleted, the crypto trades re-run on cut data, the base rules' decision
+at the close of a month against the "next month" decision of a study cut there, the risk-parity mix for the next
+month, and the insider log's entry after the filing day. A check that differs is listed with the day and the
+values and leaves a warning on the run page; nothing is corrected silently. Planted leaks (a centred 50-day
+average, next month's momentum) are caught in the tests. First run, 2026-12-16: 0 differences in all six.
+
 ## Savings plan with inflation and contributions (`plan_panel.py`)
 
 `plan.html`: what $1,000 a month (rising with inflation, so the same in pesos of today) or $100,000 once became
