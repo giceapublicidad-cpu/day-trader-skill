@@ -780,6 +780,22 @@ Two pages and a journal, rebuilt every 4 hours after the other pages (step "Deci
   price is not stored. It starts on its first run and is never filled backwards.
 - A source that fails keeps the previous data and is listed on the page; the calendars refresh once a month.
 
+## Savings plan with inflation and contributions (`plan_panel.py`)
+
+`plan.html`: what $1,000 a month (rising with inflation, so the same in pesos of today) or $100,000 once became
+or could become, in pesos of today, for CETES, the S&P 500 in pesos, NAFTRAC, the base rules (base.json, from
+2009) and the fund profiles (confidence.json, from 2018). Inflation is the INPC general index from Banxico's
+SIE API (series SP1, BANXICO_TOKEN), read at most once a month and kept in plan.json.
+
+- What really happened: starting 1, 3, 5, 10 and 15 years ago, month by month, to the last month.
+- What could happen in 1, 3, 5 and 10 years: 10,000 paths of 12-month blocks, the same blocks for every option
+  and for inflation; median, 1 in 10 worst and best, chance of ending with less purchasing power than what was
+  put in, chance of beating CETES.
+- Results scale with the amount. Taxes are not counted; the history starts in March 2009, after the 2008 drop,
+  which flatters stocks.
+- 2026-12-16 (calculation): inflation 3.9 % in 12 months, 4.3 % a year since 2009. $1,000 a month for the last
+  10 years: CETES $142,382, S&P 500 in pesos $198,477, NAFTRAC $156,992 of today, for $120,000 put in.
+
 ## Alerts by Telegram and email (`notify.py`)
 
 Runs at the end of every scheduled panel build. Each thing is sent once:
