@@ -491,7 +491,7 @@ def render(log, now):
             "<p class='sub'><a href='index.html'>Panel cripto</a> · <b>Acciones: compras de directivos</b> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a></p>",
             "<h1>Acciones: compras de directivos</h1>",
             "<div class='sub'>Generado %s · formularios 4 de la SEC leídos desde %s · %d empresas grandes vigiladas</div>"
-            % (e(now.strftime("%Y-%m-%d %H:%M UTC")), e(started), len(log["pool"]["symbols"])),
+            % (e(db.mx_time(now)), e(started), len(log["pool"]["symbols"])),
             "<div class='card warn'><b>En observación, no es una señal de compra validada en vivo.</b> En el backtest "
             "(2017 a 2026, %s compras en empresas grandes) las acciones superaron al mercado en <b>%+.2f %%</b> a 20 "
             "sesiones y <b>%+.2f %%</b> a 60, ya descontados los costos; pero fallaron en 2017, 2019 y 2020. Este "

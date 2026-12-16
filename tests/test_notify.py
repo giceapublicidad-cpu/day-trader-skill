@@ -195,5 +195,61 @@ class Watchdog(unittest.TestCase):
         self.assertIn("No se encontró", nt.stale(None, now, 9))
         self.assertIn("No se pudo leer", nt.stale({"created_at": "ayer"}, now, 9))
 
+class Reliability(unittest.TestCase):
+    def setUp(self):
+        self.saved = {k: os.environ.pop(k) for k in KEYS if k in os.environ}
+        self.d = tempfile.mkdtemp()
+        self.state = os.path.join(self.d, "alerts-state.json")
+
+    def tearDown(self):
+        for k in KEYS:
+            os.environ.pop(k, None)
+        os.environ.update(self.saved)
+        shutil.rmtree(self.d)
+
+    def test_channels_name_what_is_missing_without_values(self):
+        ch = nt.channels()
+        self.assertEqual((ch["telegram"], ch["email"]), (0, 0))
+        self.assertEqual(ch["missing"], ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_IDS"])
+        os.environ.update({"TELEGRAM_BOT_TOKEN": "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ", "TELEGRAM_CHAT_IDS": "1, 2"})
+        self.assertEqual(nt.channels()["telegram"], 2)
+        self.assertEqual(nt.describe(nt.channels()), "Telegram (2 chats)")
+
+    def test_a_test_without_channels_fails_visibly(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(nt.main(["--test"]), 1)
+        self.assertIn("::error", out.getvalue())
+        self.assertIn("TELEGRAM_BOT_TOKEN", out.getvalue())
+
+    def test_a_run_without_channels_warns(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            nt.main(["--site", self.d, "--state", self.state, "--now", "2026-12-02 01:00"])
+        self.assertIn("::warning", out.getvalue())
+        self.assertIn("Sent \"Resumen diario\" to no channel", out.getvalue())
+
+    def test_partial_failure_once_a_day_per_step(self):
+        msgs = []
+        out = io.StringIO()
+        with redirect_stdout(out):
+            new, _ = nt.partial(["funds"], self.state, datetime.datetime(2026, 12, 2, 7, 0), dry_run=False)
+            self.assertEqual(new, ["funds"])
+            new, _ = nt.partial(["funds", "summary"], self.state, datetime.datetime(2026, 12, 2, 11, 0))
+            self.assertEqual(new, ["summary"])
+            new, _ = nt.partial(["funds"], self.state, datetime.datetime(2026, 12, 2, 23, 0))
+            self.assertEqual(new, [])                    # 17:00 in Mexico City: still the same day
+            new, _ = nt.partial(["funds"], self.state, datetime.datetime(2026, 12, 3, 7, 0))
+            self.assertEqual(new, ["funds"])
+            self.assertEqual(nt.main(["--partial", "", "--state", self.state]), 0)
+        self.assertIn("Step failed", out.getvalue())
+        with open(self.state, encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["partial"], {"funds": "2026-12-03", "summary": "2026-12-02"})
+
+    def test_summary_in_mexico_city_time(self):
+        t = nt.summary_text(None, None, datetime.datetime(2026, 12, 16, 0, 40))
+        self.assertIn("2026-12-15 18:40 (hora de Ciudad de México)", t)
+
+
 if __name__ == "__main__":
     unittest.main()

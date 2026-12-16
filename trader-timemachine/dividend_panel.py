@@ -251,7 +251,7 @@ def render(doc, now):
         " · <a href='base.html'>Capa base</a> · <b>Dividendos</b> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a></p>",
         "<h1>Dividendos en México: calendario y registro en papel</h1>",
         "<div class='sub'>Actualizado %s · cierres hasta %s · se revisa una vez al día</div>"
-        % (e(now.strftime("%Y-%m-%d %H:%M UTC")), e(fecha(today - datetime.timedelta(days=1)))),
+        % (e(db.mx_time(now)), e(fecha(today - datetime.timedelta(days=1)))),
         "<div class='card'><b>La regla.</b> Comprar al cierre del último día con derecho a un dividendo ordinario de "
         "%.0f %% del precio o más (el día hábil antes de la fecha ex) y vender %d días después. En 10 años de prueba "
         "(%s), con el capital en 4 partes y el resto en CETES: <b>%.1f %% al año</b> contra %.1f %% de CETES; peor año "

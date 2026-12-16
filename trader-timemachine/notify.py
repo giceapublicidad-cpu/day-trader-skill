@@ -18,6 +18,7 @@ What it sends, each thing once (the state file remembers what went out):
   summary   once a day on the first run after 00:00 UTC (the crypto day's close): verdicts, new
             purchases, geopolitical risk, the forward record
   failure   with --failure, when the scheduled run breaks
+  partial   with --partial STEPS, when a step that does not stop the panel fails (once a day per step)
 The first run, with no state, records the signals already there WITHOUT sending them, so nobody gets a
 flood; it still sends the day's summary (one message).
 
@@ -45,6 +46,9 @@ VERDICT_ES = {"CONFIRM": "CONFIRMAR", "WAIT": "ESPERAR", "REJECT": "RECHAZAR"}
 ROLE_ES = {"ceo_cfo": "CEO/CFO", "officer": "directivo", "director": "consejero", "owner": "accionista 10 %"}
 FOOT = "No es asesoría financiera. Revisa el panel antes de decidir."
 DEFAULT_URL = "https://giceapublicidad-cpu.github.io/day-trader-skill/"
+MX_OFFSET = datetime.timedelta(hours=-6)          # Mexico City, UTC-6 all year
+STEP_ES = {"funds": "páginas de fondos", "summary": "resumen para decidir y pruebas de confianza",
+           "alerts": "alertas"}
 
 
 def _load_json(path):
@@ -192,7 +196,7 @@ def dividend_alerts(div, today):
 
 
 def summary_text(dash, log, now, base=None, div=None):
-    lines = ["📊 Resumen diario · %s" % now.strftime("%Y-%m-%d %H:%M UTC")]
+    lines = ["📊 Resumen diario · %s (hora de Ciudad de México)" % (now + MX_OFFSET).strftime("%Y-%m-%d %H:%M")]
     if dash:
         counts = {}
         for c in dash.get("coins", []):
@@ -330,13 +334,45 @@ def send_email(subject, text, smtp_factory=None):
     return []
 
 
+def channels():
+    """What is configured, without revealing it: {"telegram": number of chats, "email": number of addresses}.
+    A channel missing a piece counts as 0 and the missing pieces are named."""
+    tg = len(env_list("TELEGRAM_CHAT_IDS")) if os.environ.get("TELEGRAM_BOT_TOKEN", "").strip() else 0
+    em = len(env_list("ALERT_EMAILS")) if all(os.environ.get(k, "").strip() for k in
+                                              ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")) else 0
+    missing = []
+    if not tg:
+        missing += [k for k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_IDS") if not os.environ.get(k, "").strip()]
+    return {"telegram": tg, "email": em, "missing": missing}
+
+
+def describe(ch):
+    parts = []
+    if ch["telegram"]:
+        parts.append("Telegram (%d chat%s)" % (ch["telegram"], "" if ch["telegram"] == 1 else "s"))
+    if ch["email"]:
+        parts.append("email (%d address%s)" % (ch["email"], "" if ch["email"] == 1 else "es"))
+    return " and ".join(parts) or "no channel"
+
+
 def deliver(subject, text, dry_run=False, say=print):
     url = os.environ.get("PANEL_URL") or DEFAULT_URL
     body = "%s\nPanel: %s\n%s" % (text.rstrip(), url, FOOT)
     if dry_run:
         say("---- %s\n%s" % (subject, body))
         return []
-    return send_telegram(body) + send_email(subject, body)
+    ch = channels()
+    errors = send_telegram(body) + send_email(subject, body)
+    tg_bad = sum(1 for x in errors if x.startswith("telegram"))
+    em_bad = sum(1 for x in errors if x.startswith("email"))
+    ok = dict(ch, telegram=max(0, ch["telegram"] - tg_bad), email=0 if em_bad else ch["email"])
+    say("Sent \"%s\" to %s%s." % (subject, describe(ok), "; %d failed" % len(errors) if errors else ""))
+    return errors
+
+
+def warn(text):
+    """A yellow annotation on the GitHub run page (plain text elsewhere)."""
+    print("::warning title=Alertas::%s" % text.replace("\n", " "))
 
 
 def stale(dash, now, hours):
@@ -391,6 +427,9 @@ def run(site, state_path, now, dry_run=False, say=print):
     new += [(k, t) for k, t in insider_alerts(log) if k not in sent]
     new += [(k, t) for k, t in dividend_alerts(div, now.date()) if k not in sent]
     errors = []
+    ch = channels()
+    if not dry_run and not ch["telegram"] and not ch["email"]:
+        warn("No alert channel is configured (missing: %s): nothing is sent." % ", ".join(ch["missing"]))
     if first:
         say("First run: %d existing signals recorded, none sent." % len(new))
     else:
@@ -420,6 +459,29 @@ def run(site, state_path, now, dry_run=False, say=print):
     return {"new": 0 if first else len(new), "recorded": len(new), "errors": errors, "first": first}
 
 
+def partial(steps, state_path, now, dry_run=False):
+    """Notice for steps that failed without stopping the panel (continue-on-error). Each step at most once a
+    Mexico City day; the state file remembers it."""
+    state = _load_json(state_path) or {"sent": [], "last_summary": None}
+    day = (now + MX_OFFSET).date().isoformat()
+    done = state.get("partial") or {}
+    new = [x for x in steps if done.get(x) != day]
+    errors = []
+    if new:
+        names = ", ".join(STEP_ES.get(x, x) for x in new)
+        errors = deliver("⚠️ Parte del panel falló", "⚠️ La actualización terminó, pero falló: %s.\nEsas páginas "
+                         "muestran su versión anterior; lo demás está al día. Revisa la pestaña Actions de GitHub. "
+                         "(Se avisa una vez al día por cada parte.)" % names, dry_run)
+        for x in new:
+            done[x] = day
+        state["partial"] = done
+        with open(state_path, "w", encoding="utf-8") as fh:
+            json.dump(state, fh, indent=1)
+    for x in steps:
+        warn("Step failed: %s" % STEP_ES.get(x, x))
+    return new, errors
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Alerts by Telegram and email (trader-timemachine).")
     ap.add_argument("--site", default="trader/site")
@@ -430,6 +492,7 @@ def main(argv=None):
     ap.add_argument("--watchdog", metavar="HOURS", type=float,
                     help="send a notice if the published panel (--site) is older than HOURS")
     ap.add_argument("--samples", action="store_true", help="send one EXAMPLE of each alert from today's data")
+    ap.add_argument("--partial", metavar="STEPS", help="comma-separated steps that failed without stopping the run")
     ap.add_argument("--now")
     a = ap.parse_args(argv)
     now = (datetime.datetime.strptime(a.now, "%Y-%m-%d %H:%M") if a.now
@@ -442,19 +505,31 @@ def main(argv=None):
     elif a.failure:
         errors = deliver("⚠️ Fallo del panel", "⚠️ La actualización automática falló: %s\nEl panel muestra la "
                          "última versión buena. Revisa la pestaña Actions de GitHub." % a.failure, a.dry_run)
+    elif a.partial is not None:
+        steps = [x.strip() for x in a.partial.split(",") if x.strip()]
+        new, errors = partial(steps, a.state, now, a.dry_run) if steps else ([], [])
+        print("Partial failure: %s; notice sent for %s." % (", ".join(steps) or "none", ", ".join(new) or "none"))
     elif a.samples:
         errors = []
         for subject, text in sample_messages(_load_json(os.path.join(a.site, "dashboard.json")),
                                              _load_json(os.path.join(a.site, "insider-log.json")), now):
             errors += deliver(subject, text, a.dry_run)
     elif a.test:
+        ch = channels()
+        if not a.dry_run and not ch["telegram"] and not ch["email"]:
+            print("::error title=Alertas::No alert channel is configured (missing: %s)." % ", ".join(ch["missing"]))
+            return 1
         errors = deliver("Prueba de alertas", "✅ Prueba: las alertas del panel llegan a este canal.", a.dry_run)
+        for x in errors:
+            print("::error title=Alertas::%s" % x)
+        return 1 if errors else 0                        # a failed test must show as failed
     else:
         res = run(a.site, a.state, now, a.dry_run)
         print("Alerts: %d sent, %d recorded%s." % (res["new"], res["recorded"], " (first run)" if res["first"] else ""))
         errors = res["errors"]
-    for e in errors:
-        print("notify.py: %s" % e, file=sys.stderr)
+    for x in errors:
+        print("notify.py: %s" % x, file=sys.stderr)
+        warn(x)
     return 0                                             # an alert that fails must not fail the panel
 
 

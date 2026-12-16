@@ -121,7 +121,7 @@ def render(doc, now):
         "directivos</a> · <b>Capa base</b> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a></p>",
         "<h1>Capa base: dónde tener el dinero en pesos</h1>",
         "<div class='sub'>Decisión para %s · con cierres hasta %s · generado %s · se actualiza una vez al mes</div>"
-        % (e(month), e(month_es(n["data_through"])), e(now.strftime("%Y-%m-%d %H:%M UTC"))),
+        % (e(month), e(month_es(n["data_through"])), e(db.mx_time(now))),
         "<h2>La decisión del mes</h2><div class='grid'>",
         "<div class='card'><p><b>Tendencia en 4 activos</b> <span class='badge ok'>la más tranquila</span></p>"
         "<p style='font-size:18px'><b>%s</b></p><p class='sub'>S&amp;P 500, bonos, oro y materias primas, 25 %% "

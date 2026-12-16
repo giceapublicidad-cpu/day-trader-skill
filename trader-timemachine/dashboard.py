@@ -128,6 +128,19 @@ def build(get, now, risk_pct=0.5, max_open=3):
 
 # ---------------------------------------------------------------- html
 
+MX_OFFSET = datetime.timedelta(hours=-6)        # Mexico City: UTC-6 all year (no daylight saving since 2022)
+
+
+def mx_time(utc):
+    """A UTC datetime, or the 'YYYY-MM-DD HH:MM UTC' text the pages store, in Mexico City time."""
+    if isinstance(utc, str):
+        try:
+            utc = datetime.datetime.strptime(utc, "%Y-%m-%d %H:%M UTC")
+        except ValueError:
+            return utc
+    return (utc.replace(tzinfo=None) + MX_OFFSET).strftime("%Y-%m-%d %H:%M") + " (hora de Ciudad de México)"
+
+
 def e(x):
     return html.escape(str(x))
 
@@ -300,8 +313,10 @@ def render(d):
     out = ["<div class='tdash'><style>%s</style>" % CSS,
            "<p class='sub'><b>Panel cripto</b> · <a href='acciones.html'>Acciones: compras de directivos</a> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a></p>",
            "<h1>Panel cripto: capas y señales</h1>",
-           "<div class='sub'>Generado %s · datos hasta %s · 14 criptomonedas · velas diarias de Yahoo Finance</div>"
-           % (e(d["created_at"]), e(d["data_through"])),
+           "<div class='sub'>Generado %s · datos hasta %s (la vela diaria cierra a las 18:00 de Ciudad de México; "
+           "las señales cambian una vez al día, las demás actualizaciones refrescan precios) · 14 criptomonedas · velas "
+           "diarias de Yahoo Finance</div>"
+           % (e(mx_time(d["created_at"])), e(d["data_through"])),
            "<div class='card'>%s Bitcoin está %s de su media de 50 días (%s USD).</div>"
            % (head, "por encima" if d["btc_trend"]["above_50"] else "por debajo", money(d["btc_trend"]["price"])),
            "<h2>Señales de hoy</h2><div class='card tbl'><table><tr><th>Activo</th><th>Veredicto</th><th>Puntuación</th>"
