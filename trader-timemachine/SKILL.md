@@ -780,6 +780,21 @@ Two pages and a journal, rebuilt every 4 hours after the other pages (step "Deci
   price is not stored. It starts on its first run and is never filled backwards.
 - A source that fails keeps the previous data and is listed on the page; the calendars refresh once a month.
 
+## Risk-parity fund profiles (`riskparity.py`)
+
+Run by confidence.py; shown on perfiles.html and confianza.html. Hypothesis written before any result: at the
+same volatility as each fixed profile, a risk-parity mix of the 4 fund categories (Deuda, Mixto / deuda larga,
+Dólar/internacional, Renta variable; all the paper record's funds in each, equal parts) has a higher return and
+a smaller worst drop, with t >= 2 on the monthly difference. Every month, with only the 36 months before it:
+equal-risk-contribution weights, then the share of that mix (the rest in Deuda) whose volatility matches the
+fixed profile over those months; no leverage; applied to the next month.
+
+Result, 2021-02 to 2026-11, 70 months (calculation): average weights Deuda 75 %, Mixto 11 %, Dólar 8 %, Renta
+variable 6 %. Bajo 6.11 % a year against 6.25 % fixed (t -0.43); Medio and Alto cannot reach their volatility
+without leverage, so both are the plain risk-parity mix: 6.02 % a year, worst drop -0.3 %, against 5.82 % / -2.3 %
+(Medio) and 5.65 % / -9.8 % (Alto) fixed (t 0.39 and 0.20). Much less risk for the same return, but no edge
+proven, and CETES did 8.47 % a year over the same months: no profile beat it.
+
 ## Savings plan with inflation and contributions (`plan_panel.py`)
 
 `plan.html`: what $1,000 a month (rising with inflation, so the same in pesos of today) or $100,000 once became

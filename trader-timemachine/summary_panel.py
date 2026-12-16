@@ -749,6 +749,7 @@ def render_confidence(docs, conf, journal):
                     "fondos que existen hoy.</p>" % (e(mes(pr["from"])), e(mes(pr["to"]))))
         body.append(table(heads + ["Le gana a CETES<br><span class='sub'>1 año</span>", "10 años",
                                    "Peor caída en 10 años<br><span class='sub'>5 % de los casos</span>"], rows))
+    body += fp.render_risk_parity(conf.get("risk_parity"))
     il = conf.get("insider") or {}
     if il.get("n", 0) >= 3:
         body.append("<h2>Compras de directivos, en vivo</h2><div class='card'>Desde el %s: %d compras ya cumplieron 20 "

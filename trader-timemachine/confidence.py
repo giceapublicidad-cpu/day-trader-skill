@@ -31,6 +31,12 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import importlib.util
+
+_spec = importlib.util.spec_from_file_location("cf_riskparity", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                           "riskparity.py"))
+rpm = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rpm)
 
 UA = "day-trader-skill research (stdlib)"
 NORMAL = statistics.NormalDist()
@@ -307,6 +313,36 @@ def profile_tests(prof, cetes, sims=SIMS):
 
 # ---------------------------------------------------------------- build
 
+def fund_categories(fondos):
+    """{category: {symbol: 1}} for the paper record's funds (the same funds as the profiles)."""
+    start = (fondos.get("paper") or {}).get("start") or {}
+    returns = fondos.get("returns") or {}
+    cat = {"%s|%s" % (r["op"], r["fund"]): r.get("cat") for r in returns.get("rows") or []}
+    series = returns.get("series") or {}
+    out = {}
+    for sym in sorted(set(x for g in start.values() for x in g)):
+        v = series.get(sym) or {}
+        name = v.get("name")
+        fund = name.split()[0] if name and " " in name else sym[:-3]
+        c = cat.get("%s|%s" % (v.get("op"), fund))
+        if c:
+            out.setdefault(c, {})[sym] = 1
+    return out
+
+
+def risk_parity_tests(cats, prof, cetes, sims=SIMS):
+    rp = rpm.walk_forward(cats, prof, cetes)
+    if not rp:
+        return None
+    months = rp.pop("months_list")
+    series = {n: dict(zip(months, rp["profiles"][n].pop("series"))) for n in rp["profiles"]}
+    for n, ser in series.items():
+        rp["profiles"][n]["luck"] = luck_test([ser[m] - cetes[m] for m in months], 12)
+    rp["monte_carlo"] = block_monte_carlo(dict(series, cetes={m: cetes[m] for m in months}), months,
+                                          horizons=(12, 36), sims=sims)
+    return rp
+
+
 def build(prev, docs, today, fetch=yahoo_monthly, log=print, sims=SIMS):
     """docs: {"base": ..., "dashboard": ..., "insider": ..., "fondos": ...}. The fund prices are fetched only
     when fondos.json has a new build date (or none were stored); otherwise the stored series are reused."""
@@ -325,9 +361,10 @@ def build(prev, docs, today, fetch=yahoo_monthly, log=print, sims=SIMS):
     out["insider"] = insider_live(docs.get("insider"))
     cetes = monthly_returns((base.get("curves") or {}).get("cetes") or [])
     groups = prev.get("fund_groups")
+    cats = prev.get("fund_cats")
     built = fondos.get("built")
     start = (fondos.get("paper") or {}).get("start") or {}
-    if start and cetes and (not groups or prev.get("funds_built") != built):
+    if start and cetes and (not groups or not cats or prev.get("funds_built") != built):
         syms = sorted(set(s for g in start.values() for s in g))
         log("confidence: fetching monthly prices of %d funds" % len(syms))
         prices, missing = {}, 0
@@ -341,13 +378,19 @@ def build(prev, docs, today, fetch=yahoo_monthly, log=print, sims=SIMS):
             out["problems"].append("precios de fondos: %d de %d sin respuesta de Yahoo" % (missing, len(syms)))
         if prices and missing <= len(syms) // 4:
             groups = group_series(start, prices, max(cetes))
+            cats = group_series(fund_categories(fondos), prices, max(cetes))
             out["funds_built"] = built
         else:
             out["funds_built"] = prev.get("funds_built")
     else:
         out["funds_built"] = prev.get("funds_built")
     out["fund_groups"] = groups or {}
+    out["fund_cats"] = cats or {}
     out["profiles"] = profile_tests(profile_series(groups or {}), cetes, sims) if groups else None
+    try:
+        out["risk_parity"] = risk_parity_tests(cats or {}, profile_series(groups or {}), cetes, sims) if groups else None
+    except (ValueError, ZeroDivisionError, KeyError, TypeError) as ex:
+        out["problems"].append("paridad de riesgo: %s" % ex)
     return out
 
 

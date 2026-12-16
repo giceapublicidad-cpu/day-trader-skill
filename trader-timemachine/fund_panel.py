@@ -780,6 +780,7 @@ def render_profiles(doc, cetes):
                         "%s %d %%" % (n, (mc.get(n) or {}).get("120", {}).get("beat_pct", 0)) for n, _ in fr.PROFILES
                         if n in mc)) or "n/d"))
         body.append(table(heads, trs))
+    body += render_risk_parity(cetes.get("risk_parity"))
     pp = doc.get("paper") or {}
     hist = pp.get("history") or []
     trs = ["<tr><td class='l'>%s</td>%s</tr>" % (e(fecha(h["date"])), "".join(
@@ -797,6 +798,48 @@ def render_profiles(doc, cetes):
                 "una fuente oficial.</li><li>Valmex y las operadoras que rechazan consultas automáticas tienen datos "
                 "incompletos (ver arriba).</li></ul></div>" + DISCLAIMER)
     return shell("perfiles.html", "Fondos: riesgo y perfiles", body)
+
+
+def render_risk_parity(rp):
+    if not rp:
+        return []
+    out = ["<h3>Los mismos perfiles con paridad de riesgo (prueba fuera de muestra)</h3><p class='sub'>Hipótesis "
+           "escrita antes de ver resultados: con la <b>misma volatilidad</b> que cada perfil fijo, repartir el riesgo "
+           "en partes iguales entre las 4 categorías (deuda, mixto / deuda larga, dólar/internacional, renta "
+           "variable) da más rendimiento y una peor caída menor, con t de la diferencia mensual de 2 o más. Cada mes, "
+           "solo con los 36 meses anteriores: se calculan los pesos para que cada categoría aporte el mismo riesgo y "
+           "la parte de esa mezcla (el resto en deuda) que iguala la volatilidad del perfil fijo; sin "
+           "apalancamiento. Se aplica al mes siguiente. Cálculo con los mismos fondos que el registro en papel.</p>"]
+    trs = []
+    for n, x in rp["profiles"].items():
+        ok = x["verdict"] == "WORKS"
+        trs.append("<tr><td class='l'><b>%s</b></td><td class='num'>%s<br><span class='sub'>vol %s · caída %s</span></td>"
+                   "<td class='num'>%s<br><span class='sub'>vol %s · caída %s</span></td><td class='num'>%s</td>"
+                   "<td class='num'>%.2f</td><td class='l'><span class='badge %s'>%s</span></td></tr>"
+                   % (e(n), p(x["rp"]["year_pct"], 2), p(x["rp"]["vol_pct"], 1), p(x["rp"]["drop_pct"], 1),
+                      p(x["fixed"]["year_pct"], 2), p(x["fixed"]["vol_pct"], 1), p(x["fixed"]["drop_pct"], 1),
+                      p(x["cetes_year_pct"], 2), x["t_vs_fixed"], "ok" if ok else "wait",
+                      "FUNCIONA" if ok else "SIN VENTAJA COMPROBADA"))
+    out.append(table(["Perfil", "Paridad de riesgo<br><span class='sub'>por año</span>",
+                      "Perfil fijo<br><span class='sub'>por año</span>", "CETES<br><span class='sub'>por año</span>",
+                      "t de la diferencia", "¿Pasó la prueba?"], trs))
+    capped = [n for n, x in rp["profiles"].items() if x["reached_target_pct"] < 50]
+    out.append("<p class='sub'>%s a %s (%d meses). Pesos promedio de la paridad de riesgo: %s.%s Ningún perfil, fijo o "
+               "con paridad de riesgo, le ganó a CETES en este periodo.</p>"
+               % (e(mes_txt(rp["from"])), e(mes_txt(rp["to"])), rp["months"],
+                  e(", ".join("%s %s" % (c.lower(), p(100 * w, 0)) for c, w in rp["weights_avg"].items())),
+                  e(" %s: la mezcla con paridad de riesgo es menos volátil que su objetivo y, sin apalancamiento, no lo "
+                    "alcanza; por eso son la misma mezcla, con mucho menos riesgo que el perfil fijo." % " y ".join(capped))
+                  if capped else ""))
+    now = rp.get("now") or {}
+    if now.get("profiles"):
+        cats = list(now["weights"])
+        trs = ["<tr><td class='l'><b>%s</b></td>%s</tr>" % (e(n), "".join(
+            "<td class='num'>%s</td>" % p(100 * w[c], 0) for c in cats)) for n, w in now["profiles"].items()]
+        out.append("<p class='sub'>Lo que diría la regla para el mes siguiente a %s (cálculo de la regla, no una "
+                   "recomendación):</p>" % e(mes_txt(now["based_on"])))
+        out.append(table(["Perfil"] + [e(c) for c in cats], trs))
+    return out
 
 
 # ---------------------------------------------------------------- main
@@ -827,7 +870,9 @@ def cetes_ref(site):
         pass
     try:
         with open(os.path.join(site, "confidence.json"), encoding="utf-8") as fh:
-            out["history"] = json.load(fh).get("profiles") or None
+            conf = json.load(fh)
+        out["history"] = conf.get("profiles") or None
+        out["risk_parity"] = conf.get("risk_parity") or None
     except (OSError, ValueError, AttributeError):
         pass
     return out
