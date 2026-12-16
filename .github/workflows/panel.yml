@@ -60,6 +60,15 @@ jobs:
           command -v pdftotext > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null)
           git show origin/panel:fondos.json > site/fondos.json 2>/dev/null || rm -f site/fondos.json
           python3 trader-timemachine/fund_panel.py --site site
+      - name: Decision summary (resumen.html), confidence tests (confianza.html) and decision journal
+        # confidence.json and journal.json live on the panel branch: restore them before the run.
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          git show origin/panel:confidence.json > site/confidence.json 2>/dev/null || rm -f site/confidence.json
+          git show origin/panel:journal.json > site/journal.json 2>/dev/null || rm -f site/journal.json
+          python3 trader-timemachine/confidence.py --site site
+          python3 trader-timemachine/summary_panel.py --site site
       - name: Alerts (Telegram and email)
         # Recipients and credentials are repository secrets; a channel without them is skipped.
         env:

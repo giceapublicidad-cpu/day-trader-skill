@@ -152,6 +152,8 @@ python3 trader-timemachine/base_panel.py --site trader/site             # base.h
 python3 trader-timemachine/dividends.py --html dividendos.html            # dividend capture after Mexican taxes and fees
 python3 trader-timemachine/dividend_panel.py --site trader/site         # dividendos.html: seasonal calendar + paper ledger
 python3 trader-timemachine/fund_panel.py --site trader/site             # fondos/carteras/comisiones/perfiles.html: Mexican mutual funds
+python3 trader-timemachine/confidence.py --site trader/site            # confidence.json: luck test, Monte Carlo, shuffle
+python3 trader-timemachine/summary_panel.py --site trader/site         # resumen.html + confianza.html + decision journal
 python3 trader-timemachine/context.py climate                           # what followed each market scare
 python3 trader-timemachine/textsignals.py backtest                      # what the 10-Ks say, as factors
 python3 trader-timemachine/macro.py backtest                            # policy, geopolitics, news, yield curve
