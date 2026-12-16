@@ -76,6 +76,37 @@ def coin_context(b):
             "rsi": round(p["rsi"][i], 1) if p["rsi"][i] is not None else None}
 
 
+def data_check(series, now):
+    """Is every coin's last bar the last FINISHED crypto day (the day before, in UTC)? -> {"expected",
+    "behind": {symbol: last date}, "yahoo_empty": [dates Yahoo listed without a close]} (behind empty = fine)."""
+    expected = (now.date() - datetime.timedelta(days=1)) if hasattr(now, "date") else None
+    behind, empty = {}, set()
+    for s, b in sorted(series.items()):
+        if not b.get("d"):
+            continue
+        if expected and b["d"][-1] < expected:
+            behind[s] = b["d"][-1].isoformat()
+            empty.update(d.isoformat() for d in b.get("empty_after") or [])
+    return {"expected": expected.isoformat() if expected else None, "behind": behind, "yahoo_empty": sorted(empty)}
+
+
+def data_note(chk, total):
+    """Spanish warning for the page and the alerts, or None when the data is up to date."""
+    if not chk or not chk.get("behind"):
+        return None
+    exp = chk["expected"]
+    syms = sorted(chk["behind"])
+    names = ", ".join(x.replace("-USD", "") for x in syms[:8]) + ("..." if len(syms) > 8 else "")
+    last = min(chk["behind"].values())
+    who = "todas las criptomonedas" if len(syms) >= total else "%d de %d criptomonedas (%s)" % (len(syms), total, names)
+    if exp in (chk.get("yahoo_empty") or []):
+        why = "Yahoo Finance publicó la vela del %s vacía, sin precio de cierre," % exp
+    else:
+        why = "Yahoo Finance todavía no publica la vela del %s" % exp
+    return ("%s para %s. Las señales usan el último cierre completo (%s); el panel no inventa el dato que falta y se "
+            "pondrá al día solo cuando Yahoo lo complete." % (why, who, last))
+
+
 def build(get, now, risk_pct=0.5, max_open=3):
     ctx = ly.load_context(lambda s: get(s, "10y"))
     series, failed = {}, {}
@@ -123,6 +154,7 @@ def build(get, now, risk_pct=0.5, max_open=3):
         "btc_trend": {"above_50": bool(ctx["btc"].c[-1] > (ctx["btc"].s50[-1] or 0)),
                       "price": round(ctx["btc"].c[-1], 2)},
         "coins": coins, "confirm": [r["symbol"] for r in confirm], "failed": failed,
+        "data_check": data_check(series, now),
     }
 
 
@@ -317,6 +349,8 @@ def render(d):
            "las señales cambian una vez al día, las demás actualizaciones refrescan precios) · 14 criptomonedas · velas "
            "diarias de Yahoo Finance</div>"
            % (e(mx_time(d["created_at"])), e(d["data_through"])),
+           ("<div class='card warn'><b>Datos atrasados.</b> %s</div>" % e(data_note(d.get("data_check"), len(d["coins"])))
+            if data_note(d.get("data_check"), len(d["coins"])) else ""),
            "<div class='card'>%s Bitcoin está %s de su media de 50 días (%s USD).</div>"
            % (head, "por encima" if d["btc_trend"]["above_50"] else "por debajo", money(d["btc_trend"]["price"])),
            "<h2>Señales de hoy</h2><div class='card tbl'><table><tr><th>Activo</th><th>Veredicto</th><th>Puntuación</th>"

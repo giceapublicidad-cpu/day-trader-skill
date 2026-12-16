@@ -190,20 +190,25 @@ def bars_from_chart(text, sym, now_utc):
     # stocks and cash indices close in the afternoon; futures and fx reopen the same evening and
     # crypto never closes, so their bar for today is always still moving
     keep_today = asset_class(sym) in ("stock", "index") and local_now.hour >= 18
-    rows = {}
+    rows, empty = {}, set()
     for i, t in enumerate(ts):
         vals = [(q.get(k) or [None] * len(ts))[i] if i < len(q.get(k) or []) else None
                 for k in ("open", "high", "low", "close", "volume")]
         o, h, l, c, v = vals
-        if t is None or None in (o, h, l, c) or c <= 0:
+        if t is None:
             continue
         d = (datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=int(t) + off)).date()
         if d > today or (d == today and not keep_today):
             continue
+        if None in (o, h, l, c) or c <= 0:
+            empty.add(d)                         # Yahoo listed a finished day without a price
+            continue
         rows[d] = (float(o) if o > 0 else float(c), float(h), float(l), float(c), float(v or 0))
     ds = sorted(rows)
     return {"d": ds, "o": [rows[d][0] for d in ds], "h": [rows[d][1] for d in ds], "l": [rows[d][2] for d in ds],
-            "c": [rows[d][3] for d in ds], "v": [rows[d][4] for d in ds]}
+            "c": [rows[d][3] for d in ds], "v": [rows[d][4] for d in ds],
+            # finished days after the last good bar that Yahoo listed with no close (a gap it may fill later)
+            "empty_after": sorted(d for d in empty if not ds or d > ds[-1])}
 
 
 # ---------------------------------------------------------------- indicators (lists aligned with the bars)
