@@ -154,6 +154,7 @@ python3 trader-timemachine/dividend_panel.py --site trader/site         # divide
 python3 trader-timemachine/fund_panel.py --site trader/site             # fondos/carteras/comisiones/perfiles.html: Mexican mutual funds
 python3 trader-timemachine/confidence.py --site trader/site            # confidence.json: luck test, Monte Carlo, shuffle
 python3 trader-timemachine/summary_panel.py --site trader/site         # resumen.html + confianza.html + decision journal
+python3 trader-timemachine/plan_panel.py --site trader/site            # plan.html: savings plan in pesos of today (INPC)
 python3 trader-timemachine/context.py climate                           # what followed each market scare
 python3 trader-timemachine/textsignals.py backtest                      # what the 10-Ks say, as factors
 python3 trader-timemachine/macro.py backtest                            # policy, geopolitics, news, yield curve

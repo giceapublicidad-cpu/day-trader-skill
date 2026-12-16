@@ -58,7 +58,8 @@ ES_MONTHS = [m.capitalize() for m in MESES]
 NAMES = {"permanent": "Capa base: permanente", "dual_momentum": "Capa base: momento dual",
          "trend_4": "Capa base: tendencia", "inverse_vol": "Capa base: volatilidad inversa",
          "spy_pesos": "S&P 500 en pesos (mantener)", "naftrac": "NAFTRAC (mantener)"}
-PAGES = [("resumen.html", "Resumen para decidir"), ("confianza.html", "¿Cuánto confiar?")]
+PAGES = [("resumen.html", "Resumen para decidir"), ("confianza.html", "¿Cuánto confiar?"),
+         ("plan.html", "Plan con inflación")]
 
 
 class SourceError(Exception):
@@ -653,7 +654,8 @@ def render_summary(docs, conf, journal, cal, fx, now_utc):
     past = (fon.get("profiles") or {}).get("past") or []
     spy_dd = (R.get("spy_pesos") or {}).get("worst_drop_pct")
     body.append("<h2>6. Antes de decidir</h2><div class='card'><ul>"
-                "<li><b>¿Cuándo necesitas el dinero?</b> Si es en menos de 1 año, CETES es la comparación base.</li>"
+                "<li><b>¿Cuándo necesitas el dinero?</b> Si es en menos de 1 año, CETES es la comparación base. Cuánto "
+                "podría ser en pesos de hoy, con inflación y aportaciones: <a href='plan.html'>Plan con inflación</a>.</li>"
                 "<li><b>¿Aguantarías la caída sin vender?</b> %s</li>"
                 "<li><b>¿La regla pasó la prueba y tiene años suficientes?</b> Ver la sección 2.</li>"
                 "<li><b>¿Cuánto cuesta?</b> La comisión del fondo se paga cada año: ver <a href='comisiones.html'>Comisiones</a>.</li>"
