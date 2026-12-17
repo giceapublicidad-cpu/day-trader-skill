@@ -84,6 +84,7 @@ def walk_forward(cats, prof, cetes, window=WINDOW):
         return None
     rp = {n: [] for n in prof}
     shares = {n: [] for n in prof}
+    used = {}
     wsum = [0.0] * len(CATS)
     for t in range(window, len(months) + 1):
         win = months[t - window:t]
@@ -99,6 +100,7 @@ def walk_forward(cats, prof, cetes, window=WINDOW):
                    "share": {n: round(mixes[n][0], 3) for n in prof}, "based_on": win[-1]}
             break
         m = months[t]
+        used[m] = {n: [round(x, 6) for x in mixes[n][1]] for n in prof}
         wsum = [x + y for x, y in zip(wsum, w)]
         for n in prof:
             rp[n].append(sum(x * cats[c][m] for x, c in zip(mixes[n][1], CATS)))
@@ -121,6 +123,7 @@ def walk_forward(cats, prof, cetes, window=WINDOW):
         row["verdict"] = "WORKS" if better else "NO EDGE"
         out["profiles"][n] = row
     out["months_list"] = test
+    out["mixes"] = used
     return out
 
 

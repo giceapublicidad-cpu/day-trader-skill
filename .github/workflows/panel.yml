@@ -74,7 +74,9 @@ jobs:
           git show origin/panel:confidence.json > site/confidence.json 2>/dev/null || rm -f site/confidence.json
           git show origin/panel:journal.json > site/journal.json 2>/dev/null || rm -f site/journal.json
           git show origin/panel:plan.json > site/plan.json 2>/dev/null || rm -f site/plan.json
+          git show origin/panel:lookahead.json > site/lookahead.json 2>/dev/null || rm -f site/lookahead.json
           python3 trader-timemachine/confidence.py --site site
+          python3 trader-timemachine/lookahead.py --site site
           python3 trader-timemachine/plan_panel.py --site site
           python3 trader-timemachine/summary_panel.py --site site
       - name: Odds of a move (probabilidades.html)

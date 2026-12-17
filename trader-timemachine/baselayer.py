@@ -281,12 +281,15 @@ def trailing(px, key, n=12):
 
 # ---------------------------------------------------------------- portfolios
 
-def simulate(decide, rets, cetes, keys):
+def simulate(decide, rets, cetes, keys, record=None):
     """decide(key) -> {asset or "CETES": weight} at the close of `key` (None = skip). Returns
-    [(month, return net of costs)] for the month after each decision."""
+    [(month, return net of costs)] for the month after each decision. record: a dict that receives
+    {key: weights} (lookahead.py compares them with a run on data cut at that month)."""
     out, held = [], {}
     for key in keys:
         w = decide(key)
+        if record is not None and w is not None:
+            record[key] = w
         k2 = nxt(key)
         if w is None or k2 not in cetes:
             continue
@@ -348,7 +351,7 @@ def judged(series, cetes):
     return s
 
 
-def study(px, cot, real_cetes=None):
+def study(px, cot, real_cetes=None, decisions=None):
     fx = px[FX]
     usd = {a: px[a] for a in USD}
     mxn = {a: in_pesos(px[a], fx) for a in USD}
@@ -487,8 +490,12 @@ def study(px, cot, real_cetes=None):
             iv[a] = 1.0 / max(statistics.pstdev(rs), 1e-4)
         s = sum(iv.values())
         return {a: v / s for a, v in iv.items()}
-    runs = {"permanent": simulate(permanent, rets, cetes, keys), "dual_momentum": simulate(dual, rets, cetes, keys),
-            "trend_4": simulate(trend4, rets, cetes, keys), "inverse_vol": simulate(invvol, rets, cetes, keys),
+    rec = decisions if decisions is not None else {}
+    for name in ("dual_momentum", "trend_4"):
+        rec.setdefault(name, {})
+    runs = {"permanent": simulate(permanent, rets, cetes, keys),
+            "dual_momentum": simulate(dual, rets, cetes, keys, rec["dual_momentum"]),
+            "trend_4": simulate(trend4, rets, cetes, keys, rec["trend_4"]), "inverse_vol": simulate(invvol, rets, cetes, keys),
             "spy_pesos": simulate(lambda k: {"SPY": 1.0} if need(k, ["SPY"]) else None, rets, cetes, keys),
             "naftrac": simulate(lambda k: {"NAFTRAC.MX": 1.0} if need(k, ["NAFTRAC.MX"]) else None, rets, cetes, keys)}
     common = set.intersection(*[set(k for k, _ in s) for s in runs.values()])

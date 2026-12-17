@@ -335,6 +335,7 @@ def risk_parity_tests(cats, prof, cetes, sims=SIMS):
     if not rp:
         return None
     months = rp.pop("months_list")
+    rp.pop("mixes", None)
     series = {n: dict(zip(months, rp["profiles"][n].pop("series"))) for n in rp["profiles"]}
     for n, ser in series.items():
         rp["profiles"][n]["luck"] = luck_test([ser[m] - cetes[m] for m in months], 12)

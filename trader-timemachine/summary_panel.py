@@ -674,6 +674,12 @@ def render_summary(docs, conf, journal, cal, fx, now_utc):
     return shell("resumen.html", "Resumen para decidir", body)
 
 
+def lookahead_section(doc):
+    if not doc:
+        return []
+    return _load("lookahead").render(doc)
+
+
 def render_confidence(docs, conf, journal):
     conf = conf or {}
     body = ["<h1>¿Cuánto confiar en cada regla?</h1><p class='sub'>Tres pruebas sobre los datos que el panel ya publica. "
@@ -755,6 +761,7 @@ def render_confidence(docs, conf, journal):
                                    ux.best("Peor caída en 10 años<br><span class='sub'>5 % de los casos</span>", "absmin")],
                           rows))
     body += fp.render_risk_parity(conf.get("risk_parity"))
+    body += lookahead_section(docs.get("lookahead"))
     il = conf.get("insider") or {}
     if il.get("n", 0) >= 3:
         body.append("<h2>Compras de directivos, en vivo</h2><div class='card'>Desde el %s: %d compras ya cumplieron 20 "
@@ -806,7 +813,7 @@ def main(argv=None, fetch=yahoo_daily, get_=get):
     today = (now + MX_OFFSET).date()
     docs = {"dashboard": _read(a.site, "dashboard.json"), "base": _read(a.site, "base.json"),
             "insider": _read(a.site, "insider-log.json"), "dividendos": _read(a.site, "dividendos.json"),
-            "fondos": _read(a.site, "fondos.json")}
+            "fondos": _read(a.site, "fondos.json"), "lookahead": _read(a.site, "lookahead.json")}
     conf = _read(a.site, "confidence.json")
     journal = _read(a.site, "journal.json") or {}
     problems = []
