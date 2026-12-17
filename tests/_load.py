@@ -13,3 +13,9 @@ def load(folder, name):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def plain(html):
+    """A page without its glossary links (ux.py), so tests can look for the words they wrap."""
+    import re
+    return re.sub(r"<a class='g' href='[^']*' title='[^']*'>(.*?)</a>", r"\1", html)

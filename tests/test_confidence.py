@@ -9,7 +9,7 @@ import shutil
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, plain
 
 cf = load("trader-timemachine", "confidence")
 sp = load("trader-timemachine", "summary_panel")
@@ -233,7 +233,7 @@ class Pages(unittest.TestCase):
     def test_pages_render_with_almost_no_data_and_without_network(self):
         rc = sp.main(["--site", self.d, "--now", "2026-12-15 21:30", "--offline"])
         self.assertEqual(rc, 0)
-        for name in ("resumen.html", "confianza.html", "journal.json"):
+        for name in ("resumen.html", "confianza.html", "journal.json", "glosario.html"):
             self.assertTrue(os.path.exists(os.path.join(self.d, name)))
         with open(os.path.join(self.d, "resumen.html"), encoding="utf-8") as fh:
             t = fh.read()
@@ -251,7 +251,7 @@ class Pages(unittest.TestCase):
         conf = {"base": {"luck": {"trend_4": {"years": 17.7, "need_years": 42.5}},
                          "monte_carlo": {"trend_4": {"12": {"beat_pct": 64}, "120": {"beat_pct": 82}}}},
                 "crypto": {"shuffle": {"p1_run_R": -26.1, "year_loss_pct": 18}}}
-        t = sp.render_summary(docs, conf, {}, {}, [], datetime.datetime(2026, 12, 15, 21, 30))
+        t = plain(sp.render_summary(docs, conf, {}, {}, [], datetime.datetime(2026, 12, 15, 21, 30)))
         self.assertIn("17.7 de 42", t)
         self.assertIn("64 % / 82 %", t)
         self.assertIn("-26.1R", t)
