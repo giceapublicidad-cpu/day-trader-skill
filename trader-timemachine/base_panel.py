@@ -118,7 +118,7 @@ def render(doc, now):
     body = [
         "<div class='tdash'><style>%s.tdash td:first-child{white-space:normal;min-width:110px}</style>" % db.CSS,
         "<p class='sub'><a href='index.html'>Panel cripto</a> · <a href='acciones.html'>Acciones: compras de "
-        "directivos</a> · <b>Capa base</b> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a></p>",
+        "directivos</a> · <b>Capa base</b> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a> · <a href='glosario.html'>Glosario</a></p>",
         "<h1>Capa base: dónde tener el dinero en pesos</h1>",
         "<div class='sub'>Decisión para %s · con cierres hasta %s · generado %s · se actualiza una vez al mes</div>"
         % (e(month), e(month_es(n["data_through"])), e(db.mx_time(now))),
@@ -143,9 +143,10 @@ def render(doc, now):
         "pesos</th></tr>%s</table><p class='sub'>Verde: le ganó a CETES en 12 meses "
         "(%.1f %%). El promedio de 10 meses se mide en dólares, salvo NAFTRAC.</p></div>"
         % ("".join(rows), n["cetes_12m_pct"]),
-        "<h2>Cómo les fue desde %s</h2><div class='card'>%s<div class='tbl'><table><tr><th>Regla</th><th>Al año</th>"
-        "<th>Peor caída</th><th>Peor año</th><th>&gt; CETES</th></tr>%s"
-        "<tr><td>CETES</td><td class='num'>%.1f %%</td><td class='num'>0 %%</td><td class='num'>-</td>"
+        "<h2>Cómo les fue desde %s</h2><div class='card'>%s<div class='tbl'><table><tr><th>Regla</th>"
+        "<th><!--best:max-->Al año</th><th><!--best:absmin-->Peor caída</th><th><!--best:max-->Peor año</th>"
+        "<th><!--best:max-->&gt; CETES</th></tr>%s"
+        "<tr><td><!--ref-->CETES</td><td class='num'>%.1f %%</td><td class='num'>0 %%</td><td class='num'>-</td>"
         "<td class='num'>-</td></tr></table></div><p class='sub'>Comisiones de 0,30 %% por operación, precios con "
         "dividendos, convertido a pesos al tipo de cambio de cada mes. Sin impuestos.</p></div>"
         % (e(month_es(c["from"])), svg_lines(doc["curves"], ["trend_4", "dual_momentum", "spy_pesos", "cetes"]),
@@ -159,7 +160,7 @@ def render(doc, now):
 
 
 def page(body):
-    return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
+    return db.ux.finish("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
             "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
             "<meta http-equiv='refresh' content='3600'><title>Capa base</title></head>"
             "<body style='margin:0'>%s</body></html>" % body)

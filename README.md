@@ -156,6 +156,8 @@ python3 trader-timemachine/confidence.py --site trader/site            # confide
 python3 trader-timemachine/summary_panel.py --site trader/site         # resumen.html + confianza.html + decision journal
 python3 trader-timemachine/plan_panel.py --site trader/site            # plan.html: savings plan in pesos of today (INPC)
 python3 trader-timemachine/lookahead.py --site trader/site             # lookahead.json: does any rule use future data?
+python3 trader-timemachine/ux.py --site trader/site                    # glosario.html (also written by summary_panel.py)
+python3 trader-timemachine/odds.py --site trader/site                  # probabilidades.html: odds of going up, ranges, touches
 python3 trader-timemachine/context.py climate                           # what followed each market scare
 python3 trader-timemachine/textsignals.py backtest                      # what the 10-Ks say, as factors
 python3 trader-timemachine/macro.py backtest                            # policy, geopolitics, news, yield curve

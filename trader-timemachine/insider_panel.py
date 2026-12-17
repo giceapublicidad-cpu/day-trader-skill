@@ -488,7 +488,7 @@ def render(log, now):
     years = "".join("<td class='num %s'>%+.1f</td>" % ("up" if v > 0 else "down", v) for _, v in BACKTEST["years"])
     started = log["days_read"][0] if log["days_read"] else "n/d"
     body = ["<div class='tdash'><style>%s</style>" % db.CSS,
-            "<p class='sub'><a href='index.html'>Panel cripto</a> · <b>Acciones: compras de directivos</b> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a></p>",
+            "<p class='sub'><a href='index.html'>Panel cripto</a> · <b>Acciones: compras de directivos</b> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a> · <a href='glosario.html'>Glosario</a></p>",
             "<h1>Acciones: compras de directivos</h1>",
             "<div class='sub'>Generado %s · formularios 4 de la SEC leídos desde %s · %d empresas grandes vigiladas</div>"
             % (e(db.mx_time(now)), e(started), len(log["pool"]["symbols"])),
@@ -523,7 +523,7 @@ def render(log, now):
 
 
 def page(body):
-    return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
+    return db.ux.finish("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
             "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
             "<meta http-equiv='refresh' content='3600'><title>Compras de directivos</title></head>"
             "<body style='margin:0'>%s</body></html>" % body)

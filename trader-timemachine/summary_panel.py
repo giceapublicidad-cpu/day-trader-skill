@@ -41,6 +41,7 @@ def _load(name):
 
 fp = _load("fund_panel")
 db = fp.db
+ux = fp.ux
 e, p = fp.e, fp.p
 UA = "day-trader-skill research (stdlib)"
 MX_OFFSET = datetime.timedelta(hours=-6)          # Mexico City, no daylight saving time since 2022
@@ -59,7 +60,7 @@ NAMES = {"permanent": "Capa base: permanente", "dual_momentum": "Capa base: mome
          "trend_4": "Capa base: tendencia", "inverse_vol": "Capa base: volatilidad inversa",
          "spy_pesos": "S&P 500 en pesos (mantener)", "naftrac": "NAFTRAC (mantener)"}
 PAGES = [("resumen.html", "Resumen para decidir"), ("confianza.html", "¿Cuánto confiar?"),
-         ("plan.html", "Plan con inflación")]
+         ("plan.html", "Plan con inflación"), ("probabilidades.html", "Probabilidades")]
 
 
 class SourceError(Exception):
@@ -379,13 +380,13 @@ def mix_txt(t):
 def nav(current):
     links = ["<a href='index.html'>Panel cripto</a>", "<a href='acciones.html'>Acciones: compras de directivos</a>",
              "<a href='base.html'>Capa base</a>", "<a href='dividendos.html'>Dividendos</a>",
-             "<a href='fondos.html'>Fondos</a>"]
+             "<a href='fondos.html'>Fondos</a>", "<a href='glosario.html'>Glosario</a>"]
     own = " / ".join("<b>%s</b>" % t if f == current else "<a href='%s'>%s</a>" % (f, e(t)) for f, t in PAGES)
     return "<p class='sub'>%s · %s</p>" % (own, " · ".join(links))
 
 
 def shell(current, title, body):
-    return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
+    return fp.db.ux.finish("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
             "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
             "<meta http-equiv='refresh' content='3600'><title>%s</title></head><body style='margin:0'>"
             "<div class='tdash'><style>%s.tdash td{vertical-align:top}.tdash .l{text-align:left;white-space:normal;min-width:110px}"
@@ -580,7 +581,7 @@ def render_summary(docs, conf, journal, cal, fx, now_utc):
                 "historias simuladas termina arriba de CETES a 1 año / 10 años. Detalle en <a href='confianza.html'>"
                 "¿Cuánto confiar?</a></p>")
     body.append(table(["Regla", "Hoy", "¿Pasó la prueba?", "Años con datos<br><span class='sub'>de los necesarios</span>",
-                       "Le gana a CETES<br><span class='sub'>1 año / 10 años</span>", "Detalle"], rows))
+                       ux.best("Le gana a CETES<br><span class='sub'>1 año / 10 años</span>"), "Detalle"], rows))
     # 3. profiles against CETES over the same months
     pr = conf.get("profiles") or {}
     wins = pr.get("windows") or {}
@@ -604,11 +605,13 @@ def render_summary(docs, conf, journal, cal, fx, now_utc):
                 "cada fondo, después de comisiones). CETES del mismo periodo, de Banxico, sin comisiones; el efecto del "
                 "ISR no está medido en ninguno de los dos. Solo fondos que existen hoy. Detalle en <a href='perfiles.html'>"
                 "Riesgo y perfiles</a>.</p>")
-    body.append(table(["Perfil", "Mezcla", "12 meses<br><span class='sub'>perfil / CETES</span>",
-                       "3 años por año<br><span class='sub'>perfil / CETES</span>",
-                       ("Desde %s por año<br><span class='sub'>perfil / CETES</span>" % e(mes(wins[longest]["start"])))
-                       if longest else "Periodo largo", "Le gana a CETES<br><span class='sub'>1 año / 10 años</span>",
-                       "Práctica<br><span class='sub'>desde %s</span>" % e(fecha(paper["since"])) if paper.get("since") else "Práctica"],
+    body.append(table(["Perfil", "Mezcla", ux.best("12 meses<br><span class='sub'>perfil / CETES</span>", "maxvs"),
+                       ux.best("3 años por año<br><span class='sub'>perfil / CETES</span>", "maxvs"),
+                       ux.best(("Desde %s por año<br><span class='sub'>perfil / CETES</span>" % e(mes(wins[longest]["start"])))
+                               if longest else "Periodo largo", "maxvs"),
+                       ux.best("Le gana a CETES<br><span class='sub'>1 año / 10 años</span>"),
+                       ux.best("Práctica<br><span class='sub'>desde %s</span>" % e(fecha(paper["since"]))
+                               if paper.get("since") else "Práctica")],
                       prows, "Sin datos de fondos todavía."))
     # 4. what changed
     since, ch = week_changes(journal, today)
@@ -711,10 +714,11 @@ def render_confidence(docs, conf, journal):
                        p((m.get("120") or {}).get("drop_p5_pct"), 0)))
     if rows:
         body.append("<h2>Capa base y referencias (contra CETES, %s a %s)</h2>" % (e(mes(bt["from"])), e(mes(bt["to"]))))
-        body.append(table(["Regla", "Años con datos", "Sharpe anual<br><span class='sub'>sobre CETES</span>",
-                           "Probabilidad de que sea real", "Corregida por 4 reglas", "Años necesarios",
-                           "Le gana a CETES<br><span class='sub'>1 año</span>", "3 años", "10 años",
-                           "Peor caída en 10 años<br><span class='sub'>5 % de los casos</span>"], rows))
+        body.append(table(["Regla", "Años con datos", ux.best("Sharpe anual<br><span class='sub'>sobre CETES</span>"),
+                           ux.best("Probabilidad de que sea real"), ux.best("Corregida por 4 reglas"), "Años necesarios",
+                           ux.best("Le gana a CETES<br><span class='sub'>1 año</span>"), ux.best("3 años"),
+                           ux.best("10 años"),
+                           ux.best("Peor caída en 10 años<br><span class='sub'>5 % de los casos</span>", "absmin")], rows))
     cr = conf.get("crypto") or {}
     if cr:
         l, sh = cr.get("luck") or {}, cr.get("shuffle") or {}
@@ -747,14 +751,15 @@ def render_confidence(docs, conf, journal):
                                             sorted((pr.get("windows") or {}).items(), key=lambda kv: int(kv[0]))),
                            "".join("<td class='num'>%s</td>" % ("%d %%" % m[h]["beat_pct"] if h in m else "n/d")
                                    for h in ("12", "120")), p((m.get("120") or {}).get("drop_p5_pct"), 0)))
-        heads = ["Perfil"] + ["%s<br><span class='sub'>perfil / CETES, por año</span>" % e(
+        heads = ["Perfil"] + [ux.best("%s<br><span class='sub'>perfil / CETES, por año</span>", "maxvs") % e(
             "Últimos %d meses" % int(k) if int(k) < 100 else "Desde " + mes(w["start"]))
             for k, w in sorted((pr.get("windows") or {}).items(), key=lambda kv: int(kv[0]))]
         body.append("<h2>Perfiles de fondos (%s a %s)</h2><p class='sub'>Todos los fondos de cada nivel en partes iguales, "
                     "rebalanceados cada mes; precios de Yahoo después de comisiones; CETES de Banxico sin comisiones. Solo "
                     "fondos que existen hoy.</p>" % (e(mes(pr["from"])), e(mes(pr["to"]))))
-        body.append(table(heads + ["Le gana a CETES<br><span class='sub'>1 año</span>", "10 años",
-                                   "Peor caída en 10 años<br><span class='sub'>5 % de los casos</span>"], rows))
+        body.append(table(heads + [ux.best("Le gana a CETES<br><span class='sub'>1 año</span>"), ux.best("10 años"),
+                                   ux.best("Peor caída en 10 años<br><span class='sub'>5 % de los casos</span>", "absmin")],
+                          rows))
     body += fp.render_risk_parity(conf.get("risk_parity"))
     body += lookahead_section(docs.get("lookahead"))
     il = conf.get("insider") or {}
@@ -778,7 +783,8 @@ def render_confidence(docs, conf, journal):
                 "guardado%s). No se rellena hacia atrás.</p>" % (e(fecha_y(sc["since"])) if sc.get("since") else "hoy",
                                                                  sc["entries"], "día" if sc["entries"] == 1 else "días",
                                                                  "" if sc["entries"] == 1 else "s"))
-    body.append(table(["Regla", "A 1 mes<br><span class='sub'>sobre CETES</span>", "A 3 meses<br><span class='sub'>sobre CETES</span>"], rows))
+    body.append(table(["Regla", ux.best("A 1 mes<br><span class='sub'>sobre CETES</span>"),
+                       ux.best("A 3 meses<br><span class='sub'>sobre CETES</span>")], rows))
     body.append("<p class='sub'>Cripto a 10 días: %s</p>" % (
         "las confirmadas %s (%d); todas las monedas %s (%d)." % (p(c["confirm_mean_pct"], 2, True), c["n_confirm"],
                                                                  p(c["all_mean_pct"], 2, True), c["n_all"])
@@ -830,7 +836,9 @@ def main(argv=None, fetch=yahoo_daily, get_=get):
         fh.write(render_summary(docs, conf, journal, journal.get("calendar"), fx, now))
     with open(os.path.join(a.site, "confianza.html"), "w", encoding="utf-8") as fh:
         fh.write(render_confidence(docs, conf, journal))
-    print("resumen.html and confianza.html written; journal %d days%s."
+    with open(os.path.join(a.site, "glosario.html"), "w", encoding="utf-8") as fh:
+        fh.write(fp.db.ux.glossary_page(fp.db.CSS))
+    print("resumen.html, confianza.html and glosario.html written; journal %d days%s."
           % (len(journal.get("entries") or []), "; problems: " + "; ".join(problems) if problems else ""))
     return 0
 

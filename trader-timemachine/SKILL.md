@@ -823,6 +823,50 @@ SIE API (series SP1, BANXICO_TOKEN), read at most once a month and kept in plan.
 - 2026-12-16 (calculation): inflation 3.9 % in 12 months, 4.3 % a year since 2009. $1,000 a month for the last
   10 years: CETES $142,382, S&P 500 in pesos $198,477, NAFTRAC $156,992 of today, for $120,000 put in.
 
+## Odds of a move (`odds.py`)
+
+`probabilidades.html`: for the 14 coins (in dollars) and the S&P 500 in pesos (SPY x USD/MXN), NAFTRAC, the dollar
+in pesos and gold in pesos (GLD x USD/MXN), from 10 years of daily Yahoo prices, rebuilt once a Mexico City day
+(odds.json keeps the forecast record):
+
+- How often it went up after 1 week, 1 month, 3 months and 1 year, with a 95 % interval that counts only
+  non-overlapping windows, and the median change.
+- How far it can move: the 8-in-10 range for 1 week, 1 month and 3 months, scaled to today's volatility (EWMA,
+  lambda 0.94, known at each close). Checked out of sample: ranges built on the first two thirds of the history,
+  share of the last third that landed inside.
+- What it touches first within 91 days: the high at +L % or the low at -L % (crypto 10/20/30 %, the rest 3/5/10 %),
+  a day that reaches both counted apart, median days to the touch.
+- Whether a signal changes the odds of going up in 1 and 3 months: above the 200-day average, up over 12 months.
+  Needs |z| >= 3 (sample size = non-overlapping windows) and the same sign in both halves. The crypto panel's
+  score quintiles (out of sample) are shown next to it.
+- A record: each day's 1-month range per asset; the page shows how many landed inside once 20 have matured.
+
+First run (2026-12-16, calculation): none of the 72 signal tests changes the odds (largest |z| 1.6). The 1-month
+range landed inside 79 % of the time out of sample on average (3 points from the 80 % target per asset; 10 points
+without the volatility scaling). At 1 year, 5 of 18 assets went up in more than 6 periods in 10 (S&P 500 in pesos
+81 %, interval 46 to 95 % with 8 independent years). Bitcoin at 1 month: 55 % (46 to 63 %). The size of a move can
+be estimated; its direction could not.
+
+## Reading aids on every page (`ux.py`)
+
+Every page goes through `ux.finish()` before it is written (no JavaScript; the pages run in a sandboxed iframe).
+
+- Best of each comparison: the page builders mark which columns compare and which way wins (highest return,
+  smallest drop, lowest volatility or fee) with invisible HTML comments in the headers. The best cell of each
+  column (or row, in the plan tables) turns green and bold; cells below CETES of the same period get a light red
+  background, against the table's CETES row or column, or the "profile / CETES" pair in the same cell. A cell
+  below CETES is never marked best; CETES itself is marked when it beats everything. Rows with doubtful prices
+  (jumps over 25 % in a day) do not compete. More than 3 ties (many funds at "0 %") mark nothing. Each marked
+  table says what the colours mean and that it is not a recommendation. Only the printed numbers are compared.
+- The fund return tables (fondos.html) have a CETES row: 12, 36 and 60 months to the last closed month, from
+  the monthly CETES rates in base.json.
+- Glossary: about 60 terms and abbreviations (CETES, volatility, worst drop, Sharpe, ETF, SIC, FIBRA, reporto,
+  BONDES, DICI, series, R, ATR, RSI...) link to `glosario.html#term`, with the definition in the link's title, so it
+  shows on mouse-over like an Excel comment and opens the glossary on a phone. Every table header is linked, and
+  the first appearance elsewhere on the page; never inside a link, a `<summary>`, a chart or the title. The
+  definitions that describe this panel's own rules are taken from the code (categories, base rules, stop).
+  `summary_panel.py` writes `glosario.html` on each run (or `python3 ux.py --site DIR`).
+
 ## Alerts by Telegram and email (`notify.py`)
 
 Runs at the end of every scheduled panel build. Each thing is sent once:

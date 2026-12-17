@@ -30,6 +30,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("db_layers", os.path.join(HERE, "layers.py"))
 ly = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ly)
+_spec = importlib.util.spec_from_file_location("db_ux", os.path.join(HERE, "ux.py"))
+ux = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ux)
 
 STOP_ATR, TARGET_ATR, MAX_HOLD = 1.5, 3.0, 10
 NAMES = {"BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana", "XRP-USD": "XRP", "BNB-USD": "BNB",
@@ -343,7 +346,7 @@ def render(d):
                         {"target": "objetivo", "stop": "stop", "time": "10 días"}[t["outcome"]],
                         "up" if t["R"] > 0 else "down", t["R"]) for t in reversed(d["strategy"]["recent"]))
     out = ["<div class='tdash'><style>%s</style>" % CSS,
-           "<p class='sub'><b>Panel cripto</b> · <a href='acciones.html'>Acciones: compras de directivos</a> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a></p>",
+           "<p class='sub'><b>Panel cripto</b> · <a href='acciones.html'>Acciones: compras de directivos</a> · <a href='base.html'>Capa base</a> · <a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='resumen.html'>Resumen para decidir</a> · <a href='glosario.html'>Glosario</a></p>",
            "<h1>Panel cripto: capas y señales</h1>",
            "<div class='sub'>Generado %s · datos hasta %s (la vela diaria cierra a las 18:00 de Ciudad de México; "
            "las señales cambian una vez al día, las demás actualizaciones refrescan precios) · 14 criptomonedas · velas "
@@ -414,10 +417,10 @@ def render(d):
 def page(body):
     """The full page. noindex keeps it out of search engines; the refresh reloads an open tab every
     hour so a page left open picks up the 4-hourly updates."""
-    return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
-            "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
-            "<meta http-equiv='refresh' content='3600'><title>Panel cripto</title></head><body style='margin:0'>"
-            "%s</body></html>" % body)
+    return ux.finish("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
+                     "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
+                     "<meta http-equiv='refresh' content='3600'><title>Panel cripto</title></head>"
+                     "<body style='margin:0'>%s</body></html>" % body)
 
 
 def write_site(folder, body, data):

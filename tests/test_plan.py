@@ -7,7 +7,7 @@ import shutil
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, plain
 
 pl = load("trader-timemachine", "plan_panel")
 
@@ -108,7 +108,7 @@ class Page(unittest.TestCase):
         self.assertEqual(doc["options"]["from"], "2010-01")
         self.assertEqual(doc["inflation"]["last_month"], ms[-1])
         with open(os.path.join(self.d, "plan.html"), encoding="utf-8") as fh:
-            t = fh.read()
+            t = plain(fh.read())
         for text in ("pesos de hoy", "Lo que pasó de verdad", "Le gana a CETES", "No es asesoría financiera",
                      "16 de diciembre de 2026"):
             self.assertIn(text, t)
