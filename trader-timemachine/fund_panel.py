@@ -31,6 +31,7 @@ def _load(name):
 fd = _load("funds")
 fr = _load("fund_risk")
 db = _load("dashboard")
+ux = db.ux
 e = db.e
 
 REBUILD_DAY = 10
@@ -78,13 +79,14 @@ def money(x):
 
 def nav(current):
     links = ["<a href='index.html'>Panel cripto</a>", "<a href='acciones.html'>Acciones: compras de directivos</a>",
-             "<a href='base.html'>Capa base</a>", "<a href='dividendos.html'>Dividendos</a>", "<a href='resumen.html'>Resumen para decidir</a>"]
+             "<a href='base.html'>Capa base</a>", "<a href='dividendos.html'>Dividendos</a>", "<a href='resumen.html'>Resumen para decidir</a>",
+             "<a href='glosario.html'>Glosario</a>"]
     funds = " / ".join("<b>%s</b>" % t if f == current else "<a href='%s'>%s</a>" % (f, t) for f, t in PAGES)
     return "<p class='sub'>%s · Fondos: %s</p>" % (" · ".join(links), funds)
 
 
 def shell(current, title, body):
-    return ("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
+    return db.ux.finish("<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' "
             "content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'>"
             "<meta http-equiv='refresh' content='3600'><title>%s</title></head><body style='margin:0'>"
             "<div class='tdash'><style>%s.tdash td{vertical-align:top}.tdash .l{text-align:left;white-space:normal;min-width:110px}"
@@ -126,15 +128,27 @@ def _ret_row(r, first, lv=None):
     if r.get("n", 1) > 1 and r.get("y1min") is not None and r["y1max"] - r["y1min"] > 1.5:
         note.append("sus series van de %s a %s en 12 meses" % (p(r["y1min"]), p(r["y1max"])))
     x = (lv or {}).get("%s|%s" % (r["op"], r["fund"]))
-    return ("<tr><td class='l'>%s</td><td class='l'><b>%s</b><br><span class='sub'>%s · %d serie%s</span></td>"
+    return ("<tr><td class='l'>%s%s</td><td class='l'><b>%s</b><br><span class='sub'>%s · %d serie%s</span></td>"
             "<td class='num'>%s</td>%s<td class='l sub'>%s</td></tr>"
-            % (e(first), e(r["fund"]), e(r["rep"]), r.get("n", 1), "s" if r.get("n", 1) > 1 else "",
+            % (ux.SKIP if r.get("glitch") else "", e(first), e(r["fund"]), e(r["rep"]), r.get("n", 1), "s" if r.get("n", 1) > 1 else "",
                "<b>%d</b>" % x["level"] if x and x["level"] else "n/d", _ret_cells(r), e("; ".join(note))))
 
 
-RET_HEAD = ["Fondo", "Riesgo<br><span class='sub'>1 a 5</span>", "3 meses<br><span class='sub'>anualizado</span>", "12 meses",
-            "3 años<br><span class='sub'>por año</span>", "5 años<br><span class='sub'>por año</span>", "Peor caída",
-            "Volatilidad<br><span class='sub'>anual</span>", "Notas"]
+RET_HEAD = ["Fondo", "Riesgo<br><span class='sub'>1 a 5</span>", "3 meses<br><span class='sub'>anualizado</span>",
+            ux.best("12 meses"), ux.best("3 años<br><span class='sub'>por año</span>"),
+            ux.best("5 años<br><span class='sub'>por año</span>"), ux.best("Peor caída", "absmin"),
+            ux.best("Volatilidad<br><span class='sub'>anual</span>", "min"), "Notas"]
+
+
+def cetes_row(cetes):
+    """The CETES reference row of the returns tables (empty when base.json is missing)."""
+    if cetes.get("y1") is None:
+        return []
+    return ["<tr><td class='l'>%s<b>Referencia</b></td><td class='l'><b>CETES 28 días</b><br><span class='sub'>Banxico, "
+            "sin comisiones</span></td><td class='num'>1</td><td class='num'></td><td class='num'>%s</td>"
+            "<td class='num'>%s</td><td class='num'>%s</td><td class='num'></td><td class='num'></td>"
+            "<td class='l sub'>referencia: cálculo con la tasa de cada mes de Banxico, 12, 36 y 60 meses hasta %s</td></tr>"
+            % (ux.REF, p(cetes.get("y1")), p(cetes.get("y3")), p(cetes.get("y5")), e(mes_txt(cetes.get("to")) or "n/d"))]
 
 
 def _by_3y(r):
@@ -245,14 +259,14 @@ def render_returns(doc, cetes):
         rs = sorted([r for r in rows if r["cat"] == cat], key=_by_3y)
         body.append("<h2>%s <span class='sub'>(%d fondos)</span></h2><p class='sub'>%s Ordenado por rendimiento a 3 "
                     "años.</p>" % (e(cat), len(rs), e(CAT_DESC[cat])))
-        body.append(table(["Operadora"] + RET_HEAD, [_ret_row(r, r["op"], doc.get("risk")) for r in rs]))
+        body.append(table(["Operadora"] + RET_HEAD, cetes_row(cetes) + [_ret_row(r, r["op"], doc.get("risk")) for r in rs]))
     body.append("<h2>Por operadora</h2>")
     body.append(by_operator(rows))
     for op in fd.OPS:
         rs = sorted([r for r in rows if r["op"] == op], key=lambda r: (CATS.index(r["cat"]), _by_3y(r)))
         if rs:
             body.append("<details><summary>%s: %d fondos</summary>%s</details>"
-                        % (e(op), len(rs), table(["Tipo"] + RET_HEAD, [_ret_row(r, r["cat"], doc.get("risk")) for r in rs])))
+                        % (e(op), len(rs), table(["Tipo"] + RET_HEAD, cetes_row(cetes) + [_ret_row(r, r["cat"], doc.get("risk")) for r in rs])))
     missing = [op for op in fd.OPS if not any(r["op"] == op for r in rows)]
     body.append("<h2>Cómo leer esto</h2><div class='card'><ul>"
                 "<li><b>Cobertura:</b> solo están los fondos que Yahoo publica con precio vigente (último precio de "
@@ -411,7 +425,8 @@ def render_portfolios(doc):
                     % (e(o["fund"]), e(o["op"]), p(o["ret"].get("y1")), p(o["ret"].get("y3")), p(o["ret"].get("dd"), 0),
                        _comp(o), lt, _tops(o, names), _link(o["src"]), e(o.get("date") or "")))
     body.append("<h2>Fondos con 12 % o más por año en 3 años, y su cartera</h2>")
-    body.append(table(["Fondo", "12 meses", "3 años<br><span class='sub'>por año</span>", "Peor caída", "Composición",
+    body.append(table(["Fondo", ux.best("12 meses"), ux.best("3 años<br><span class='sub'>por año</span>"),
+                       ux.best("Peor caída", "absmin"), "Composición",
                        "Principales posiciones", "Documento"], rows))
     prs = []
     for x in doc.get("pairs") or []:
@@ -449,8 +464,8 @@ def render_portfolios(doc):
                            p(o["grouped_pct"], 0) if o["kind"] == "completa" else "n/d", p(r.get("y1")),
                            p(r.get("y3")), _link(o["src"]), e(o.get("date") or "")))
         body.append("<details><summary>%s: %d fondos</summary>%s</details>" % (e(op), len(xs), table(
-            ["Fondo", "Composición", "Principales posiciones", "10 mayores", "Sin detalle", "12 meses", "3 años",
-             "Documento"], rows)))
+            ["Fondo", "Composición", "Principales posiciones", "10 mayores", "Sin detalle", ux.best("12 meses"),
+             ux.best("3 años"), "Documento"], rows)))
     body.append("<h2>Cómo se hizo</h2><div class='card'><ul>"
                 "<li><b>Composición:</b> se agrupa con el título de sección que trae el propio documento (por ejemplo "
                 "\"TRACKS EXTRANJEROS\" = ETFs). Valmex solo pone el código de tipo de valor; se usa el título que GBM y "
@@ -577,9 +592,10 @@ def render_fees(doc):
                 "anual de los ETFs cuyo costo publica Vanguard o iShares; \"cubre\" dice qué parte de la cartera tiene ese "
                 "dato. \"Serie más representativa\" es la que señala el DICI; Valmex no la indica. Diferencia al año "
                 "(cálculo) = comisión del fondo × $100,000, sin contar los costos de comprar los ETFs directo.</p>")
-    body.append(table(["Fondo", "En ETFs", "Costo de sus ETFs<br><span class='sub'>al año</span>", "Cubre",
-                       "Comisión del fondo<br><span class='sub'>serie más representativa</span>", "Rango entre series",
-                       "Diferencia al año<br><span class='sub'>sobre $100,000</span>", "3 años<br><span class='sub'>por año</span>"],
+    body.append(table(["Fondo", "En ETFs", ux.best("Costo de sus ETFs<br><span class='sub'>al año</span>", "min"), "Cubre",
+                       ux.best("Comisión del fondo<br><span class='sub'>serie más representativa</span>", "min"),
+                       "Rango entre series", "Diferencia al año<br><span class='sub'>sobre $100,000</span>",
+                       ux.best("3 años<br><span class='sub'>por año</span>")],
                       trs))
     rows = []
     for r in E:
@@ -608,8 +624,9 @@ def render_fees(doc):
     body.append("<h2>Comisiones de todos los fondos leídos</h2><p class='sub'>Comisión anual total que paga el fondo "
                 "(se descuenta del precio). Ordenado de mayor a menor en la serie más representativa (la más cara en "
                 "Valmex, que no la indica). Las series en 0.00 % no se usan para el rango.</p>")
-    body.append(table(["Fondo", "Serie más representativa", "Rango entre series",
-                       "Compra / venta<br><span class='sub'>hasta</span>", "12 meses", "3 años", "Documento"], rows))
+    body.append(table(["Fondo", ux.best("Serie más representativa", "min"), "Rango entre series",
+                       "Compra / venta<br><span class='sub'>hasta</span>", ux.best("12 meses"), ux.best("3 años"),
+                       "Documento"], rows))
     body.append("<h2>Fuentes y límites</h2><div class='card'><ul>"
                 "<li><b>GBM:</b> DICI de cada fondo; el total viene en pesos por cada $1,000 y aquí se muestra como "
                 "porcentaje (÷10). Regla de series: %s.</li>"
@@ -696,7 +713,8 @@ def render_profiles(doc, cetes):
                           e("; ".join(x["why"])), " · historia corta" if x["short"] else "", e(x["rating"] or "")))
         if trs:
             body.append("<details><summary>Nivel %d (%s): %d fondos</summary>%s</details>" % (
-                n, e(fr.NAMES[n]), len(trs), table(["Fondo", "12 meses", "3 años", "Peor caída", "Comisión anual",
+                n, e(fr.NAMES[n]), len(trs), table(["Fondo", ux.best("12 meses"), ux.best("3 años"),
+                                                    ux.best("Peor caída", "absmin"), ux.best("Comisión anual", "min"),
                                                     "Por qué este nivel", "Calificación oficial"], trs)))
     none = sorted(k for k, x in levels.items() if not x["level"])
     if none:
@@ -753,21 +771,22 @@ def render_profiles(doc, cetes):
                 "hoy (los que cerraron no aparecen, lo que mejora los números) y la serie de menor rendimiento de cada "
                 "fondo.</p>")
     if cetes.get("y1") is not None:
-        trs.append("<tr><td class='l'><b>CETES 28 días</b></td><td class='l'>Mismo periodo, de Banxico, sin comisiones "
+        trs.append("<tr><td class='l'>" + ux.REF + "<b>CETES 28 días</b></td><td class='l'>Mismo periodo, de Banxico, sin comisiones "
                    "(cálculo con la tasa de cada mes)</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>"
                    "0\u00a0%%</td></tr>" % (p(cetes.get("y1")), p(cetes.get("y3"))))
     ref = (" CETES 28 días hoy: %s. Los perfiles van hasta el último precio mensual de Yahoo; CETES hasta %s."
            % (p(cetes.get("rate"), 2), mes_txt(cetes.get("to"))) if cetes.get("rate") is not None else "")
-    body.append(table(["Perfil", "Regla", "12 meses<br><span class='sub'>cálculo</span>",
-                       "3 años por año<br><span class='sub'>cálculo</span>", "Peor caída<br><span class='sub'>cálculo</span>"],
+    body.append(table(["Perfil", "Regla", ux.best("12 meses<br><span class='sub'>cálculo</span>"),
+                       ux.best("3 años por año<br><span class='sub'>cálculo</span>"),
+                       ux.best("Peor caída<br><span class='sub'>cálculo</span>", "absmin")],
                       trs) + "<p class='sub'>%s</p>" % e(ref.strip()))
     hist = cetes.get("history") or {}
     wins = hist.get("windows") or {}
     if wins:
         keys = sorted(wins, key=int)
-        trs = ["<tr><td class='l'><b>%s</b></td>%s</tr>" % (e(n), "".join(
+        trs = ["<tr><td class='l'>%s<b>%s</b></td>%s</tr>" % (ux.REF if n == "CETES" else "", e(n), "".join(
             "<td class='num'>%s</td>" % p(wins[k].get(n)) for k in keys)) for n in [n for n, _ in fr.PROFILES] + ["CETES"]]
-        heads = ["Perfil"] + ["%s<br><span class='sub'>%s a %s, por año</span>" % (
+        heads = ["Perfil"] + [ux.best("%s<br><span class='sub'>%s a %s, por año</span>") % (
             "%d meses" % int(k) if int(k) < 100 else "Todo", e(mes_txt(wins[k]["start"])), e(mes_txt(wins[k]["end"])))
             for k in keys]
         mc = hist.get("monte_carlo") or {}
@@ -789,7 +808,7 @@ def render_profiles(doc, cetes):
                 "precio, en partes iguales, y se valora una vez al mes con los precios nuevos. No rellena el pasado. "
                 "Resultado acumulado desde el inicio, neto de las comisiones de los fondos (ya están en el precio), antes "
                 "de impuestos.</p>" % e(fecha(pp.get("since"))))
-    body.append(table(["Fecha"] + [n for n, _ in fr.PROFILES], trs, "Todavía sin registro."))
+    body.append(table(["Fecha"] + [ux.rbest(n) for n, _ in fr.PROFILES], trs, "Todavía sin registro."))
     body.append("<h2>Límites</h2><div class='card'><ul>"
                 "<li>El nivel de riesgo describe cómo se movió el precio y lo que dicen los documentos; no predice el "
                 "futuro.</li><li>Las estrategias son ejemplos con reglas fijas. Todavía no se ajustan por temporada, "
@@ -820,8 +839,9 @@ def render_risk_parity(rp):
                       p(x["fixed"]["year_pct"], 2), p(x["fixed"]["vol_pct"], 1), p(x["fixed"]["drop_pct"], 1),
                       p(x["cetes_year_pct"], 2), x["t_vs_fixed"], "ok" if ok else "wait",
                       "FUNCIONA" if ok else "SIN VENTAJA COMPROBADA"))
-    out.append(table(["Perfil", "Paridad de riesgo<br><span class='sub'>por año</span>",
-                      "Perfil fijo<br><span class='sub'>por año</span>", "CETES<br><span class='sub'>por año</span>",
+    out.append(table(["Perfil", ux.rbest("Paridad de riesgo<br><span class='sub'>por año</span>"),
+                      ux.rbest("Perfil fijo<br><span class='sub'>por año</span>"),
+                      ux.rbest("CETES<br><span class='sub'>por año</span>", ref=True),
                       "t de la diferencia", "¿Pasó la prueba?"], trs))
     capped = [n for n, x in rp["profiles"].items() if x["reached_target_pct"] < 50]
     out.append("<p class='sub'>%s a %s (%d meses). Pesos promedio de la paridad de riesgo: %s.%s Ningún perfil, fijo o "
@@ -866,6 +886,8 @@ def cetes_ref(site):
         if len(c) > 36:
             out["y3"] = round(100 * ((c[-1][1] / c[-37][1]) ** (1 / 3.0) - 1), 2)
             out["y3_from"], out["to"] = c[-37][0], c[-1][0]
+        if len(c) > 60:
+            out["y5"] = round(100 * ((c[-1][1] / c[-61][1]) ** (1 / 5.0) - 1), 2)
     except (OSError, ValueError, KeyError, TypeError, IndexError, ZeroDivisionError):
         pass
     try:

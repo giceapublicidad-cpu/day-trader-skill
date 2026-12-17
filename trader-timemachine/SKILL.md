@@ -811,6 +811,26 @@ SIE API (series SP1, BANXICO_TOKEN), read at most once a month and kept in plan.
 - 2026-12-16 (calculation): inflation 3.9 % in 12 months, 4.3 % a year since 2009. $1,000 a month for the last
   10 years: CETES $142,382, S&P 500 in pesos $198,477, NAFTRAC $156,992 of today, for $120,000 put in.
 
+## Reading aids on every page (`ux.py`)
+
+Every page goes through `ux.finish()` before it is written (no JavaScript; the pages run in a sandboxed iframe).
+
+- Best of each comparison: the page builders mark which columns compare and which way wins (highest return,
+  smallest drop, lowest volatility or fee) with invisible HTML comments in the headers. The best cell of each
+  column (or row, in the plan tables) turns green and bold; cells below CETES of the same period get a light red
+  background, against the table's CETES row or column, or the "profile / CETES" pair in the same cell. A cell
+  below CETES is never marked best; CETES itself is marked when it beats everything. Rows with doubtful prices
+  (jumps over 25 % in a day) do not compete. More than 3 ties (many funds at "0 %") mark nothing. Each marked
+  table says what the colours mean and that it is not a recommendation. Only the printed numbers are compared.
+- The fund return tables (fondos.html) have a CETES row: 12, 36 and 60 months to the last closed month, from
+  the monthly CETES rates in base.json.
+- Glossary: about 60 terms and abbreviations (CETES, volatility, worst drop, Sharpe, ETF, SIC, FIBRA, reporto,
+  BONDES, DICI, series, R, ATR, RSI...) link to `glosario.html#term`, with the definition in the link's title, so it
+  shows on mouse-over like an Excel comment and opens the glossary on a phone. Every table header is linked, and
+  the first appearance elsewhere on the page; never inside a link, a `<summary>`, a chart or the title. The
+  definitions that describe this panel's own rules are taken from the code (categories, base rules, stop).
+  `summary_panel.py` writes `glosario.html` on each run (or `python3 ux.py --site DIR`).
+
 ## Alerts by Telegram and email (`notify.py`)
 
 Runs at the end of every scheduled panel build. Each thing is sent once:

@@ -236,14 +236,15 @@ def history_table(h, names):
         rows.append("<tr><td class='l'><b>Hace %s</b><br><span class='sub'>%s a %s</span></td><td class='num'>%s</td>%s</tr>"
                     % (anos(r["years"]), e(sp.mes(r["start"])), e(sp.mes(r["end"])), money(r["put_monthly"]), cells))
     keys = [k for k, _ in names if h["history"] and k in h["history"][0]["options"]]
-    head = ["Empezando", "Lo que pusiste<br><span class='sub'>pesos de hoy</span>"] + [dict(names)[k] for k in keys]
+    cols = [sp.ux.rbest(dict(names)[k], ref=(k == "cetes")) for k in keys]
+    head = ["Empezando", "Lo que pusiste<br><span class='sub'>pesos de hoy</span>"] + cols
     rows2 = []
     for r in h["history"]:
         rows2.append("<tr><td class='l'><b>Hace %s</b></td><td class='num'>%s</td>%s</tr>" % (
             anos(r["years"]), money(INITIAL), "".join("<td class='num'>%s</td>" % money(r["options"][k]["initial"])
                                                      for k in keys)))
     return (sp.table(head, rows) + "<p class='sub'>Arriba: $1,000 al mes (en pesos de hoy). Abajo: $100,000 "
-            "una sola vez al inicio.</p>" + sp.table(["Empezando", "Lo que pusiste"] + [dict(names)[k] for k in keys],
+            "una sola vez al inicio.</p>" + sp.table(["Empezando", "Lo que pusiste"] + cols,
                                                      rows2))
 
 
@@ -257,19 +258,21 @@ def mc_tables(h, names, horizons):
             if not x:
                 continue
             m, i = x["monthly"], x["initial"]
-            rows.append("<tr><td class='l'><b>%s</b></td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
+            ref = sp.ux.REF if k == "cetes" else ""
+            rows.append("<tr><td class='l'>%s<b>%s</b></td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
                         "<td class='num'>%d\u00a0%%</td><td class='num'>%s</td></tr>"
-                        % (e(dict(names)[k]), money(m["median"]), money(m["p10"]), money(m["p90"]), m["lose_pct"],
+                        % (ref, e(dict(names)[k]), money(m["median"]), money(m["p10"]), money(m["p90"]), m["lose_pct"],
                            "%d\u00a0%%" % x["beat_pct"] if "beat_pct" in x else "referencia"))
-            rows_i.append("<tr><td class='l'><b>%s</b></td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
+            rows_i.append("<tr><td class='l'>%s<b>%s</b></td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
                           "<td class='num'>%d\u00a0%%</td></tr>"
-                          % (e(dict(names)[k]), money(i["median"]), money(i["p10"]), money(i["p90"]), i["lose_pct"]))
+                          % (ref, e(dict(names)[k]), money(i["median"]), money(i["p10"]), money(i["p90"]), i["lose_pct"]))
         low = "1 de cada 10<br><span class='sub'>termina en esto o menos</span>"
         high = "1 de cada 10<br><span class='sub'>termina en esto o más</span>"
-        t1 = sp.table(["$1,000 al mes", "Mediana", low, high, "Termina con menos<br><span class='sub'>de lo que pusiste</span>",
-                       "Le gana a CETES"], rows)
-        t2 = sp.table(["$100,000 una vez", "Mediana", low, high,
-                       "Termina con menos<br><span class='sub'>de $100,000 de hoy</span>"], rows_i)
+        b = sp.ux.best
+        t1 = sp.table(["$1,000 al mes", b("Mediana"), b(low), b(high),
+                       b("Termina con menos<br><span class='sub'>de lo que pusiste</span>", "min"), b("Le gana a CETES")], rows)
+        t2 = sp.table(["$100,000 una vez", b("Mediana"), b(low), b(high),
+                       b("Termina con menos<br><span class='sub'>de $100,000 de hoy</span>", "min")], rows_i)
         out.append("<details%s><summary>En %s: con $1,000 al mes pones %s en total (en pesos de hoy)</summary>%s%s"
                    "</details>" % (" open" if n in (60, 120) else "", anos(n // 12), money(MONTHLY * n), t1, t2))
     return "".join(out)

@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, plain
 
 bp = load("trader-timemachine", "base_panel")
 nt = load("trader-timemachine", "notify")
@@ -23,7 +23,7 @@ def doc():
 class Page(unittest.TestCase):
     def test_render_has_the_decision_assets_and_record(self):
         d = doc()
-        html = bp.page(bp.render(d, datetime.datetime(2026, 12, 2, 12, 0)))
+        html = plain(bp.page(bp.render(d, datetime.datetime(2026, 12, 2, 12, 0))))
         self.assertIn("La decisión del mes", html)
         self.assertIn("Tendencia en 4 activos", html)
         self.assertIn("Bolsa mexicana (NAFTRAC)", html)
