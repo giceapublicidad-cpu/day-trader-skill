@@ -60,7 +60,7 @@ NAMES = {"permanent": "Capa base: permanente", "dual_momentum": "Capa base: mome
          "trend_4": "Capa base: tendencia", "inverse_vol": "Capa base: volatilidad inversa",
          "spy_pesos": "S&P 500 en pesos (mantener)", "naftrac": "NAFTRAC (mantener)"}
 PAGES = [("resumen.html", "Resumen para decidir"), ("confianza.html", "¿Cuánto confiar?"),
-         ("plan.html", "Plan con inflación")]
+         ("plan.html", "Plan con inflación"), ("probabilidades.html", "Probabilidades")]
 
 
 class SourceError(Exception):

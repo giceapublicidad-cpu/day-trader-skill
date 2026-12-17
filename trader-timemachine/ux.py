@@ -274,6 +274,12 @@ GLOSSARY = [
     ("anos-necesarios", r"Años necesarios", "Años necesarios",
      "(1.96 / Sharpe anual)²: los años de datos que harían falta para distinguir esa ventaja de la suerte con 95 % "
      "de confianza."),
+    ("intervalo-95", r"intervalo de 95 %", "Intervalo de 95 %",
+     "Rango donde estaría el valor verdadero con 95 % de confianza, dado cuántos datos hay. Si incluye el 50 %, la "
+     "probabilidad de subir no se distingue de un volado."),
+    ("z", r"(?<=[\s>(])z(?= -?\d| de \d)", "z",
+     "Diferencia medida en errores estándar: cuántas veces más grande es que lo que daría la suerte. Con muchas "
+     "pruebas a la vez, se pide 3 o más."),
     ("t", r"t de la diferencia", "t de la diferencia",
      "Prueba t: la diferencia promedio de cada mes dividida entre su error. De 2 en adelante es poco probable que "
      "la diferencia sea solo suerte."),
@@ -367,7 +373,7 @@ GLOSSARY = [
     ("rsi", r"RSI(?: 14)?", "RSI",
      "Índice de fuerza relativa de 14 días, de 0 a 100. Arriba de 70 se suele leer como sobrecompra y abajo de 30 "
      "como sobreventa."),
-    ("media-200", r"media de 200 días", "Media de 200 días",
+    ("media-200", r"(?:media|promedio) de 200 días", "Media de 200 días",
      "Promedio de los cierres de los últimos 200 días. Estar arriba se suele leer como tendencia de subida."),
     ("quintil", r"[Qq]uintil", "Quintil",
      "Las puntuaciones del pasado se ordenan y se dividen en 5 grupos iguales; el quintil dice en cuál cae la de "

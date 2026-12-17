@@ -48,7 +48,7 @@ FOOT = "No es asesoría financiera. Revisa el panel antes de decidir."
 DEFAULT_URL = "https://giceapublicidad-cpu.github.io/day-trader-skill/"
 MX_OFFSET = datetime.timedelta(hours=-6)          # Mexico City, UTC-6 all year
 STEP_ES = {"funds": "páginas de fondos", "summary": "resumen para decidir y pruebas de confianza",
-           "alerts": "alertas"}
+           "alerts": "alertas", "odds": "probabilidades"}
 
 
 def _load_json(path):
