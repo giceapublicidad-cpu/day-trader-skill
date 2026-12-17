@@ -811,6 +811,30 @@ SIE API (series SP1, BANXICO_TOKEN), read at most once a month and kept in plan.
 - 2026-12-16 (calculation): inflation 3.9 % in 12 months, 4.3 % a year since 2009. $1,000 a month for the last
   10 years: CETES $142,382, S&P 500 in pesos $198,477, NAFTRAC $156,992 of today, for $120,000 put in.
 
+## Odds of a move (`odds.py`)
+
+`probabilidades.html`: for the 14 coins (in dollars) and the S&P 500 in pesos (SPY x USD/MXN), NAFTRAC, the dollar
+in pesos and gold in pesos (GLD x USD/MXN), from 10 years of daily Yahoo prices, rebuilt once a Mexico City day
+(odds.json keeps the forecast record):
+
+- How often it went up after 1 week, 1 month, 3 months and 1 year, with a 95 % interval that counts only
+  non-overlapping windows, and the median change.
+- How far it can move: the 8-in-10 range for 1 week, 1 month and 3 months, scaled to today's volatility (EWMA,
+  lambda 0.94, known at each close). Checked out of sample: ranges built on the first two thirds of the history,
+  share of the last third that landed inside.
+- What it touches first within 91 days: the high at +L % or the low at -L % (crypto 10/20/30 %, the rest 3/5/10 %),
+  a day that reaches both counted apart, median days to the touch.
+- Whether a signal changes the odds of going up in 1 and 3 months: above the 200-day average, up over 12 months.
+  Needs |z| >= 3 (sample size = non-overlapping windows) and the same sign in both halves. The crypto panel's
+  score quintiles (out of sample) are shown next to it.
+- A record: each day's 1-month range per asset; the page shows how many landed inside once 20 have matured.
+
+First run (2026-12-16, calculation): none of the 72 signal tests changes the odds (largest |z| 1.6). The 1-month
+range landed inside 79 % of the time out of sample on average (3 points from the 80 % target per asset; 10 points
+without the volatility scaling). At 1 year, 5 of 18 assets went up in more than 6 periods in 10 (S&P 500 in pesos
+81 %, interval 46 to 95 % with 8 independent years). Bitcoin at 1 month: 55 % (46 to 63 %). The size of a move can
+be estimated; its direction could not.
+
 ## Reading aids on every page (`ux.py`)
 
 Every page goes through `ux.finish()` before it is written (no JavaScript; the pages run in a sandboxed iframe).

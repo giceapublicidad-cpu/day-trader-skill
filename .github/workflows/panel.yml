@@ -77,6 +77,14 @@ jobs:
           python3 trader-timemachine/confidence.py --site site
           python3 trader-timemachine/plan_panel.py --site site
           python3 trader-timemachine/summary_panel.py --site site
+      - name: Odds of a move (probabilidades.html)
+        # odds.json (with the record of past ranges) lives on the panel branch; rebuilt once a Mexico City day.
+        id: odds
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          git show origin/panel:odds.json > site/odds.json 2>/dev/null || rm -f site/odds.json
+          python3 trader-timemachine/odds.py --site site
       - name: Alerts (Telegram and email)
         # Recipients and credentials are repository secrets; a channel without them is skipped.
         env:
@@ -108,6 +116,7 @@ jobs:
           steps=""
           [ "${{ steps.funds.outcome }}" = "failure" ] && steps="funds"
           [ "${{ steps.summary.outcome }}" = "failure" ] && steps="${steps:+$steps,}summary"
+          [ "${{ steps.odds.outcome }}" = "failure" ] && steps="${steps:+$steps,}odds"
           python3 trader-timemachine/notify.py --partial "$steps" --state site/alerts-state.json
       - name: Publish to the panel branch
         run: |
