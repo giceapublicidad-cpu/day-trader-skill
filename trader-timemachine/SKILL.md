@@ -708,6 +708,33 @@ the panel branch.
 `python3 dividends.py --days 20 --html dividendos.html` prints the tables and writes the Spanish page;
 Nasdaq dates need api.nasdaq.com (skipped without it).
 
+## The dividend rule on FIBRAs (`fibras.py`)
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/fibras.py" backtest
+```
+
+The Mexican rule above (payments of 2 % or more, bought the day before the ex-date, 20 days, against NAFTRAC),
+unchanged, on 16 FIBRAs that had no part in finding it. Universe, taxes and pass rule committed before any price
+was read (51fe9d3). Yahoo does not split a payment into taxable result (30 % withheld) and return of capital
+(not taxed when paid), so both ends are worked out. Measured 2026-12-18, ex-dates 2017-03 to 2026-11:
+
+| | all taxed | all return of capital |
+|---|---|---|
+| trades (months) | 81 (46) | 81 (46) |
+| over NAFTRAC, a trade | -1.04 % (t -1.3) | -0.35 % (t -0.4) |
+| first half / second half | -1.86 / -0.24 % | -1.17 / +0.45 % |
+| same FIBRAs 45 days later | -0.33 % | -0.26 % |
+| net a trade | -1.91 % | -1.22 % |
+
+**FAILS**, whatever the tax split. On the ex-date the price fell only 0.35 times the payment (median), but that
+did not become a gain over the 20 days. No size of payment worked. FNOVA17 (+2.61 %, 18 trades) is one of 16:
+do not pick it after the fact. Worst trade -39 %. TERRA13 is not on Yahoo any more; four of the sixteen have
+five payments or fewer.
+
+What it means for the rule above: it did not carry over to a close relative, so treat its +1.64 % with more
+doubt. FIBRAs are not operating companies, so it is not a refutation either. Its paper ledger decides.
+
 ## Mexican mutual funds: returns, portfolios and fees (`funds.py`, `fund_panel.py`)
 
 Five Spanish pages (plus one per fund) on the panel, rebuilt once a month (from day 10, when the operators have published
