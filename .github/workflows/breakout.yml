@@ -32,6 +32,10 @@ jobs:
           mkdir -p out
           python3 trader-timemachine/breakout.py backtest --markdown out/rupturas.md --write out/rupturas.json
           cat out/rupturas.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The trigger alone on eight coins not used before
+        run: |
+          python3 trader-timemachine/breakout.py holdout --markdown out/holdout.md --write out/holdout.json
+          cat out/holdout.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: rupturas

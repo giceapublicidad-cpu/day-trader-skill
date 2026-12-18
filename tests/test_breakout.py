@@ -76,6 +76,22 @@ class Rules(unittest.TestCase):
         ts = [{"entry": D(2020, 1 + i % 12, 1), "r": 2.0 + i % 2} for i in range(29)]
         self.assertTrue(bk.verdict(bk.summary(ts)).startswith("No concluyente"))
 
+    def test_holdout_coins_are_new(self):
+        self.assertEqual(set(bk.HOLDOUT) | set(x for x in bk.ASSETS if x.endswith("-USD")), set(bk.ly.UNIVERSE["crypto"]))
+        self.assertFalse(set(bk.HOLDOUT) & set(bk.ASSETS))
+
+    def test_difference_is_by_month(self):
+        a = [{"entry": D(2020, m, 1), "r": 1.0 + (m % 2)} for m in range(1, 13)]
+        b = [{"entry": D(2020, m, 1), "r": 0.0 + (m % 2)} for m in range(1, 13)]
+        d = bk.difference(a, b)                      # the same months move both: the gap is exact
+        self.assertAlmostEqual(d["avg_r"], 1.0)
+        self.assertAlmostEqual(d["low"], 1.0)
+
+    def test_holdout_does_not_pass_on_random_prices(self):
+        doc = bk.holdout({"ADA-USD": bars(page()[0]["bars"]), "DOT-USD": bars(page()[1]["bars"])})
+        self.assertFalse(doc["passed"])
+        self.assertIn("NO PASA", bk.holdout_markdown(doc))
+
     def test_report_runs(self):
         doc = bk.study({"BTC-USD": bars(page()[0]["bars"]), "SPY": bars(page()[2]["bars"])})
         text = bk.markdown(doc, {"XRP-USD": "x"})

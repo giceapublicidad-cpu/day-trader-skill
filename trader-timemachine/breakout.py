@@ -5,6 +5,7 @@ leverage cap, tested on years of daily bars. Standard library only.
     python3 breakout.py backtest                        # the nine assets fixed in advance, 10 years
     python3 breakout.py backtest --symbols BTC-USD,ETH-USD
     python3 breakout.py backtest --markdown out.md --write out.json
+    python3 breakout.py holdout                         # the trigger alone, on coins not used before
     python3 breakout.py now BTC-USD                     # today's filters and the plan
 
 A port of the "Escalera de apalancamiento" page (version 1, December 2026); tests/test_breakout.py holds
@@ -27,6 +28,14 @@ Leverage cap: the liquidation price at least twice as far as the stop, never ove
 
 The average has an interval that groups trades by entry month, because coins signal together. Under 30
 trades or 20 different months the answer is "not conclusive", whatever the average says.
+
+holdout   Written on 2026-12-18, before running it. The first study found that the trigger alone did as well
+          per trade as the four filters, with more trades; that was seen after the fact, so it is tested on
+          the eight coins of layers.py that study did not use, with the same exits and costs. It passes only
+          if, with at least 30 trades in 20 months, BOTH are true: the interval of the average is above zero,
+          and the average beats entering on any day with the same exits (interval of the difference above
+          zero, by month). Anything else is a fail: no retuning on these coins. They are not independent of
+          the first nine (coins fall together), so a pass would be a reason to follow it on paper, not proof.
 Not financial advice.
 """
 
@@ -44,6 +53,7 @@ ly = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ly)
 
 ASSETS = ["BTC-USD", "ETH-USD", "BNB-USD", "SOL-USD", "XRP-USD", "LTC-USD", "GLD", "QQQ", "SPY"]   # fixed before any result
+HOLDOUT = ["ADA-USD", "DOGE-USD", "AVAX-USD", "LINK-USD", "DOT-USD", "TRX-USD", "BCH-USD", "XLM-USD"]
 FILTERS = ["permit", "trigger", "confirm", "risk"]
 ES = {"permit": "Permiso", "trigger": "Gatillo", "confirm": "Confirmación", "risk": "Riesgo"}
 VARIANTS = [("Los 4 filtros", FILTERS), ("Sin permiso", ["trigger", "confirm", "risk"]),
@@ -211,7 +221,8 @@ def verdict(s):
     return "No concluyente: el promedio no se distingue de cero."
 
 
-def study(series):
+def pooler(series):
+    """-> a function: the trades of every asset under the filters it is given ([] = any day), by date."""
     sig = {k: [None] * WARMUP + [signal(b, t) for t in range(WARMUP, len(b["c"]))] for k, b in series.items()}
 
     def pool(need):
@@ -220,13 +231,50 @@ def study(series):
             f = FUNDING_DAY if ly.asset_class(k) == "crypto" else 0.0
             out += [dict(x, symbol=k) for x in trades(b, sig[k], need, funding=f)]
         return sorted(out, key=lambda x: (x["entry"], x["symbol"]))
+    return pool
+
+
+def difference(a, b):
+    """Average R of a minus that of b, with an interval that groups both by entry month."""
+    if not a or not b:
+        return None
+    ma, mb, by = sum(x["r"] for x in a) / len(a), sum(x["r"] for x in b) / len(b), {}
+    for ts, mean, sign in ((a, ma, 1.0), (b, mb, -1.0)):
+        for x in ts:
+            key = x["entry"].strftime("%Y-%m")
+            by[key] = by.get(key, 0.0) + sign * (x["r"] - mean) / len(ts)
+    g = len(by)
+    if g < 2:
+        return None
+    se = math.sqrt(g / (g - 1.0) * sum(z * z for z in by.values()))
+    return {"avg_r": ma - mb, "low": ma - mb - 2 * se, "high": ma - mb + 2 * se}
+
+
+def holdout(series):
+    pool = pooler(series)
+    ts, anyday = pool(["trigger"]), pool([])
+    s, diff = summary(ts), difference(ts, anyday)
+    enough = s["n"] >= MIN_TRADES and s["months"] >= MIN_MONTHS and s["low"] is not None
+    ok = bool(enough and s["low"] > 0 and diff and diff["low"] > 0)
+    first = min(b["d"][WARMUP] for b in series.values())
+    last = max(b["d"][-1] for b in series.values())
+    cut = first + datetime.timedelta(days=int((last - first).days * 2 / 3.0))
+    return {"from": first, "to": last, "cut": cut, "passed": ok, "enough": enough, "trigger": s, "any_day": summary(anyday),
+            "difference": diff, "assets": [(k, summary([x for x in ts if x["symbol"] == k])) for k in series],
+            "any_day_assets": [(k, summary([x for x in anyday if x["symbol"] == k])) for k in series],
+            "before": summary([x for x in ts if x["entry"] < cut]), "after": summary([x for x in ts if x["entry"] >= cut]),
+            "four_filters": summary(pool(FILTERS)), "trades": ts}
+
+
+def study(series):
+    pool = pooler(series)
     base = pool(FILTERS)
     first = min(b["d"][WARMUP] for b in series.values())
     last = max(b["d"][-1] for b in series.values())
     cut = first + datetime.timedelta(days=int((last - first).days * 2 / 3.0))
     total = summary(base)
     return {"from": first, "to": last, "cut": cut, "total": total, "verdict": verdict(total),
-            "variants": [(name, summary(pool(need))) for name, need in VARIANTS],
+            "variants": [(name, summary(pool(need))) for name, need in VARIANTS + [("Cualquier día", [])]],
             "assets": [(k, summary([x for x in base if x["symbol"] == k])) for k in series],
             "before": summary([x for x in base if x["entry"] < cut]),
             "after": summary([x for x in base if x["entry"] >= cut]), "trades": base}
@@ -256,6 +304,27 @@ def markdown(doc, failed=None):
     return "\n".join(out)
 
 
+def holdout_markdown(doc, failed=None):
+    s, d = doc["trigger"], doc["difference"]
+    head = ["", "| | Ops. | Gana | Promedio | Total |", "|---|---|---|---|---|"]
+    out = ["# Solo gatillo en criptos no usadas antes", "", "**%s**" % (
+        "PASA el criterio escrito antes de correrla." if doc["passed"] else "NO PASA el criterio escrito antes de correrla."),
+        "", "Del %s al %s." % (doc["from"], doc["to"])]
+    if s["low"] is not None:
+        out.append("Promedio %+.2fR (rango probable %+.2f a %+.2fR), %d operaciones en %d meses; peor racha %.1fR." % (
+            s["avg_r"], s["low"], s["high"], s["n"], s["months"], s["worst_run_r"]))
+    if d:
+        out.append("Ventaja sobre entrar cualquier día: %+.2fR (rango probable %+.2f a %+.2fR)." % (d["avg_r"], d["low"], d["high"]))
+    out += head + [_row("Solo gatillo", s), _row("Cualquier día", doc["any_day"]), _row("Los 4 filtros", doc["four_filters"]),
+                   _row("Gatillo antes del %s" % doc["cut"], doc["before"]), _row("Gatillo después", doc["after"])]
+    out += ["", "## Solo gatillo por activo"] + head + [_row(n, x) for n, x in doc["assets"]]
+    out += ["", "## Cualquier día por activo"] + head + [_row(n, x) for n, x in doc["any_day_assets"]]
+    if failed:
+        out += ["", "Sin datos: " + "; ".join("%s (%s)" % kv for kv in sorted(failed.items()))]
+    out += ["", "Con costos. Activos que siguen vivos hoy, lo que favorece el pasado. No es asesoría financiera.", ""]
+    return "\n".join(out)
+
+
 def _json(x):
     return x.isoformat() if isinstance(x, datetime.date) else str(x)
 
@@ -264,12 +333,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Confirmed breakouts: four filters, ATR stop, leverage cap.")
     sub = ap.add_subparsers(dest="cmd")
     sub.required = True
-    for name in ("backtest", "now"):
+    for name in ("backtest", "holdout", "now"):
         p = sub.add_parser(name)
         if name == "now":
             p.add_argument("symbols", nargs="+")
         else:
-            p.add_argument("--symbols", default=",".join(ASSETS))
+            p.add_argument("--symbols", default=",".join(ASSETS if name == "backtest" else HOLDOUT))
             p.add_argument("--markdown")
             p.add_argument("--write")
         p.add_argument("--years", type=int, default=10)
@@ -303,8 +372,8 @@ def main(argv=None):
             print("  Plan: stop %.6g (%.1f %%), 2R en %.6g, apalancamiento máximo %dx." % (
                 p * (1 - share), share * 100, p * (1 + TARGET_R * share), max_leverage(share)))
     else:
-        doc = study(series)
-        text = markdown(doc, failed)
+        doc = study(series) if a.cmd == "backtest" else holdout(series)
+        text = (markdown if a.cmd == "backtest" else holdout_markdown)(doc, failed)
         print(text)
         if a.markdown:
             with open(a.markdown, "w", encoding="utf-8") as fh:
