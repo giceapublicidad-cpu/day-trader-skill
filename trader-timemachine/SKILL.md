@@ -756,6 +756,15 @@ the previous month's documents; retried weekly while a source fails) and redrawn
   fund without a portfolio says why (operator not read, Valmex 403, chart only, no portfolio by that name).
   perfiles.html adds what each example profile holds: every fund of a level with the same weight, funds of
   the same operator opened one level, as a share of the part with a known portfolio (shown).
+- **Matching a portfolio to its prices.** Yahoo names a series "FUND SERIES" or by the fund's legal name
+  ("Gbm 118, S.A. de C.V., ..."). A legal name belongs to the longest fund name from the operators'
+  documents that starts the symbol and leaves a series code of 5 characters or less; nothing is matched by
+  a similar name. Each series keeps the resolved name in fondos.json ("fund"; a file without it is rebuilt
+  on the next run). carteras.html lists the portfolios with no returns row and what the search found:
+  series without prices, no series with that name, or a key Yahoo gives to another fund's series. In December
+  2026 none of the 10 had prices: GBM FMSKIN, GMP, GMP+, GWPYSR, Sura SUR-FIB and BBVA BBVANSH, BBVARVE,
+  BBVARVG are listed without prices, GBMMOD and B+EDUCA are not listed, and BBVARVE.MX is series E of BBVARV
+  (its daily returns match BBVARV's other series, correlation 1.00 over 2 years).
 
 Only what the documents say is shown; nothing is estimated. Each source that fails (a timeout, a site
 that refuses automated requests with 403) is listed at the top of the pages and keeps last month's data;

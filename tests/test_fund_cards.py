@@ -195,5 +195,47 @@ class Pages(unittest.TestCase):
             shutil.rmtree(site)
 
 
+class Matching(unittest.TestCase):
+    """Portfolios without a returns row: matched by key only, and the page says what Yahoo has."""
+
+    def test_legal_names_resolve_to_the_document_name(self):
+        fd = fp.fd
+        known = {"FMSKIN", "GMP", "GMP+", "BBVARV", "BBVARVE"}
+        self.assertEqual(fd.fund_name("FMSKINBO.MX", "Gbm 118, S.A. De C.V., Fondo De Inversion", known), "FMSKIN")
+        self.assertEqual(fd.fund_name("GMP+BE.MX", "GBM Retorno Absoluto, S.A. DE C.V., F.I.R.V.", known), "GMP+")
+        self.assertEqual(fd.fund_name("GMPBE.MX", "Gbm 115, S.A. De C.V.", known), "GMP")
+        self.assertEqual(fd.fund_name("BBVARVE.MX", "BBVARV E", known), "BBVARV")          # Yahoo's own split wins
+        self.assertEqual(fd.fund_name("BBVARVEB.MX", "Fondo BBVA Bancomer Eurotop S.A. de C.V.", known), "BBVARVE")
+        self.assertEqual(fd.fund_name("NTEINT+E1S.MX", "Fondo Banorte 34, S.A. De C.V.", known), "NTEINT+E1S")
+        self.assertEqual(fd.fund_name("XLONGSERIESNAME.MX", "Fondo X, S.A.", {"X"}), "XLONGSERIESNAME")
+        self.assertEqual(fd.fund_name("GBMCASHA.MX", "GBM Liquidez En Dolares, S.A."), "GBM")   # old rule kept
+        self.assertEqual(fd.series_fund("GMPBE.MX", {"name": "Gbm 115, S.A.", "fund": "GMP"}), "GMP")
+
+    def test_the_reason_comes_from_the_search(self):
+        doc = sample()
+        doc["portfolios"].append(dict(doc["portfolios"][0], fund="FMSKIN"))
+        doc["portfolios"].append(dict(doc["portfolios"][0], fund="GBMMOD"))
+        doc["portfolios"].append(dict(doc["portfolios"][0], op="BBVA", fund="BBVARVE"))
+        doc["returns"]["series"].update({
+            "FMSKINBO.MX": {"op": "GBM", "name": "Gbm 118, S.A. De C.V.", "fund": "FMSKIN", "m": None},
+            "BBVARVE.MX": {"op": "BBVA", "name": "BBVARV E", "fund": "BBVARV", "m": metrics(1.0, 2.0)}})
+        d = fc.Data(fp, doc, CETES)
+        why = dict(fc.unmatched(d))
+        self.assertIn("lista 1 serie de este fondo (FMSKINBO), pero no publica sus precios", why[("GBM", "FMSKIN")])
+        self.assertIn("no lista series con el nombre GBMMOD", why[("GBM", "GBMMOD")])
+        self.assertIn("BBVARVE es la serie E de BBVARV", why[("BBVA", "BBVARVE")])
+        self.assertEqual(fc.legal_name(d, ("GBM", "FMSKIN")), "Gbm 118, S.A. De C.V.")
+        html = "".join(fc.render_unmatched(d))
+        self.assertIn("href='ficha-gbm-fmskin.html'", html)
+        self.assertIn("Gbm 118, S.A. De C.V.", fc.card(d, ("GBM", "FMSKIN")))
+        self.assertIn("Carteras sin precios", fp.render_portfolios(doc))
+
+    def test_old_data_without_fund_names_is_rebuilt(self):
+        prev = {"built": "2026-12-15", "problems": [], "risk": {}, "returns": {"series": {"A.MX": {"name": "A B"}}}}
+        self.assertTrue(fp.due(prev, datetime.date(2026, 12, 18)))
+        prev["returns"]["series"]["A.MX"]["fund"] = "A"
+        self.assertFalse(fp.due(prev, datetime.date(2026, 12, 18)))
+
+
 if __name__ == "__main__":
     unittest.main()

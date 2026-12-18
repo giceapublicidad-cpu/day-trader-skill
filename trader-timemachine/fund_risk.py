@@ -227,7 +227,7 @@ def net_of_trades(m, trade_pct):
 def fund_series(op, fund, series):
     """{symbol: metrics} of every Yahoo series of a fund, without series whose price jumps 25 % in a day."""
     return {s: v["m"] for s, v in series.items() if v.get("op") == op and v.get("m") and
-            fd.fund_name(s, v.get("name")) == fund and v["m"].get("jump", 0) < 25}
+            fd.series_fund(s, v) == fund and v["m"].get("jump", 0) < 25}
 
 
 def conservative(op, fund, series):

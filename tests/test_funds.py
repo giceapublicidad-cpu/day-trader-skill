@@ -178,7 +178,7 @@ def sample_doc():
     etf = {"VUAA": {"name": "Vanguard S&P 500 UCITS ETF", "fee": 0.07, "src": "Vanguard México"}}
     fr = fd.fee_rows(an, [port], fees, {"GBM|GBMTRV": "BO"}, etf, codes)
     return {"built": "2026-12-08", "problems": ["carteras Valmex: HTTP 403"], "sources": {},
-            "returns": {"series": {"GBMTRV BO.MX": {}}, "rows": [row],
+            "returns": {"series": {"GBMTRV BO.MX": {"fund": "GBMTRV"}}, "rows": [row],
                         "ref": {"usdmxn_y1_pct": 9.4, "usdmxn_m3_pct": 17.6, "fx_date": "2026-12-07"}},
             "portfolios": [port], "analysis": an, "pairs": pairs, "fees": fees, "etf": etf,
             "etf_names": {"VUAA": {"sym": "VUAA.L", "name": "Vanguard S&P 500"}}, "fee_rows": fr,
