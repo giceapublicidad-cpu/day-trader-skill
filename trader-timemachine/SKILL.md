@@ -526,6 +526,33 @@ only when a decision changes, with what it was before, and the daily
 summary adds a line. No JavaScript (the Xatue iframe blocks it); linked
 from the crypto and insider pages.
 
+## Trend following on 28 markets (`trend.py`)
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/trend.py" backtest
+```
+
+28 ETFs (9 stock, 6 bond, 7 commodity, 6 currency), long or in cash, monthly: the share of the 3, 6 and 12-month
+returns above zero, sized by 1 / volatility, 0.30 % a trade, no leverage. Yardstick: SPY in pesos mixed with CETES
+at the same volatility. Markets, horizons and pass rule committed before the run (fc1ee6b). Measured 2026-12-18,
+2007-08 to 2026-11, 232 months, CETES 6.3 % a year:
+
+| in pesos | a year | volatility | worst drop |
+|---|---|---|---|
+| trend, 28 markets | 6.8 % | 5.4 % | -6.0 % |
+| SPY 41 % + CETES | 9.7 % | 5.4 % | -8.4 % |
+| same markets, always held | 6.8 % | 8.6 % | -25.5 % |
+
+**FAILS**: -0.22 % a month against the yardstick (t -2.4), behind in both parts, ahead in 3 of 20 years. Each horizon
+alone also loses to it. In dollars against T-bills, -0.09 % (t -1.3).
+
+- The signal did what trend rules are for: the same return as holding those markets with a quarter of the worst
+  drop. But CETES alone paid almost as much, so the risk was not rewarded.
+- The yardstick has hindsight in it: the S&P 500 was one of the best markets of these years. That is a reason not to
+  expect its 14.1 % again, not a reason to call this rule a success.
+- The first run's dollar table covered 78 months (Yahoo leaves ^IRX months empty); fixed in 1483eec. The table in
+  pesos, which decides, did not change.
+
 ## Every classic technical signal, year by year (`techniques.py`)
 
 49 signals a chart reader uses, each an exact rule with a direction (BUY or
