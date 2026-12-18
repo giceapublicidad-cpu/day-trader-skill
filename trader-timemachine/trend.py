@@ -60,6 +60,18 @@ def load(sym, cache, today):
     return bl.monthly(text, today)
 
 
+def monthly_rate(rate, keys):
+    """{month: yearly %} -> {month: return}, with the rate of the month before; Yahoo leaves many months of
+    ^IRX empty, and those keep the last one known."""
+    out, last, first = {}, None, min(rate)
+    k = first
+    while k <= max(keys):
+        last = rate.get(k, last)
+        out[bl.nxt(k)] = last / 1200.0
+        k = bl.nxt(k)
+    return out
+
+
 def decider(usd, rets, horizons=HORIZONS, always=False):
     """-> decide(key): the weights at the close of month `key`, from data up to that month."""
     order = {a: sorted(r) for a, r in rets.items()}
@@ -184,7 +196,7 @@ def main(argv=None):
     fx, rate = px.pop(bl.FX), px.pop(TBILL)
     real = bl.load_cetes(a.cache, today)
     cetes = bl.cetes_monthly(sorted(k for k in fx if k >= (2006, 1)), real)
-    doc = study(px, fx, cetes, {bl.nxt(k): v / 1200.0 for k, v in rate.items()})
+    doc = study(px, fx, cetes, monthly_rate(rate, fx))
     doc["cetes_source"] = "Banxico" if real else "aproximación"
     text = markdown(doc)
     print(text)

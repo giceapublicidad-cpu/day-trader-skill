@@ -60,6 +60,10 @@ class Trend(unittest.TestCase):
         self.assertFalse(doc["passed"])
         self.assertIn("NO PASA", tr.markdown(doc))
 
+    def test_missing_rates_keep_the_last_one(self):
+        out = tr.monthly_rate({(2020, 1): 1.2, (2020, 4): 2.4}, months(6, 2020))
+        self.assertEqual([round(out[k] * 1200, 6) for k in months(7, 2020)[1:]], [1.2, 1.2, 1.2, 2.4, 2.4, 2.4])
+
     def test_yardstick_against_itself_is_zero(self):
         usd, _, cetes, _ = world()
         spy = tr.bl.returns(usd["SPY"])
