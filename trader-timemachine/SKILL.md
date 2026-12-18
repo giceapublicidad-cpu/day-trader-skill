@@ -262,6 +262,8 @@ when there is no signal. Not financial advice.
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/breakout.py" backtest       # nine assets fixed in advance, 10 years
+python3 "${CLAUDE_SKILL_DIR}/breakout.py" holdout        # the trigger alone, eight coins not used before
+python3 "${CLAUDE_SKILL_DIR}/breakout.py" panel          # the crypto panel's trades against any day
 python3 "${CLAUDE_SKILL_DIR}/breakout.py" now BTC-USD    # today's filters and the plan
 ```
 
@@ -270,10 +272,28 @@ lows, 2R of room), stop 1.5 ATR, half out at 2R, a trailing stop for the rest, a
 liquidation is twice as far as the stop. The rules are in the docstring. It comes from the user's
 "Escalera de apalancamiento" page and the tests hold it to that page's signals and trades.
 
-Experimental: no result on real prices is recorded yet, so it is not in the panel, the alerts or any
-verdict. `.github/workflows/breakout.yml` runs it by hand, read only. Compare it with the crypto score of
-`dashboard.py`, which uses the same stop, before giving it any weight. Under 30 trades or 20 months its
-answer is "not conclusive". Not financial advice.
+Results, measured 2026-12-18 with prices to 2026-12-17. R is the amount risked, costs are in, and the
+intervals group trades by entry month. **No edge was proven: do not use these as signals.**
+
+| test | trades | average | interval | against any day, same exits |
+|---|---|---|---|---|
+| four filters, nine assets (BTC ETH BNB SOL XRP LTC GLD QQQ SPY), from 2017 | 126 | +0.28R | -0.11 to +0.67 | any day +0.11R |
+| trigger alone, eight other coins, from 2018 (`holdout`) | 409 | +0.23R | -0.03 to +0.50 | +0.14R (-0.12 to +0.40) |
+| crypto panel, 3 positions at most, from 2023-11-06 (`panel`) | 270 | +0.11R | -0.13 to +0.35 | +0.11R (-0.05 to +0.28) |
+
+- **Four filters**: not conclusive. They did not raise the average: the trigger alone also gave +0.28R, with
+  357 trades. +0.34R before 2023-10-23, +0.19R after; worst run -14.9R.
+- **Trigger alone**: picked after seeing the first result, so it was tested on coins that study had not used,
+  with the rule and the pass criterion committed before the run (010bc09). It FAILED both conditions. +0.33R
+  before 2024-02-09, +0.06R after; worst run -35.3R with no cap on positions; DOGE made a third of the total.
+  Do not retune it on these coins: both groups are used up, only new trades can test it now.
+- **Crypto panel**: the score beat any day clearly where it learned (+0.27R, +0.15 to +0.40) and not beyond
+  doubt after it (+0.11R, -0.05 to +0.28). By halves: +0.02R before 2025-04-22, +0.21R after. The averages
+  were known before this comparison was written; the interval was not. Its costs assume spot, no funding.
+- Worth keeping: the size from the stop and the leverage cap. They limit the loss, they do not add an edge.
+
+`.github/workflows/breakout.yml` repeats the three tests by hand, read only. Nothing here feeds the panel or
+the alerts. The assets are today's survivors, which flatters the past. Not financial advice.
 
 ## Monthly stock factors (`factors.py`)
 
