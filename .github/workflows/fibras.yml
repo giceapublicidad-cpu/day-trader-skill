@@ -1,0 +1,37 @@
+# Large dividends on FIBRAs (fibras.py) on GitHub's own servers. Read only: it writes no branch, no page
+# and no alert. The report is on the run's summary page. By hand: Actions -> Estudio de FIBRAs -> Run workflow.
+name: Estudio de FIBRAs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/fibras"]
+    paths: ["trader-timemachine/fibras.py", ".github/workflows/fibras.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fibras
+  cancel-in-progress: true
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests of the study
+        run: python3 -m unittest discover -s tests -p test_fibras.py
+      - name: The Mexican dividend rule on FIBRAs
+        run: |
+          mkdir -p out
+          python3 trader-timemachine/fibras.py backtest --markdown out/fibras.md --write out/fibras.json
+          cat out/fibras.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fibras
+          path: out
