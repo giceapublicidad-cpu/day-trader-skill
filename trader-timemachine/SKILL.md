@@ -708,6 +708,35 @@ the panel branch.
 `python3 dividends.py --days 20 --html dividendos.html` prints the tables and writes the Spanish page;
 Nasdaq dates need api.nasdaq.com (skipped without it).
 
+## The project's leads as one portfolio (`combined.py`)
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/combined.py" backtest   # ~5 minutes
+```
+
+A third each, monthly, in pesos: every insider purchase in a large US stock held 20 sessions, the Mexican
+dividend rule (2 % or more, 20 days, four slots) and trend_4. Yardstick: SPY in pesos mixed with CETES at the
+same volatility. The pass rule (t >= 2 on the monthly difference AND a smaller worst drop) was committed
+before the run (f87819f). Measured 2026-12-18, 2017-06 to 2026-03, 106 months, CETES 8.1 % a year:
+
+| | Mexican broker costs (decides) | worst drop | study costs | worst drop |
+|---|---|---|---|---|
+| insiders | 5.1 % | -40.0 % | 12.2 % | -32.0 % |
+| dividends | 12.7 % | -3.9 % | 12.7 % | -3.9 % |
+| trend_4 | 10.2 % | -9.5 % | 10.2 % | -9.5 % |
+| combined | 9.7 % | -12.2 % | 12.1 % | -10.6 % |
+| yardstick (56 % SPY) | 11.2 % | -12.9 % | 11.3 % | -13.0 % |
+
+**FAILS**: -0.12 % a month against the yardstick (t -0.9), ahead in 3 of 10 years. With the study's costs,
++0.07 % (t 0.5), ahead in 6 of 10: not proven either.
+
+- Costs decide the insider part: it turns over about 12 times a year, so 0.58 % a round trip instead of 0.10 %
+  takes about 7 points a year. It also needs about 70 open positions and moves with SPY (correlation 0.77).
+- The dividend part is the one that diversifies: correlation 0.10 with SPY, 0.05 with insiders, -0.06 with
+  trend_4, and t 2.3 over CETES. Only 102 trades, picked from this same history: follow its paper ledger.
+- Dropping the insiders after seeing this and calling the rest a strategy would be fitting the past.
+- Insider returns leave dividends out, SPY's include them. Taxes only in the dividend part. Survivors only.
+
 ## Mexican mutual funds: returns, portfolios and fees (`funds.py`, `fund_panel.py`)
 
 Five Spanish pages (plus one per fund) on the panel, rebuilt once a month (from day 10, when the operators have published
