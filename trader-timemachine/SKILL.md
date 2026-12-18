@@ -258,6 +258,23 @@ explain: the verdict, the slot (inside the cap or not), the measured
 probability with its interval, the plan and the size at their risk. Say
 when there is no signal. Not financial advice.
 
+## Confirmed breakouts (`breakout.py`)
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/breakout.py" backtest       # nine assets fixed in advance, 10 years
+python3 "${CLAUDE_SKILL_DIR}/breakout.py" now BTC-USD    # today's filters and the plan
+```
+
+Four filters in sequence (200-day average, a close over the falling line with body and volume, week and
+lows, 2R of room), stop 1.5 ATR, half out at 2R, a trailing stop for the rest, and leverage capped so the
+liquidation is twice as far as the stop. The rules are in the docstring. It comes from the user's
+"Escalera de apalancamiento" page and the tests hold it to that page's signals and trades.
+
+Experimental: no result on real prices is recorded yet, so it is not in the panel, the alerts or any
+verdict. `.github/workflows/breakout.yml` runs it by hand, read only. Compare it with the crypto score of
+`dashboard.py`, which uses the same stop, before giving it any weight. Under 30 trades or 20 months its
+answer is "not conclusive". Not financial advice.
+
 ## Monthly stock factors (`factors.py`)
 
 Stocks are ranked against each other once a month, not timed one by one

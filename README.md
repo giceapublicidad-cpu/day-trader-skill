@@ -140,6 +140,7 @@ python3 trader-timemachine/layers.py backtest --write-model            # 17 laye
 python3 trader-timemachine/layers.py now BTC-USD GC=F AAPL               # today's layers, score and verdict
 python3 trader-timemachine/dashboard.py                                 # crypto dashboard: trader/dashboard.html
 python3 trader-timemachine/factors.py backtest                          # monthly stock factors, 500 stocks
+python3 trader-timemachine/breakout.py backtest                         # confirmed breakouts: 4 filters, ATR stop, leverage cap
 python3 trader-timemachine/techniques.py backtest                       # 49 technical signals, year by year
 python3 trader-timemachine/fundamentals.py backtest                     # SEC fundamentals, point in time
 python3 trader-timemachine/insiders.py backtest                         # insider purchases and sales (Form 4)

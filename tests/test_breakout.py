@@ -1,0 +1,88 @@
+import datetime
+import gzip
+import json
+import os
+import unittest
+
+from _load import FIX, load
+
+bk = load("trader-timemachine", "breakout")
+D = datetime.date
+
+
+def page():
+    with gzip.open(os.path.join(FIX, "trader-breakout", "page-v1.json.gz"), "rt", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def bars(rows):
+    b = {k: [r[i] for r in rows] for i, k in enumerate("dohlcv")}
+    b["d"] = [D(*map(int, x.split("-"))) for x in b["d"]]
+    return b
+
+
+class SameAsThePage(unittest.TestCase):
+    """Synthetic prices run through the page's own JavaScript: the port must give the same answers."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = []
+        for case in page():
+            b = bars(case["bars"])
+            cls.cases.append((case, b, [None] * 200 + [bk.signal(b, t) for t in range(200, len(b["c"]))]))
+
+    def test_signals_and_atr(self):
+        for case, _, sig in self.cases:
+            for t in range(200, len(sig)):
+                got = "".join(str(int(sig[t]["ok"][f])) for f in bk.FILTERS)
+                self.assertEqual(got, case["signals"][t], t)
+                self.assertAlmostEqual(sig[t]["atr"], case["atr"][t], places=8)
+
+    def test_trades_of_every_variant(self):
+        for n, (case, b, sig) in enumerate(self.cases):
+            for (_, need), want in zip(bk.VARIANTS, case["trades"]):
+                got = bk.trades(b, sig, need, funding=0.0 if n == 2 else bk.FUNDING_DAY)
+                self.assertEqual([(x["entry"].isoformat(), x["exit"].isoformat()) for x in got], [tuple(w[:2]) for w in want])
+                for x, w in zip(got, want):
+                    self.assertAlmostEqual(x["r"], w[2], places=8)
+
+
+class Rules(unittest.TestCase):
+    def test_no_look_ahead(self):
+        b = bars(page()[0]["bars"])
+        cut = {k: v[:701] for k, v in b.items()}
+        for t in range(400, 701, 25):
+            self.assertEqual(bk.signal(b, t), bk.signal(cut, t))
+
+    def test_half_at_2r_then_trailing_stop(self):
+        b = bars([["2020-01-01", 100, 100, 100, 100, 1], ["2020-01-02", 100, 110, 95, 108, 1],
+                  ["2020-01-03", 108, 131, 107, 125, 1], ["2020-01-04", 125, 141, 124, 140, 1],
+                  ["2020-01-05", 140, 141, 120, 122, 1]])
+        s = [{"ok": {"trigger": True}, "atr": 10.0}] + [None] * 4
+        t = bk.trades(b, s, ["trigger"], side_cost=0, start=0)
+        self.assertAlmostEqual(t[0]["r"], (0.5 * 30 + 0.5 * 25) / 15)
+
+    def test_a_bar_that_touches_both_counts_the_stop(self):
+        b = bars([["2020-01-01", 100, 100, 100, 100, 1], ["2020-01-02", 100, 140, 80, 120, 1], ["2020-01-03", 120, 121, 119, 120, 1]])
+        t = bk.trades(b, [{"ok": {"trigger": True}, "atr": 10.0}, None, None], ["trigger"], side_cost=0, start=0)
+        self.assertAlmostEqual(t[0]["r"], -1.0)
+
+    def test_leverage_keeps_liquidation_twice_as_far_as_the_stop(self):
+        self.assertEqual(bk.max_leverage(0.1056), 4)
+        self.assertEqual(bk.max_leverage(0.01), 10)
+        self.assertEqual(bk.max_leverage(0.6), 1)
+
+    def test_few_trades_are_never_conclusive(self):
+        ts = [{"entry": D(2020, 1 + i % 12, 1), "r": 2.0 + i % 2} for i in range(29)]
+        self.assertTrue(bk.verdict(bk.summary(ts)).startswith("No concluyente"))
+
+    def test_report_runs(self):
+        doc = bk.study({"BTC-USD": bars(page()[0]["bars"]), "SPY": bars(page()[2]["bars"])})
+        text = bk.markdown(doc, {"XRP-USD": "x"})
+        self.assertIn("Solo gatillo", text)
+        self.assertIn("XRP-USD", text)
+        json.dumps(doc, default=bk._json)
+
+
+if __name__ == "__main__":
+    unittest.main()

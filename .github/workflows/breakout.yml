@@ -1,0 +1,38 @@
+# Confirmed-breakout study (breakout.py) on GitHub's own servers, where Yahoo answers. Read only: it
+# writes no branch, no page and no alert. The report is on the run's summary page; the numbers are in
+# the run's artifact. By hand: Actions -> Estudio de rupturas -> Run workflow.
+name: Estudio de rupturas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/rupturas"]
+    paths: ["trader-timemachine/breakout.py", ".github/workflows/breakout.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: breakout
+  cancel-in-progress: true
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Same answers as the page
+        run: python3 -m unittest discover -s tests -p test_breakout.py
+      - name: Nine assets fixed in advance, 10 years
+        run: |
+          mkdir -p out
+          python3 trader-timemachine/breakout.py backtest --markdown out/rupturas.md --write out/rupturas.json
+          cat out/rupturas.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rupturas
+          path: out
