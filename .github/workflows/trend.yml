@@ -1,0 +1,39 @@
+# Diversified trend study (trend.py) on GitHub's own servers. Read only: it writes no branch, no page
+# and no alert. The report is on the run's summary page. By hand: Actions -> Estudio de tendencia -> Run workflow.
+name: Estudio de tendencia
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/tendencia"]
+    paths: ["trader-timemachine/trend.py", ".github/workflows/trend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trend
+  cancel-in-progress: true
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests of the study
+        run: python3 -m unittest discover -s tests -p test_trend.py
+      - name: Trend on 28 markets, in pesos
+        env:
+          BANXICO_TOKEN: ${{ secrets.BANXICO_TOKEN }}
+        run: |
+          mkdir -p out
+          python3 trader-timemachine/trend.py backtest --markdown out/tendencia.md --write out/tendencia.json
+          cat out/tendencia.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tendencia
+          path: out
