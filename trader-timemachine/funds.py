@@ -175,12 +175,13 @@ def discover(extra=None):
     search by each fund name in `extra` ({op: [names]}: a search returns at most 50 series, so a prefix alone
     misses some funds)."""
     found = {}
+    known = known_names(extra)
     for op, names in (extra or {}).items():
         for n in sorted(set(names)):
             for x in _search(n):
                 s = x.get("symbol", "")
                 if s.endswith(".MX") and s.upper().startswith(n.upper()) and \
-                        fund_name(s, x.get("longname") or x.get("shortname")) == n:
+                        fund_name(s, x.get("longname") or x.get("shortname"), known) == n:
                     found.setdefault(s, {"op": op, "name": x.get("longname") or x.get("shortname") or s})
     for op, prefixes in PREFIXES.items():
         for p in prefixes:
@@ -278,8 +279,34 @@ def category(m):
     return "Renta variable"
 
 
-def fund_name(symbol, longname):
-    return longname.split()[0] if longname and " " in longname else symbol[:-3]
+SERIES_MAX = 5
+
+
+def fund_name(symbol, longname, known=()):
+    """The fund a Yahoo series belongs to. Yahoo names a series "FUND SERIES" (two words) or by the fund's
+    legal name ("Gbm 118, S.A. de C.V., ..."); for a legal name the fund is the longest fund name from the
+    operators' documents that starts the symbol and leaves a series code of at most SERIES_MAX characters,
+    else the symbol."""
+    words = (longname or "").split()
+    if len(words) == 2 and "," not in longname:
+        return words[0]
+    base = symbol[:-3] if symbol.upper().endswith(".MX") else symbol
+    hits = [k for k in known if k and base.upper().startswith(k.upper()) and 0 < len(base) - len(k) <= SERIES_MAX]
+    if hits:
+        return max(hits, key=len)
+    if not known and len(words) > 1:                # no names to go by: the old rule
+        return words[0]
+    return base
+
+
+def series_fund(symbol, v):
+    """The fund of a stored series: the name resolved when the series was read, else from its Yahoo name."""
+    return v.get("fund") or fund_name(symbol, v.get("name"))
+
+
+def known_names(extra=None):
+    """Fund names to resolve legal names with: only names printed in the operators' documents (extra)."""
+    return {n for names in (extra or {}).values() for n in names}
 
 
 def group(series, today):
@@ -291,7 +318,7 @@ def group(series, today):
         m = v.get("m")
         if not m or m["end"] < cutoff:
             continue
-        fam.setdefault((v["op"], fund_name(s, v.get("name"))), []).append((s, m))
+        fam.setdefault((v["op"], series_fund(s, v)), []).append((s, m))
     rows = []
     for (op, name), ser in sorted(fam.items()):
         ok = [x for x in ser if x[1]["jump"] < 25] or ser
@@ -313,10 +340,12 @@ def returns_part(prev_series, today, log, extra=None):
     if not fx:
         raise FundsError("no USD/MXN prices")
     px = parallel(chart, sorted(found))
+    known = known_names(extra)
     series = {}
     for s, v in found.items():
         p = px.get(s)
-        series[s] = {"op": v["op"], "name": v["name"], "m": None if isinstance(p, FundsError) else metrics(p, fx)}
+        series[s] = {"op": v["op"], "name": v["name"], "fund": fund_name(s, v["name"], known),
+                     "m": None if isinstance(p, FundsError) else metrics(p, fx)}
     ok = sum(1 for v in series.values() if v["m"])
     log("returns: %d series, %d with prices" % (len(series), ok))
     if ok < len(series) // 3:

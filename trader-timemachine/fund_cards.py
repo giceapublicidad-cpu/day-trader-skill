@@ -326,7 +326,56 @@ class Data(object):
         op, fund = key
         fd = self.fp.fd
         return sorted(((s, v) for s, v in self.series.items() if v.get("op") == op and
-                       fd.fund_name(s, v.get("name")) == fund), key=lambda sv: sv[0])
+                       fd.series_fund(s, v) == fund), key=lambda sv: sv[0])
+
+
+def legal_name(d, key):
+    """The fund's legal name as Yahoo writes it (series named like "Gbm 118, S.A. de C.V., ..."), or None."""
+    for _, v in d.fund_series(key):
+        n = v.get("name") or ""
+        if "," in n or len(n.split()) > 2:
+            return n
+    return None
+
+
+def no_prices_reason(d, key):
+    """Why a fund has no row in the returns table, from what the Yahoo search returned."""
+    ss = d.fund_series(key)
+    fd = d.fp.fd
+    other = sorted("%s es la serie %s de %s" % (s.replace(".MX", ""), (v.get("name") or "").split()[-1], fd.series_fund(s, v))
+                   for s, v in d.series.items() if v.get("op") == key[0] and s.upper().startswith(key[1].upper())
+                   and fd.series_fund(s, v) != key[1] and len((v.get("name") or "").split()) == 2)
+    note = (" Ojo: según Yahoo, %s (otro fondo)." % "; ".join(other[:3])) if other else ""
+    if not ss:
+        return ("Yahoo Finanzas no lista series con el nombre %s; puede cotizar con otra clave que no se puede "
+                "confirmar con los datos que hay.%s" % (key[1], note))
+    priced = [(s, v["m"]) for s, v in ss if v.get("m")]
+    names = ", ".join(s.replace(".MX", "") for s, _ in ss[:8]) + (" y otras" if len(ss) > 8 else "")
+    if not priced:
+        return ("Yahoo Finanzas lista %d serie%s de este fondo (%s), pero no publica sus precios.%s"
+                % (len(ss), "s" if len(ss) > 1 else "", names, note))
+    last = max(m["end"] for _, m in priced)
+    return ("Yahoo Finanzas lista %d serie%s (%s); su último precio es del %s, demasiado viejo para la tabla de "
+            "rendimientos." % (len(ss), "s" if len(ss) > 1 else "", names, d.fp.fecha(last)))
+
+
+def unmatched(d):
+    """Portfolios whose fund has no row in the returns table, with the reason."""
+    return [(k, no_prices_reason(d, k)) for k in sorted(d.ports) if k not in d.rows]
+
+
+def render_unmatched(d):
+    fp = d.fp
+    xs = unmatched(d)
+    if not xs:
+        return []
+    trs = ["<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='l sub'>%s</td>"
+           "<td class='l'>%s</td></tr>" % (link(*k), e(k[0]), e(legal_name(d, k) or "n/d"), e(why)) for k, why in xs]
+    return ["<h2>Carteras sin precios</h2><p class='sub'>Fondos con cartera publicada que no aparecen en Rendimientos. Se "
+            "buscó cada nombre en Yahoo Finanzas; un fondo se empareja solo por su clave (la de la serie, o la del "
+            "documento al inicio de la clave de Yahoo cuando Yahoo da el nombre legal). No se emparejan fondos por "
+            "parecido de nombre.</p>",
+            fp.table(["Fondo", "Nombre legal según Yahoo", "Qué se encontró"], trs)]
 
 
 def no_portfolio_reason(d, key):
@@ -404,8 +453,7 @@ def summary(d, key):
                       ", ".join("%s %s" % (e(KIND_NAME[k]), _p(fp, v, 0)) for k, v in top),
                       "; el documento no detalla %s" % _p(fp, rest, 0) if rest >= 1 else ""))
     if not r:
-        pts.append("<li><b>Precios:</b> no encontrado. Yahoo Finanzas no publica un precio vigente con este nombre de "
-                   "fondo, así que no hay rendimientos ni nivel de riesgo.</li>")
+        pts.append("<li><b>Precios:</b> %s Sin precios no hay rendimientos ni nivel de riesgo.</li>" % e(no_prices_reason(d, key)))
     return "<div class='card'><b>En pocas palabras</b><ul>%s</ul></div>" % "".join(pts)
 
 
@@ -657,7 +705,10 @@ def card(d, key):
     op, fund = key
     body = ["<p class='sub'><a href='fichas.html'>Todas las fichas</a> · <a href='fichas.html#op-%s'>Fondos de %s</a></p>"
             % (slug(op), e(op)),
-            "<h1>%s <span class='sub'>%s</span></h1>" % (e(fund), e(op))] + fp.status(d.doc)
+            "<h1>%s <span class='sub'>%s</span></h1>" % (e(fund), e(op))]
+    if legal_name(d, key):
+        body.append("<p class='sub'>Nombre legal según Yahoo Finanzas: %s</p>" % e(legal_name(d, key)))
+    body += fp.status(d.doc)
     body.append(summary(d, key))
     body += returns_block(d, key)
     body += risk_block(d, key)
