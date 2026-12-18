@@ -710,7 +710,7 @@ Nasdaq dates need api.nasdaq.com (skipped without it).
 
 ## Mexican mutual funds: returns, portfolios and fees (`funds.py`, `fund_panel.py`)
 
-Four Spanish pages on the panel, rebuilt once a month (from day 10, when the operators have published
+Five Spanish pages (plus one per fund) on the panel, rebuilt once a month (from day 10, when the operators have published
 the previous month's documents; retried weekly while a source fails) and redrawn on every run:
 
 - **fondos.html, returns.** Every .MX mutual-fund series Yahoo Finance lists for GBM, BBVA, Banorte,
@@ -741,6 +741,21 @@ the previous month's documents; retried weekly while a source fails) and redrawn
   the fund's persona física series when Yahoo lists it. Three example profiles (low, medium, high) on fixed
   weights by level: a calculation with each level's median returns, and a paper record from the first
   build that is never filled backwards. A fondos.json without risk levels is rebuilt on the next run.
+- **fichas.html and one ficha per fund (`fund_cards.py`).** A page per fund (`ficha-<operator>-<fund>.html`,
+  every fund with prices or a portfolio), linked from every fund table: returns of its longest series and of
+  each series (with the DICI fee when the series name matches) against CETES; risk level 1 to 5 and why,
+  the official rating as printed and which example profiles take it; five risk types computed on the last
+  portfolio (interest rates: fixed-rate government bonds and their average years to maturity read from the
+  YYMMDD series, floating rate, CETES and repos; credit: company, bank, state and paraestatal debt and the
+  ratings printed; shares; the dollar: positions in another currency by code or section title, plus the
+  price's 2-year correlation with USD/MXN; concentration); composition and the 10 largest positions with the
+  document link and date; fees; similar portfolios. Positions are classified by the document's "tipo de
+  valor" code; BBVA's fact sheets, without codes, by issuer prefix (BONOS, UDIBONO, CETES, BONDES), UMS,
+  "Reporto" and "Fondo ..." descriptions, issuers the other documents list as shares or ETFs, and
+  descriptions that start with "Acciones" or "Bonos" (their own kind); the rest stays "Sin clasificar". A
+  fund without a portfolio says why (operator not read, Valmex 403, chart only, no portfolio by that name).
+  perfiles.html adds what each example profile holds: every fund of a level with the same weight, funds of
+  the same operator opened one level, as a share of the part with a known portfolio (shown).
 
 Only what the documents say is shown; nothing is estimated. Each source that fails (a timeout, a site
 that refuses automated requests with 403) is listed at the top of the pages and keeps last month's data;

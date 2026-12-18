@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The fund pages: fondos.html (returns), carteras.html (official portfolios) and comisiones.html (fees
-against the ETFs the funds hold). Data from funds.py, rebuilt once a month; redrawn on every run.
+"""The fund pages: fondos.html (returns), carteras.html (official portfolios), comisiones.html (fees
+against the ETFs the funds hold), perfiles.html (risk 1 to 5 and example profiles) and, from fund_cards.py,
+fichas.html with one ficha per fund. Data from funds.py, rebuilt once a month; redrawn on every run.
 
-    python3 fund_panel.py --site trader/site          # writes the three pages and fondos.json
+    python3 fund_panel.py --site trader/site          # writes the pages, the fichas and fondos.json
 
 The month's rebuild starts on day REBUILD_DAY (the operators publish the previous month's portfolio in
 the first days of the month). A source that fails keeps last month's data, and the page says so. If the
@@ -17,6 +18,7 @@ import importlib.util
 import json
 import os
 import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -31,6 +33,7 @@ def _load(name):
 fd = _load("funds")
 fr = _load("fund_risk")
 db = _load("dashboard")
+fc = _load("fund_cards")
 ux = db.ux
 e = db.e
 
@@ -49,7 +52,7 @@ CAT_DESC = {
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
           "noviembre", "diciembre"]
 PAGES = [("fondos.html", "Rendimientos"), ("carteras.html", "Carteras"), ("comisiones.html", "Comisiones"),
-         ("perfiles.html", "Riesgo y perfiles")]
+         ("perfiles.html", "Riesgo y perfiles"), ("fichas.html", "Fichas por fondo")]
 
 
 def fecha(iso):
@@ -130,7 +133,7 @@ def _ret_row(r, first, lv=None):
     x = (lv or {}).get("%s|%s" % (r["op"], r["fund"]))
     return ("<tr><td class='l'>%s%s</td><td class='l'><b>%s</b><br><span class='sub'>%s · %d serie%s</span></td>"
             "<td class='num'>%s</td>%s<td class='l sub'>%s</td></tr>"
-            % (ux.SKIP if r.get("glitch") else "", e(first), e(r["fund"]), e(r["rep"]), r.get("n", 1), "s" if r.get("n", 1) > 1 else "",
+            % (ux.SKIP if r.get("glitch") else "", e(first), fc.link(r["op"], r["fund"]), e(r["rep"]), r.get("n", 1), "s" if r.get("n", 1) > 1 else "",
                "<b>%d</b>" % x["level"] if x and x["level"] else "n/d", _ret_cells(r), e("; ".join(note))))
 
 
@@ -257,8 +260,8 @@ def render_returns(doc, cetes):
                     "año da cifras que casi nunca se repiten.</span></div>" % "".join(facts))
     for cat in CATS:
         rs = sorted([r for r in rows if r["cat"] == cat], key=_by_3y)
-        body.append("<h2>%s <span class='sub'>(%d fondos)</span></h2><p class='sub'>%s Ordenado por rendimiento a 3 "
-                    "años.</p>" % (e(cat), len(rs), e(CAT_DESC[cat])))
+        body.append("<h2 id='%s'>%s <span class='sub'>(%d fondos)</span></h2><p class='sub'>%s Ordenado por rendimiento a 3 "
+                    "años.</p>" % (fc.cat_id(cat), e(cat), len(rs), e(CAT_DESC[cat])))
         body.append(table(["Operadora"] + RET_HEAD, cetes_row(cetes) + [_ret_row(r, r["op"], doc.get("risk")) for r in rs]))
     body.append("<h2>Por operadora</h2>")
     body.append(by_operator(rows))
@@ -328,7 +331,7 @@ def debt_composition(doc):
         r = rets.get((f["op"], f["fund"]), {})
         trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s · %s en deuda</span></td><td class='l'>%s</td>"
                    "<td class='l'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='l'>%s</td></tr>"
-                   % (e(f["fund"]), e(f["op"]), p(tot, 0),
+                   % (fc.link(f["op"], f["fund"]), e(f["op"]), p(tot, 0),
                       "<br>".join("%s %s" % (e(k), p(v, 0)) for k, v in
                                   sorted(sec.items(), key=lambda kv: -kv[1]) if v >= 1),
                       "<br>".join("%s %s%s %s" % (e(h["emisora"]), e(h["serie"]),
@@ -422,7 +425,7 @@ def render_portfolios(doc):
         rows.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='num'>%s</td>"
                     "<td class='num'>%s</td><td class='num'>%s</td><td class='l'>%s%s</td><td class='l'>%s</td>"
                     "<td class='l'>%s<br><span class='sub'>%s</span></td></tr>"
-                    % (e(o["fund"]), e(o["op"]), p(o["ret"].get("y1")), p(o["ret"].get("y3")), p(o["ret"].get("dd"), 0),
+                    % (fc.link(o["op"], o["fund"]), e(o["op"]), p(o["ret"].get("y1")), p(o["ret"].get("y3")), p(o["ret"].get("dd"), 0),
                        _comp(o), lt, _tops(o, names), _link(o["src"]), e(o.get("date") or "")))
     body.append("<h2>Fondos con 12 % o más por año en 3 años, y su cartera</h2>")
     body.append(table(["Fondo", ux.best("12 meses"), ux.best("3 años<br><span class='sub'>por año</span>"),
@@ -434,7 +437,7 @@ def render_portfolios(doc):
             continue
         prs.append("<tr><td class='l'>%s <span class='sub'>%s</span></td><td class='l'>%s <span class='sub'>%s</span>"
                    "</td><td class='num'>%s%s</td><td class='l'>%s</td></tr>"
-                   % (e(x["a"][1]), e(x["a"][0]), e(x["b"][1]), e(x["b"][0]), p(x["overlap"], 0),
+                   % (fc.link(*x["a"]), e(x["a"][0]), fc.link(*x["b"]), e(x["b"][0]), p(x["overlap"], 0),
                       " <span class='sub'>(mínimo)</span>" if x["partial"] else "", e(", ".join(x["common"]))))
     body.append("<h2>Fondos que se parecen</h2><p class='sub'>Parecido (cálculo) = suma, inversión por inversión, del "
                 "menor de los dos porcentajes en lo que tienen en común (acciones, ETFs y fondos con nombre). 100 % "
@@ -460,7 +463,7 @@ def render_portfolios(doc):
             rows.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='l'>%s</td>"
                         "<td class='l'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
                         "<td class='num'>%s</td><td class='l'>%s<br><span class='sub'>%s</span></td></tr>"
-                        % (e(o["fund"]), e(chk), _comp(o), _tops(o, names), p(o["top10"], 0) if o["top"] else "n/d",
+                        % (fc.link(o["op"], o["fund"]), e(chk), _comp(o), _tops(o, names), p(o["top10"], 0) if o["top"] else "n/d",
                            p(o["grouped_pct"], 0) if o["kind"] == "completa" else "n/d", p(r.get("y1")),
                            p(r.get("y3")), _link(o["src"]), e(o.get("date") or "")))
         body.append("<details><summary>%s: %d fondos</summary>%s</details>" % (e(op), len(xs), table(
@@ -565,7 +568,7 @@ def render_fees(doc):
         rows.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='l sub'>%s</td>"
                     "<td class='num'><b>%s</b></td><td class='l sub'>%s</td><td class='num'>%s<br><span class='sub'>"
                     "cubre %s</span></td><td class='num'>%s</td></tr>"
-                    % (e(r["fund"]), e(r["op"]), rule, fee_s, alts, p(r["etf_cost_on_known"], 2), p(r["etf_known"], 0), d))
+                    % (fc.link(r["op"], r["fund"]), e(r["op"]), rule, fee_s, alts, p(r["etf_cost_on_known"], 2), p(r["etf_known"], 0), d))
     body.append("<h2>Si eres persona física en México</h2><p class='sub'>Qué serie corresponde según los documentos, "
                 "en fondos con 60 %% o más en ETFs. Para comprar los ETFs directo se usa la comisión de la %s para "
                 "GBM y GBM+: hasta 0.25 %% por operación más IVA = %s al comprar y otro tanto al vender. Otras casas "
@@ -584,7 +587,7 @@ def render_fees(doc):
         trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='num'>%s</td>"
                    "<td class='num'>%s</td><td class='num'>%s</td><td class='num'><b>%s</b>%s</td><td class='num'>%s a %s</td>"
                    "<td class='num'>%s</td><td class='num'>%s</td></tr>"
-                   % (e(r["fund"]), e(r["op"]), p(r["etf_w"], 0), p(r["etf_cost_on_known"], 2), p(r["etf_known"], 0),
+                   % (fc.link(r["op"], r["fund"]), e(r["op"]), p(r["etf_w"], 0), p(r["etf_cost_on_known"], 2), p(r["etf_known"], 0),
                       p(fee, 2), " <span class='sub'>(%s)</span>" % e(r["rep"]) if fee is not None and r["rep"] else "",
                       p(r["min"], 2), p(r["max"], 2), money(1000 * fee) if fee is not None else "n/d",
                       p((r.get("ret") or {}).get("y3"))))
@@ -616,7 +619,7 @@ def render_fees(doc):
         rows.append("<tr><td class='l'><b>%s</b> <span class='sub'>%s</span></td><td class='num'>%s</td>"
                     "<td class='num'>%s a %s</td><td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td>"
                     "<td class='l'>%s</td></tr>"
-                    % (e(r["fund"]), e(r["op"]),
+                    % (fc.link(r["op"], r["fund"]), e(r["op"]),
                        ("%s <span class='sub'>(%s)</span>" % (p(r["rep_fee"], 2), e(r["rep"]))) if r["rep_fee"] is not None
                        else "<span class='sub'>no indicada</span>", p(r["min"], 2), p(r["max"], 2),
                        ("%s / %s" % (p(r["buy"], 2), p(r["sell"], 2))) if r.get("buy") is not None else "n/d",
@@ -708,12 +711,12 @@ def render_profiles(doc, cetes):
             trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s · serie %s</span></td><td class='num'>%s</td>"
                        "<td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td class='l sub'>%s%s</td>"
                        "<td class='l sub'>%s</td></tr>"
-                       % (e(k.split("|", 1)[1]), e(k.split("|")[0]), e(used[k].replace(".MX", "")),
+                       % (fc.link(*k.split("|", 1)), e(k.split("|")[0]), e(used[k].replace(".MX", "")),
                           p(r.get("y1")), p(r.get("y3")), p(-x["dd"], 0), p(fee, 2),
                           e("; ".join(x["why"])), " · historia corta" if x["short"] else "", e(x["rating"] or "")))
         if trs:
-            body.append("<details><summary>Nivel %d (%s): %d fondos</summary>%s</details>" % (
-                n, e(fr.NAMES[n]), len(trs), table(["Fondo", ux.best("12 meses"), ux.best("3 años"),
+            body.append("<details id='nivel-%d'><summary>Nivel %d (%s): %d fondos</summary>%s</details>" % (
+                n, n, e(fr.NAMES[n]), len(trs), table(["Fondo", ux.best("12 meses"), ux.best("3 años"),
                                                     ux.best("Peor caída", "absmin"), ux.best("Comisión anual", "min"),
                                                     "Por qué este nivel", "Calificación oficial"], trs)))
     none = sorted(k for k, x in levels.items() if not x["level"])
@@ -729,7 +732,7 @@ def render_profiles(doc, cetes):
         if not rm:
             trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s</span></td><td class='l sub' colspan='7'>"
                        "Sin réplica: solo hay precios de ETFs que cubren %s de sus ETFs (faltan %s).</td></tr>"
-                       % (e(x["fund"]), e(x["op"]), p(x["cover"], 0), e(", ".join(x["missing"][:8]))))
+                       % (fc.link(x["op"], x["fund"]), e(x["op"]), p(x["cover"], 0), e(", ".join(x["missing"][:8]))))
             continue
         cells = []
         for key in ("y1", "y3", "y5"):
@@ -741,7 +744,7 @@ def render_profiles(doc, cetes):
         trs.append("<tr><td class='l'><b>%s</b><br><span class='sub'>%s · serie %s</span></td><td class='num'>%s</td>"
                    "%s<td class='num'>%s<br>%s</td><td class='num'>%s<br>%s</td><td class='num'>%s<br>%s</td>"
                    "<td class='l sub'>%s</td></tr>"
-                   % (e(x["fund"]), e(x["op"]), e((x.get("fund_series") or "n/d").replace(".MX", "")) +
+                   % (fc.link(x["op"], x["fund"]), e(x["op"]), e((x.get("fund_series") or "n/d").replace(".MX", "")) +
                       (" (%s)" % e(x["fund_why"]) if x.get("fund_why") else "") +
                       ("<br>réplica desde %s" % e(fecha(x["replica_start"])) if x.get("replica_start") else ""),
                       p(x["cover"], 0), "".join(cells), p(fm.get("dd5"), 0), p(rm.get("dd5"), 0),
@@ -780,6 +783,7 @@ def render_profiles(doc, cetes):
                        ux.best("3 años por año<br><span class='sub'>cálculo</span>"),
                        ux.best("Peor caída<br><span class='sub'>cálculo</span>", "absmin")],
                       trs) + "<p class='sub'>%s</p>" % e(ref.strip()))
+    body += fc.render_profile_mix(fc.Data(_me(), doc, cetes))
     hist = cetes.get("history") or {}
     wins = hist.get("windows") or {}
     if wins:
@@ -900,12 +904,18 @@ def cetes_ref(site):
     return out
 
 
+def _me():
+    """This module's names, for fund_cards (loaded by path, so it is not in sys.modules)."""
+    return types.SimpleNamespace(**globals())
+
+
 def write_pages(doc, site):
     cetes = cetes_ref(site)
     for name, text in (("fondos.html", render_returns(doc, cetes)), ("carteras.html", render_portfolios(doc)),
                        ("comisiones.html", render_fees(doc)), ("perfiles.html", render_profiles(doc, cetes))):
         with open(os.path.join(site, name), "w", encoding="utf-8") as fh:
             fh.write(text)
+    fc.write(_me(), doc, cetes, site)
 
 
 def main(argv=None):

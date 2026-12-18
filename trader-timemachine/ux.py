@@ -501,7 +501,7 @@ def glossary_page(base_css, nav=None):
 
 NAV = ("<p class='sub'><a href='resumen.html'>Resumen para decidir</a> · <a href='index.html'>Panel cripto</a> · "
        "<a href='acciones.html'>Acciones: compras de directivos</a> · <a href='base.html'>Capa base</a> · "
-       "<a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <b>Glosario</b></p>")
+       "<a href='dividendos.html'>Dividendos</a> · <a href='fondos.html'>Fondos</a> · <a href='fichas.html'>Fichas por fondo</a> · <b>Glosario</b></p>")
 
 
 def main(argv=None):
