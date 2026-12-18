@@ -6,6 +6,7 @@ leverage cap, tested on years of daily bars. Standard library only.
     python3 breakout.py backtest --symbols BTC-USD,ETH-USD
     python3 breakout.py backtest --markdown out.md --write out.json
     python3 breakout.py holdout                         # the trigger alone, on coins not used before
+    python3 breakout.py panel                           # the crypto panel's own trades against any day
     python3 breakout.py now BTC-USD                     # today's filters and the plan
 
 A port of the "Escalera de apalancamiento" page (version 1, December 2026); tests/test_breakout.py holds
@@ -36,6 +37,12 @@ holdout   Written on 2026-12-18, before running it. The first study found that t
           and the average beats entering on any day with the same exits (interval of the difference above
           zero, by month). Anything else is a fail: no retuning on these coins. They are not independent of
           the first nine (coins fall together), so a pass would be a reason to follow it on paper, not proof.
+
+panel     The crypto panel's strategy (dashboard.py: same calls, rules, costs and cut date, nothing changed)
+          against the same exits entered on any day, with an interval by entry month. The yardstick: in the
+          out-of-sample part, the panel's trades (3 positions at most) beat any day with the interval of the
+          difference above zero. Both averages were already on the panel (+0.11R and 0.00R) when this was
+          written; the interval was not. The panel's costs leave funding out (it assumes spot).
 Not financial advice.
 """
 
@@ -266,6 +273,65 @@ def holdout(series):
             "four_filters": summary(pool(FILTERS)), "trades": ts}
 
 
+def panel(get, log=None):
+    """The panel's trades and the any-day trades, as dashboard.build makes them."""
+    spec = importlib.util.spec_from_file_location("bk_dashboard", os.path.join(HERE, "dashboard.py"))
+    db = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(db)
+    pl = db.ly
+    ctx, series, failed = pl.load_context(lambda s: get(s, "10y")), {}, {}
+    for s in pl.UNIVERSE["crypto"]:
+        try:
+            series[s] = get(s, "10y")
+        except (ly.LYError, pl.LYError, ly.scan.ScanError, pl.scan.ScanError) as ex:
+            failed[s] = str(ex)
+    doc = pl.run_backtest(series, ctx, db.MAX_HOLD, ["crypto"])
+    g, cut = doc["classes"]["crypto"], doc["out_of_sample_from"]
+    strat = pl.run_strategy(series, ctx, g["weights"], g["thresholds"], cut, db.STOP_ATR, db.TARGET_ATR, db.MAX_HOLD, (3,))
+    return compare_panel(strat, cut, failed)
+
+
+def compare_panel(strat, cut, failed=None):
+    def part(key, after):
+        ts = [t for t in strat[key]["trades"] if (t["signal_date"] >= cut if after else t["exit_date"] < cut)]
+        return sorted(({"entry": t["entry_date"], "r": t["R"], "symbol": t["sym"]} for t in ts),
+                      key=lambda x: (x["entry"], x["symbol"]))
+    out = {"cut": cut, "failed": failed or {}, "rows": []}
+    for name, key in (("Panel, máximo 3 posiciones", "max_open_3"), ("Panel, sin límite", "top_quintile")):
+        for label, after in (("fuera de muestra", True), ("donde aprendió", False)):
+            a, b = part(key, after), part("every_day", after)
+            out["rows"].append({"name": name, "part": label, "rule": summary(a), "any_day": summary(b), "difference": difference(a, b)})
+    d, s = out["rows"][0]["difference"], out["rows"][0]["rule"]
+    out["passed"] = bool(d and d["low"] > 0 and s["n"] >= MIN_TRADES and s["months"] >= MIN_MONTHS)
+    half = part("max_open_3", True)
+    mid = half[0]["entry"] + datetime.timedelta(days=(half[-1]["entry"] - half[0]["entry"]).days // 2) if half else None
+    out["mid"] = mid
+    out["halves"] = [summary([x for x in half if x["entry"] < mid]), summary([x for x in half if x["entry"] >= mid])] if half else []
+    return out
+
+
+def panel_markdown(doc):
+    out = ["# Panel cripto contra entrar cualquier día", "", "**%s**" % (
+        "La puntuación del panel SUPERA a entrar cualquier día." if doc["passed"] else
+        "No se demuestra que la puntuación del panel supere a entrar cualquier día."), "",
+        "Fuera de muestra desde el %s." % doc["cut"], "",
+        "| Regla | Tramo | Ops. | Promedio | Rango | Cualquier día | Diferencia | Rango de la diferencia |",
+        "|---|---|---|---|---|---|---|---|"]
+    for r in doc["rows"]:
+        s, d, a = r["rule"], r["difference"], r["any_day"]
+        if not s["n"] or not d or s["low"] is None:
+            out.append("| %s | %s | %d | - | - | - | - | - |" % (r["name"], r["part"], s["n"]))
+            continue
+        out.append("| %s | %s | %d | %+.2fR | %+.2f a %+.2fR | %+.2fR (%d) | %+.2fR | %+.2f a %+.2fR |" % (
+            r["name"], r["part"], s["n"], s["avg_r"], s["low"], s["high"], a["avg_r"], a["n"], d["avg_r"], d["low"], d["high"]))
+    out += ["", "## Panel fuera de muestra, por mitades", "", "| | Ops. | Gana | Promedio | Total |", "|---|---|---|---|---|"]
+    out += [_row(n, s) for n, s in zip(("Antes del %s" % doc["mid"], "Después"), doc["halves"])]
+    if doc["failed"]:
+        out += ["", "Sin datos: " + ", ".join(sorted(doc["failed"]))]
+    out += ["", "Mismas reglas y costos del panel, sin funding. No es asesoría financiera.", ""]
+    return "\n".join(out)
+
+
 def study(series):
     pool = pooler(series)
     base = pool(FILTERS)
@@ -329,11 +395,22 @@ def _json(x):
     return x.isoformat() if isinstance(x, datetime.date) else str(x)
 
 
+def _save(a, doc, text):
+    print(text)
+    if a.markdown:
+        with open(a.markdown, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    if a.write:
+        with open(a.write, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, default=_json, indent=1)
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Confirmed breakouts: four filters, ATR stop, leverage cap.")
     sub = ap.add_subparsers(dest="cmd")
     sub.required = True
-    for name in ("backtest", "holdout", "now"):
+    for name in ("backtest", "holdout", "panel", "now"):
         p = sub.add_parser(name)
         if name == "now":
             p.add_argument("symbols", nargs="+")
@@ -349,6 +426,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     now = ly.scan.parse_now(a.now)
     get = ly._getter(a, now)
+    if a.cmd == "panel":
+        doc = panel(get)
+        return _save(a, doc, panel_markdown(doc))
     syms = a.symbols if a.cmd == "now" else [x for x in a.symbols.split(",") if x.strip()]
     series, failed = {}, {}
     for s in (x.strip().upper() for x in syms):
@@ -374,13 +454,7 @@ def main(argv=None):
     else:
         doc = study(series) if a.cmd == "backtest" else holdout(series)
         text = (markdown if a.cmd == "backtest" else holdout_markdown)(doc, failed)
-        print(text)
-        if a.markdown:
-            with open(a.markdown, "w", encoding="utf-8") as fh:
-                fh.write(text)
-        if a.write:
-            with open(a.write, "w", encoding="utf-8") as fh:
-                json.dump(dict(doc, failed=failed), fh, default=_json, indent=1)
+        _save(a, dict(doc, failed=failed), text)
     if failed:
         print("Sin datos: %s" % failed, file=sys.stderr)
     return 0

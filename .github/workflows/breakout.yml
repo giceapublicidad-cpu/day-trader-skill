@@ -36,6 +36,10 @@ jobs:
         run: |
           python3 trader-timemachine/breakout.py holdout --markdown out/holdout.md --write out/holdout.json
           cat out/holdout.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The crypto panel against any day
+        run: |
+          python3 trader-timemachine/breakout.py panel --markdown out/panel.md --write out/panel.json
+          cat out/panel.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: rupturas

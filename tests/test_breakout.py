@@ -92,6 +92,20 @@ class Rules(unittest.TestCase):
         self.assertFalse(doc["passed"])
         self.assertIn("NO PASA", bk.holdout_markdown(doc))
 
+    def test_panel_comparison_splits_at_the_cut(self):
+        def t(m, r, y=2024):
+            return {"entry_date": D(y, m, 2), "signal_date": D(y, m, 1), "exit_date": D(y, m, 9), "R": r, "sym": "BTC-USD"}
+        good = [t(m, 1.0 + 0.1 * (m % 3), y) for y in (2024, 2025, 2026) for m in range(1, 13)]
+        flat = [t(m, 0.1 * (m % 3), y) for y in (2024, 2025, 2026) for m in range(1, 13)]
+        strat = {"max_open_3": {"trades": good + [t(5, 9.0, 2020)]}, "top_quintile": {"trades": good}, "every_day": {"trades": flat}}
+        doc = bk.compare_panel(strat, D(2024, 1, 1))
+        self.assertEqual(doc["rows"][0]["rule"]["n"], 36)          # the 2020 trade is in the learning part
+        self.assertAlmostEqual(doc["rows"][0]["difference"]["avg_r"], 1.0)
+        self.assertTrue(doc["passed"])
+        self.assertIn("SUPERA", bk.panel_markdown(doc))
+        strat["max_open_3"] = {"trades": flat}
+        self.assertFalse(bk.compare_panel(strat, D(2024, 1, 1))["passed"])
+
     def test_report_runs(self):
         doc = bk.study({"BTC-USD": bars(page()[0]["bars"]), "SPY": bars(page()[2]["bars"])})
         text = bk.markdown(doc, {"XRP-USD": "x"})
