@@ -380,7 +380,8 @@ def mix_txt(t):
 def nav(current):
     links = ["<a href='index.html'>Panel cripto</a>", "<a href='acciones.html'>Acciones: compras de directivos</a>",
              "<a href='base.html'>Capa base</a>", "<a href='dividendos.html'>Dividendos</a>",
-             "<a href='fondos.html'>Fondos</a>", "<a href='glosario.html'>Glosario</a>"]
+             "<a href='fondos.html'>Fondos</a>", "<a href='fichas.html'>Fichas por fondo</a>",
+             "<a href='glosario.html'>Glosario</a>"]
     own = " / ".join("<b>%s</b>" % t if f == current else "<a href='%s'>%s</a>" % (f, e(t)) for f, t in PAGES)
     return "<p class='sub'>%s · %s</p>" % (own, " · ".join(links))
 

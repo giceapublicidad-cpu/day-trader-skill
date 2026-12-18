@@ -151,7 +151,7 @@ python3 trader-timemachine/baselayer.py backtest                      # commodit
 python3 trader-timemachine/base_panel.py --site trader/site             # base.html: this month's base layer, in pesos
 python3 trader-timemachine/dividends.py --html dividendos.html            # dividend capture after Mexican taxes and fees
 python3 trader-timemachine/dividend_panel.py --site trader/site         # dividendos.html: seasonal calendar + paper ledger
-python3 trader-timemachine/fund_panel.py --site trader/site             # fondos/carteras/comisiones/perfiles.html: Mexican mutual funds
+python3 trader-timemachine/fund_panel.py --site trader/site             # fondos/carteras/comisiones/perfiles/fichas.html: Mexican mutual funds
 python3 trader-timemachine/confidence.py --site trader/site            # confidence.json: luck test, Monte Carlo, shuffle
 python3 trader-timemachine/summary_panel.py --site trader/site         # resumen.html + confianza.html + decision journal
 python3 trader-timemachine/plan_panel.py --site trader/site            # plan.html: savings plan in pesos of today (INPC)
