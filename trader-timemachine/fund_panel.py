@@ -445,6 +445,7 @@ def render_portfolios(doc):
                 "puede ser mayor.</p>" + table(["Fondo A", "Fondo B", "Parecido", "En común (las mayores)"], prs,
                                                "Ninguna pareja de 50 % o más."))
     body += debt_composition(doc)
+    body += fc.render_unmatched(fc.Data(_me(), doc, {}))
     body.append("<h2>Todos los fondos</h2>")
     for op in ("GBM", "Sura", "Valmex", "BBVA"):
         xs = sorted([o for o in A if o["op"] == op], key=lambda o: o["fund"])
@@ -871,6 +872,8 @@ def render_risk_parity(rp):
 def due(prev, today, force=False):
     if force or not prev or not prev.get("built") or "risk" not in prev:
         return True
+    if any("fund" not in v for v in ((prev.get("returns") or {}).get("series") or {}).values()):
+        return True                                  # built before series kept their fund name
     built = datetime.date.fromisoformat(prev["built"])
     if (built.year, built.month) != (today.year, today.month):
         return today.day >= REBUILD_DAY
