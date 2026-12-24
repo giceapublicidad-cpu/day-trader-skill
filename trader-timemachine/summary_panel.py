@@ -466,6 +466,9 @@ def render_summary(docs, conf, journal, cal, fx, now_utc):
     note = db.data_note(dash.get("data_check"), len(coins)) if coins else None
     if note:
         heads.append("<b>Datos atrasados:</b> " + e(note))
+    fnote = db.filled_note(dash.get("data_check"), len(coins)) if coins else None
+    if fnote:
+        heads.append("<b>Dato reconstruido:</b> " + e(fnote))
     heads.append("Cripto: %d entradas confirmadas hoy de %d monedas." % (len(confirm), len(coins)) if confirm else
                  "Cripto: ninguna entrada confirmada hoy (%d monedas revisadas)." % len(coins))
     if t4 and dm:

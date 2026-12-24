@@ -208,6 +208,10 @@ def summary_text(dash, log, now, base=None, div=None):
                          "el cierre del %s." % ("publicó vacía" if chk.get("expected") in (chk.get("yahoo_empty") or [])
                                                 else "todavía no publica", chk.get("expected"), len(chk["behind"]),
                                                 len(dash.get("coins", [])), min(chk["behind"].values())))
+        if chk.get("filled"):
+            days = sorted({d for ds in chk["filled"].values() for d in ds})
+            lines.append("ℹ️ Yahoo publicó vacía la vela del %s; se reconstruyó con sus velas de 1 hora (%d de %d "
+                         "criptomonedas)." % (", ".join(days), len(chk["filled"]), len(dash.get("coins", []))))
         conf = [c["symbol"] for c in dash.get("coins", []) if c["verdict"] == "CONFIRM"]
         lines.append("Señales de entrada: %s." % (", ".join(conf) if conf else "ninguna (no operar también es una decisión)"))
         bt = dash.get("btc_trend") or {}
