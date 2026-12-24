@@ -83,14 +83,29 @@ def data_check(series, now):
     """Is every coin's last bar the last FINISHED crypto day (the day before, in UTC)? -> {"expected",
     "behind": {symbol: last date}, "yahoo_empty": [dates Yahoo listed without a close]} (behind empty = fine)."""
     expected = (now.date() - datetime.timedelta(days=1)) if hasattr(now, "date") else None
-    behind, empty = {}, set()
+    behind, empty, filled = {}, set(), {}
     for s, b in sorted(series.items()):
         if not b.get("d"):
             continue
+        if b.get("filled"):
+            filled[s] = [d.isoformat() for d in b["filled"]]
         if expected and b["d"][-1] < expected:
             behind[s] = b["d"][-1].isoformat()
             empty.update(d.isoformat() for d in b.get("empty_after") or [])
-    return {"expected": expected.isoformat() if expected else None, "behind": behind, "yahoo_empty": sorted(empty)}
+    return {"expected": expected.isoformat() if expected else None, "behind": behind, "yahoo_empty": sorted(empty),
+            "filled": filled}
+
+
+def filled_note(chk, total):
+    """Spanish note when a day Yahoo left empty was rebuilt from its 1-hour bars, or None."""
+    f = (chk or {}).get("filled") or {}
+    if not f:
+        return None
+    days = sorted({d for ds in f.values() for d in ds})
+    who = "todas las criptomonedas" if len(f) >= total else "%d de %d criptomonedas" % (len(f), total)
+    return ("Yahoo Finance publicó vacía la vela diaria del %s para %s; se reconstruyó con sus velas de 1 hora de ese "
+            "día (apertura, máximo, mínimo y cierre de esas 24 horas; el volumen, ajustado con la proporción de los días "
+            "anteriores: cálculo)." % (", ".join(days), who))
 
 
 def data_note(chk, total):
@@ -354,6 +369,8 @@ def render(d):
            % (e(mx_time(d["created_at"])), e(d["data_through"])),
            ("<div class='card warn'><b>Datos atrasados.</b> %s</div>" % e(data_note(d.get("data_check"), len(d["coins"])))
             if data_note(d.get("data_check"), len(d["coins"])) else ""),
+           ("<div class='card'><b>Dato reconstruido.</b> %s</div>" % e(filled_note(d.get("data_check"), len(d["coins"])))
+            if filled_note(d.get("data_check"), len(d["coins"])) else ""),
            "<div class='card'>%s Bitcoin está %s de su media de 50 días (%s USD).</div>"
            % (head, "por encima" if d["btc_trend"]["above_50"] else "por debajo", money(d["btc_trend"]["price"])),
            "<h2>Señales de hoy</h2><div class='card tbl'><table><tr><th>Activo</th><th>Veredicto</th><th>Puntuación</th>"

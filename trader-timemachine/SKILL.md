@@ -914,7 +914,14 @@ Reliability:
 - Pages and the daily summary show Mexico City time (UTC-6); the daily crypto candle closes at 18:00 there.
 - Late data: when a coin's last bar is older than the last finished crypto day (yesterday in UTC), the
   crypto page, the decision summary and the daily Telegram summary say so, and whether Yahoo listed that day
-  with no close ("vela vacía") or has not published it. The empty day is never filled in.
+  with no close ("vela vacía") or has not published it.
+- Empty crypto candle rebuilt from Yahoo's hours: when Yahoo lists a finished crypto day with no close (it
+  happened for all 14 coins on 23 Dec 2026, and the day stayed empty while the next one was filled), the
+  dashboard rebuilds that day from Yahoo's own 1-hour bars, only if all 24 hours are there: open of the
+  first hour, highest high, lowest low, close of the last hour. Hourly volume adds up to far less than the
+  daily figure, so it is scaled by the median daily / hourly ratio of the days both cover (a calculation).
+  The crypto page, the decision summary and the Telegram summary say which day was rebuilt; a day with
+  missing hours stays out and is reported as late data.
 
 ## Steps
 

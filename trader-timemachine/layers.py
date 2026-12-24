@@ -211,6 +211,53 @@ def bars_from_chart(text, sym, now_utc):
             "empty_after": sorted(d for d in empty if not ds or d > ds[-1])}
 
 
+def hourly_days(text):
+    """{UTC date: (open, high, low, close, volume, hours)} from a Yahoo 1-hour chart JSON."""
+    try:
+        res = json.loads(text)["chart"]["result"][0]
+    except (ValueError, KeyError, TypeError, IndexError):
+        return {}
+    q = ((res.get("indicators") or {}).get("quote") or [{}])[0] or {}
+    out = {}
+    for i, t in enumerate(res.get("timestamp") or []):
+        try:
+            o, h, l, c, v = (q[k][i] for k in ("open", "high", "low", "close", "volume"))
+        except (KeyError, IndexError, TypeError):
+            continue
+        if t is None or None in (o, h, l, c) or c <= 0:
+            continue
+        d = (datetime.datetime(1970, 1, 1) + datetime.timedelta(seconds=int(t))).date()
+        x = out.get(d)
+        out[d] = (x[0] if x else float(o), max(x[1], h) if x else float(h), min(x[2], l) if x else float(l),
+                  float(c), (x[4] if x else 0.0) + float(v or 0), (x[5] if x else 0) + 1)
+    return out
+
+
+def fill_from_hourly(b, text):
+    """Rebuilds the finished crypto days Yahoo listed empty at the end of the daily series (b["empty_after"])
+    from Yahoo's own 1-hour bars of those days, only when all 24 hours are there and the days follow the
+    last good bar. Open, high, low and close come from the hours; the hours' volume is far below the daily
+    figure, so it is scaled by the median ratio daily / hourly of the days both cover (a calculation). The
+    rebuilt dates go to b["filled"]. Returns b."""
+    days = hourly_days(text)
+    if not b.get("empty_after") or not b.get("d") or not days:
+        return b
+    ratios = sorted(b["v"][i] / days[d][4] for i, d in enumerate(b["d"])
+                    if d in days and days[d][5] == 24 and days[d][4] > 0 and b["v"][i] > 0)
+    ratio = ratios[len(ratios) // 2] if ratios else None
+    filled = []
+    for d in sorted(b["empty_after"]):
+        x = days.get(d)
+        if not x or x[5] < 24 or d != b["d"][-1] + datetime.timedelta(days=1):
+            break
+        for k, val in zip(("d", "o", "h", "l", "c", "v"), (d, x[0], x[1], x[2], x[3], x[4] * ratio if ratio else 0.0)):
+            b[k].append(val)
+        filled.append(d)
+    b["filled"] = filled
+    b["empty_after"] = [d for d in b["empty_after"] if d not in filled]
+    return b
+
+
 # ---------------------------------------------------------------- indicators (lists aligned with the bars)
 
 def sma(x, n):
@@ -932,7 +979,14 @@ def _getter(a, now):
     def get(sym, rng):
         key = (sym.upper(), rng)
         if key not in memo:
-            memo[key] = bars_from_chart(fetch(sym, rng, cache, today, a.offline), sym, now)
+            b = bars_from_chart(fetch(sym, rng, cache, today, a.offline), sym, now)
+            if b.get("empty_after") and asset_class(sym) == "crypto" and not a.offline:
+                try:                             # Yahoo left a finished day empty: rebuild it from its hours
+                    fill_from_hourly(b, scan.yahoo_get("/v8/finance/chart/%s?range=7d&interval=1h"
+                                                       % urllib.parse.quote(sym.upper(), safe="")))
+                except scan.ScanError:
+                    pass
+            memo[key] = b
         return memo[key]
     return get
 
