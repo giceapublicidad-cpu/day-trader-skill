@@ -143,6 +143,7 @@ python3 trader-timemachine/factors.py backtest                          # monthl
 python3 trader-timemachine/techniques.py backtest                       # 49 technical signals, year by year
 python3 trader-timemachine/fundamentals.py backtest                     # SEC fundamentals, point in time
 python3 trader-timemachine/insiders.py backtest                         # insider purchases and sales (Form 4)
+python3 trader-timemachine/insider_moves.py backtest                    # do insider sales come before bigger moves?
 python3 trader-timemachine/midcaps.py insiders                         # insider purchases by size, with delisted firms
 python3 trader-timemachine/midquality.py backtest                     # Piotroski F-score, quality + value by size
 python3 trader-timemachine/midshort.py backtest                       # FINRA short interest by size

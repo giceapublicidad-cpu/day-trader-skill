@@ -89,8 +89,9 @@ def _txt(node, path):
 
 def parse_form4(doc):
     """A Form 4 submission (.txt with the XML inside) -> dict, or None.
-    {"symbol", "issuer", "owners": [(cik, name, role)], "value", "shares", "price", "plan"} for the
-    open-market purchases (code P, acquired) only; None when there is none."""
+    {"symbol", "issuer", "owners": [(cik, name, role)], "value", "shares", "price", "plan", "sale_value"}:
+    value, shares and price of the open-market purchases (code P, acquired), sale_value of the open-market
+    sales (code S, disposed); plan = made under a 10b5-1 plan. None when the filing has neither."""
     i, j = doc.find("<ownershipDocument"), doc.find("</ownershipDocument>")
     if i < 0 or j < 0:
         return None
@@ -100,7 +101,7 @@ def parse_form4(doc):
         return None
     if _txt(root, "documentType") != "4":
         return None
-    value = shares = 0.0
+    value = shares = sold = 0.0
     for t in root.findall("nonDerivativeTable/nonDerivativeTransaction"):
         code = _txt(t, "transactionCoding/transactionCode")
         ad = _txt(t, "transactionAmounts/transactionAcquiredDisposedCode/value")
@@ -109,10 +110,14 @@ def parse_form4(doc):
             px = float(_txt(t, "transactionAmounts/transactionPricePerShare/value") or 0)
         except ValueError:
             continue
-        if code == "P" and ad == "A" and sh > 0 and px > 0 and sh * px <= 5e9:
+        if sh <= 0 or px <= 0 or sh * px > 5e9:
+            continue
+        if code == "P" and ad == "A":
             value += sh * px
             shares += sh
-    if value <= 0:
+        elif code == "S" and ad == "D":
+            sold += sh * px
+    if value <= 0 and sold <= 0:
         return None
     owners = []
     for o in root.findall("reportingOwner"):
@@ -130,7 +135,8 @@ def parse_form4(doc):
             role = "owner"
         owners.append((_txt(o, "reportingOwnerId/rptOwnerCik"), _txt(o, "reportingOwnerId/rptOwnerName"), role))
     return {"symbol": _txt(root, "issuer/issuerTradingSymbol").upper(), "issuer": _txt(root, "issuer/issuerName"),
-            "owners": owners, "value": round(value, 2), "shares": shares, "price": round(value / shares, 4),
+            "owners": owners, "value": round(value, 2), "shares": shares,
+            "price": round(value / shares, 4) if shares else None, "sale_value": round(sold, 2),
             "plan": _txt(root, "aff10b5One") in ("1", "true")}
 
 
@@ -144,7 +150,7 @@ def business_days(start, end):
 
 
 def read_day(day, ciks, ua, say=None):
-    """All open-market purchases filed on `day` by insiders of the issuers in `ciks`."""
+    """All open-market purchases and sales filed on `day` by insiders of the issuers in `ciks`."""
     q = (day.month - 1) // 3 + 1
     try:
         idx = fd.sec_get(INDEX_URL % (day.year, q, day.strftime("%Y%m%d")), ua)
@@ -164,7 +170,8 @@ def read_day(day, ciks, ua, say=None):
             p["file"] = f
             found.append(p)
     if say:
-        say("  %s: %d Form 4 of large issuers, %d with purchases" % (day, len(files), len(found)))
+        say("  %s: %d Form 4 of large issuers, %d with purchases, %d with sales"
+            % (day, len(files), sum(1 for p in found if p["value"] > 0), sum(1 for p in found if p["sale_value"] > 0)))
     return found
 
 
@@ -179,6 +186,8 @@ def add_events(log, purchases):
     have = {(e["symbol"], e["filed"]) for e in log["events"]}
     group = {}
     for p in purchases:
+        if p.get("value", 0) <= 0:
+            continue                                      # a sale only: see add_sales
         if not p["symbol"] or p["symbol"] not in log["pool"]["symbols"]:
             continue
         k = (p["symbol"], p["filed"])
@@ -201,6 +210,74 @@ def add_events(log, purchases):
         added += 1
     log["events"].sort(key=lambda e: (e["filed"], e["symbol"]))
     return added
+
+
+SALES_DAYS = 120   # sales are context, not a signal: only the recent ones are kept
+
+
+def add_sales(log, found, today):
+    """Keep the open-market sales as context: one row per stock and filing day, the voluntary amount
+    apart from the amount under a 10b5-1 plan. Rows older than SALES_DAYS are dropped."""
+    sales = log.setdefault("sales", [])
+    if found and not log.get("sales_since"):
+        log["sales_since"] = min(p["filed"] for p in found)
+    rows = {(x["symbol"], x["filed"]): x for x in sales}
+    added = 0
+    for p in found:
+        if p.get("sale_value", 0) <= 0 or not p["symbol"] or p["symbol"] not in log["pool"]["symbols"]:
+            continue
+        k = (p["symbol"], p["filed"])
+        x = rows.get(k)
+        if x is None:
+            x = rows[k] = {"symbol": p["symbol"], "issuer": p["issuer"], "filed": p["filed"], "voluntary": 0.0,
+                           "plan": 0.0, "sellers": [], "filings": []}
+            added += 1
+        if p["file"] in x["filings"]:
+            continue
+        x["filings"].append(p["file"])
+        x["plan" if p["plan"] else "voluntary"] = round(x["plan" if p["plan"] else "voluntary"] + p["sale_value"], 2)
+        if not p["plan"]:
+            for cik, name, role in p["owners"]:
+                if not any(s[0] == name for s in x["sellers"]):
+                    x["sellers"].append([name, role])
+    cut = (today - datetime.timedelta(days=SALES_DAYS)).isoformat()
+    log["sales"] = sorted((x for x in rows.values() if x["filed"] >= cut), key=lambda x: (x["filed"], x["symbol"]))
+    return added
+
+
+def activity(log, today, days=90):
+    """{symbol: {"buys", "buy_value", "buyers", "sales_value", "sellers", "plan_value", "issuer"}} over the last
+    `days` calendar days: purchases from the events, sales from the sales rows."""
+    cut = (today - datetime.timedelta(days=days)).isoformat()
+    out = {}
+
+    def one(sym, issuer):
+        return out.setdefault(sym, {"issuer": issuer, "buys": 0, "buy_value": 0.0, "buyers": set(),
+                                    "sales_value": 0.0, "sellers": set(), "plan_value": 0.0})
+    for x in log["events"]:
+        if x["filed"] >= cut:
+            a = one(x["symbol"], x["issuer"])
+            a["buys"] += 1
+            a["buy_value"] += x["value"]
+            a["buyers"].update(n for n, _ in x["insiders"])
+    for x in log.get("sales", []):
+        if x["filed"] >= cut:
+            a = one(x["symbol"], x["issuer"])
+            a["sales_value"] += x["voluntary"]
+            a["plan_value"] += x["plan"]
+            a["sellers"].update(n for n, _ in x["sellers"])
+    return out
+
+
+def balance(a):
+    """A plain label for a stock's recent insider activity (context, not a signal)."""
+    if a["buy_value"] > 0 and a["sales_value"] <= 0:
+        return "solo compras"
+    if a["buy_value"] <= 0 and a["sales_value"] <= 0:
+        return "solo ventas con plan"
+    if a["buy_value"] <= 0:
+        return "solo ventas"
+    return "más compras" if a["buy_value"] >= a["sales_value"] else "más ventas"
 
 
 def settle(log, get_bars, spy, today):
@@ -421,6 +498,43 @@ TREND_ES = {"up": ("ALCISTA", "ok", "sobre su media de 200 días y con la de 50 
 VIX_ES = {"calm": "tranquilo", "normal": "normal", "nervous": "nervioso", "fear": "miedo"}
 
 
+def sales_section(e, log, today):
+    """Purchases and sales side by side, last 90 days: the stocks with the largest voluntary sales, then
+    the stocks with purchases that also had sales. Context only."""
+    since = log.get("sales_since")
+    if not since:
+        return ("<h2>Compras y ventas juntas</h2><div class='card'><p class='sub'>Las ventas de directivos se "
+                "empiezan a registrar con la próxima lectura de la SEC.</p></div>")
+    act = activity(log, today)
+    sells = sorted([(s, a) for s, a in act.items() if a["sales_value"] > 0], key=lambda kv: -kv[1]["sales_value"])
+    both = sorted([(s, a) for s, a in act.items() if a["buy_value"] > 0 and a["sales_value"] > 0],
+                  key=lambda kv: -kv[1]["buy_value"])
+    plan_total = sum(a["plan_value"] for a in act.values())
+
+    def row(s, a):
+        return ("<tr><td><b>%s</b><br><span class='sub'>%s</span></td><td class='num'>%s</td><td class='num'>%s</td>"
+                "<td class='num'>%s</td><td class='num'>%s</td><td class='num'>%s</td><td>%s</td></tr>"
+                % (e(s), e(a["issuer"][:28]), len(a["buyers"]) or "", money(a["buy_value"]) if a["buy_value"] else "",
+                   len(a["sellers"]) or "", money(a["sales_value"]) if a["sales_value"] else "",
+                   money(a["plan_value"]) if a["plan_value"] else "", e(balance(a))))
+    head = ("<tr><th>Acción</th><th>Compradores</th><th>Compras USD</th><th>Vendedores*</th>"
+            "<th>Ventas voluntarias USD*</th><th>Ventas con plan USD**</th><th>Balance</th></tr>")
+    tbl = lambda rows, empty: ("<div class='tbl'><table>%s%s</table></div>" % (head, "".join(row(s, a) for s, a in rows))
+                               if rows else "<p class='sub'>%s</p>" % empty)
+    return ("<h2>Compras y ventas juntas (últimos 90 días)</h2><div class='card'>"
+            "<p><b>Es contexto, no una señal.</b> En el backtest (2017 a 2026), después de ventas grandes o de varios "
+            "directivos vendiendo, las acciones NO bajaron más que el mercado: les fue un poco mejor. Los directivos "
+            "venden por muchas razones (diversificar, impuestos, gastos personales); compran con su dinero por una "
+            "sola.</p>"
+            "<p><b>Acciones con compras y también ventas (%d)</b></p>%s"
+            "<p><b>Mayores ventas voluntarias (%d acciones; se muestran 25)</b></p>%s"
+            "<p class='sub'>Ventas registradas desde el %s (antes de esa fecha solo se leían compras). * Fuera de un "
+            "plan 10b5-1. ** Con plan 10b5-1: programadas con meses de anticipación, no reflejan noticias; en total "
+            "%s en estos 90 días. Importes en dólares, del formulario 4 de la SEC.</p></div>"
+            % (len(both), tbl(both, "Ninguna en estos días."), len(sells), tbl(sells[:25], "Ninguna en estos días."),
+               e(since), money(plan_total)))
+
+
 def render(log, now):
     e = db.e
     today = now.date()
@@ -505,6 +619,7 @@ def render(log, now):
             "se destacan porque son las que más llaman la atención, no porque rindan más. * Apertura de la sesión "
             "siguiente a la publicación. ** Frente al S&amp;P 500, menos costos.</p></div>"
             % (len(recent), VIEW_CSS, views_html(e, recent)),
+            sales_section(e, log, today),
             "<h2>Registro hacia adelante (desde %s)</h2><div class='card'><div class='grid'>%s%s</div>%s%s"
             "<p class='sub'>Curva: suma de los resultados frente al S&amp;P 500, en el orden en que se cumplen. Si "
             "sube, las compras están superando al índice. Cada compra se cuenta desde la apertura siguiente a su "
@@ -584,7 +699,7 @@ def main(argv=None):
             if found is None and (today - d).days <= 1:
                 break                                     # yesterday's index not published yet: next run
             if found:
-                say("    %d new events" % add_events(log, found))
+                say("    %d new events, %d new sale rows" % (add_events(log, found), add_sales(log, found, today)))
             log["days_read"].append(d.isoformat())
         get = ly._getter(a, now)
         spy = get("SPY", "2y")

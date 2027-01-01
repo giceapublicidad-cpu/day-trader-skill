@@ -384,6 +384,28 @@ def report(doc):
     return L
 
 
+def prices(ev, a, now, say):
+    """10 years of daily bars for the a.max_stocks stocks with the most events."""
+    counts = {}
+    for (sym, _), s in ev.items():
+        counts[sym] = counts.get(sym, 0) + 1
+    syms = [s for s, _ in sorted(counts.items(), key=lambda kv: -kv[1])][:a.max_stocks]
+    say("%s events on %d stocks; reading their prices..." % ("{:,}".format(len(ev)), len(syms)))
+    a.offline, a.no_cache = None, False
+    get = ly._getter(a, now)
+    series = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=a.workers) as ex:
+        futs = {ex.submit(get, s, "10y"): s for s in syms}
+        for f in concurrent.futures.as_completed(futs):
+            try:
+                b = f.result()
+            except (ly.LYError, scan.ScanError):
+                continue
+            if len(b["c"]) >= 150:
+                series[futs[f]] = b
+    return series
+
+
 # ---------------------------------------------------------------- command
 
 def main(argv=None):
@@ -413,23 +435,7 @@ def main(argv=None):
         say("Reading the SEC insider data sets from %d..." % a.from_year)
         trades = load_trades(a.from_year, today, ua, a.cache, say)
         ev = events(trades)
-        counts = {}
-        for (sym, _), s in ev.items():
-            counts[sym] = counts.get(sym, 0) + 1
-        syms = [s for s, _ in sorted(counts.items(), key=lambda kv: -kv[1])][:a.max_stocks]
-        say("%s events on %d stocks; reading their prices..." % ("{:,}".format(len(ev)), len(syms)))
-        a.offline, a.no_cache = None, False
-        get = ly._getter(a, now)
-        series = {}
-        with concurrent.futures.ThreadPoolExecutor(max_workers=a.workers) as ex:
-            futs = {ex.submit(get, s, "10y"): s for s in syms}
-            for f in concurrent.futures.as_completed(futs):
-                try:
-                    b = f.result()
-                except (ly.LYError, scan.ScanError):
-                    continue
-                if len(b["c"]) >= 150:
-                    series[futs[f]] = b
+        series = prices(ev, a, now, say)
         say("Prices for %d stocks; measuring..." % len(series))
         doc = study(series, ev, a.horizon)
     except (INError, fd.FDError, ly.LYError, scan.ScanError) as e:

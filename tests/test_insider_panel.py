@@ -54,7 +54,8 @@ class Parse(unittest.TestCase):
         self.assertEqual(p["owners"], [("0000999", "Doe Jane", "ceo_cfo")])
 
     def test_form4_not_a_purchase(self):
-        self.assertIsNone(ip.parse_form4(form4(code="S", ad="D")))           # a sale
+        sale = ip.parse_form4(form4(code="S", ad="D"))                     # a sale: kept as context
+        self.assertEqual((sale["value"], sale["sale_value"], sale["price"]), (0.0, 50000.0, None))
         self.assertIsNone(ip.parse_form4(form4(code="M")))                   # an option exercise
         self.assertIsNone(ip.parse_form4(form4(price="0")))                  # no price: a grant
         self.assertIsNone(ip.parse_form4(form4(doc_type="3")))
@@ -84,6 +85,33 @@ class Log(unittest.TestCase):
         e = L["events"][0]
         self.assertEqual((e["symbol"], e["value"], len(e["insiders"]), e["filings"]), ("BIG", 100000.0, 2, ["f1", "f2"]))
         self.assertEqual(ip.add_events(L, [p1]), 0)                          # already there
+
+    def test_sales_are_context_apart_from_purchases(self):
+        L = ip.new_log()
+        L["pool"]["symbols"] = {"BIG": 320193}
+        buy = dict(ip.parse_form4(form4()), filed="2026-11-25", file="f1")
+        sale = dict(ip.parse_form4(form4(code="S", ad="D", shares="40000", title="", officer="0", director="1")),
+                    filed="2026-11-26", file="f2")
+        plan = dict(ip.parse_form4(form4(code="S", ad="D", shares="1000").replace(
+            "<aff10b5One>0</aff10b5One>", "<aff10b5One>1</aff10b5One>")), filed="2026-11-26", file="f3")
+        self.assertEqual(ip.add_events(L, [buy, sale, plan]), 1)              # the sales are not purchases
+        self.assertEqual(ip.add_sales(L, [buy, sale, plan, sale], D(2026, 11, 27)), 1)
+        self.assertEqual(L["sales_since"], "2026-11-25")
+        row = L["sales"][0]
+        self.assertEqual((row["voluntary"], row["plan"], row["sellers"]), (2000000.0, 50000.0, [["Doe Jane", "director"]]))
+        a = ip.activity(L, D(2026, 11, 27))["BIG"]
+        self.assertEqual((a["buy_value"], a["sales_value"], a["plan_value"]), (50000.0, 2000000.0, 50000.0))
+        self.assertEqual(ip.balance(a), "más ventas")
+        html = ip.render(L, datetime.datetime(2026, 11, 27, 12, 0))
+        self.assertIn("Compras y ventas juntas", html)
+        self.assertIn("Es contexto, no una señal", html)
+        self.assertIn("2,000,000", html)
+        ip.add_sales(L, [], D(2027, 6, 1))                                  # old rows are dropped
+        self.assertEqual(L["sales"], [])
+
+    def test_page_before_any_sale_is_read(self):
+        L = ip.new_log()
+        self.assertIn("se empiezan a registrar", ip.render(L, datetime.datetime(2026, 11, 27, 12, 0)))
 
     def test_settle_against_spy(self):
         L = self.log()
