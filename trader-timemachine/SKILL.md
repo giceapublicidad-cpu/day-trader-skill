@@ -361,6 +361,19 @@ purchases (control). It runs on GitHub with the `SEC_USER_AGENT` secret
 SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/insider_moves.py" backtest
 ```
 
+What it found (Jan 2027, filings 2017 to Q1 2026, 389,450 events, prices
+for 2,748 of 4,000 stocks): **no, the opposite.** After voluntary sales the
+stocks moved LESS than usual: volatility over the next 20 sessions was
+3.6 % lower (t -24 over all stocks; sales of $1M or more -3.8 %, 3+ sellers
+-4.4 %), lower in every year, and big falls (below -2 standard deviations)
+were 0.7 points rarer than for the market. At 60 sessions the difference is
+gone. Purchases showed the same (-6 %), so most of it is the calendar:
+insiders may trade only in the window after earnings, when the 60 sessions
+before include the earnings jump and the next 20 usually do not. Plan-only
+sales (the control, whose dates are set months earlier) moved about as
+usual (-1.4 %). Sales do not warn of bigger moves; they are shown as context
+only.
+
 **Watching it going forward (`insider_panel.py`).** Every SEC business day
 the scheduled workflow reads the daily form index, the Form 4s of today's
 1,000 most traded stocks (refreshed weekly) and keeps the open-market
