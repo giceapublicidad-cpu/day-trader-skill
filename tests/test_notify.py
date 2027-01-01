@@ -195,6 +195,26 @@ class Watchdog(unittest.TestCase):
         self.assertIn("No se encontró", nt.stale(None, now, 9))
         self.assertIn("No se pudo leer", nt.stale({"created_at": "ayer"}, now, 9))
 
+    def test_stale_exit_code_starts_a_restart_and_sends_nothing(self):
+        site = tempfile.mkdtemp()
+        try:
+            with open(os.path.join(site, "dashboard.json"), "w") as fh:
+                json.dump({"created_at": "2026-12-02 05:00 UTC"}, fh)
+            self.assertEqual(nt.main(["--stale", "5", "--site", site, "--now", "2026-12-02 09:00"]), 0)
+            self.assertEqual(nt.main(["--stale", "5", "--site", site, "--now", "2026-12-02 11:00"]), 1)
+        finally:
+            shutil.rmtree(site)
+
+    def test_watchdog_workflow_restarts_before_it_warns(self):
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".github", "workflows",
+                               "watchdog.yml"), encoding="utf-8") as fh:
+            wf = fh.read()
+        self.assertIn("actions: write", wf)
+        self.assertIn("notify.py --stale 5", wf)
+        self.assertIn("gh workflow run panel.yml", wf)
+        self.assertIn("notify.py --watchdog 10", wf)
+        self.assertLess(wf.index("--stale 5"), wf.index("--watchdog 10"))
+
 class Reliability(unittest.TestCase):
     def setUp(self):
         self.saved = {k: os.environ.pop(k) for k in KEYS if k in os.environ}
