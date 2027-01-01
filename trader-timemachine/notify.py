@@ -501,16 +501,24 @@ def main(argv=None):
     ap.add_argument("--test", action="store_true", help="send one test message and stop")
     ap.add_argument("--watchdog", metavar="HOURS", type=float,
                     help="send a notice if the published panel (--site) is older than HOURS")
+    ap.add_argument("--stale", metavar="HOURS", type=float,
+                    help="exit 1 (and send nothing) if the published panel (--site) is older than HOURS")
     ap.add_argument("--samples", action="store_true", help="send one EXAMPLE of each alert from today's data")
     ap.add_argument("--partial", metavar="STEPS", help="comma-separated steps that failed without stopping the run")
     ap.add_argument("--now")
     a = ap.parse_args(argv)
     now = (datetime.datetime.strptime(a.now, "%Y-%m-%d %H:%M") if a.now
            else datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None))
+    if a.stale:
+        problem = stale(_load_json(os.path.join(a.site, "dashboard.json")), now, a.stale)
+        print("Stale check (%g h): %s." % (a.stale, problem or "the panel is fresh"))
+        return 1 if problem else 0
     if a.watchdog:
         problem = stale(_load_json(os.path.join(a.site, "dashboard.json")), now, a.watchdog)
-        errors = deliver("⚠️ El panel no se actualiza", "⚠️ %s\nRevisa la pestaña Actions de GitHub: la tarea "
-                         "\"Panel cripto\" no está terminando bien." % problem, a.dry_run) if problem else []
+        errors = deliver("⚠️ El panel no se actualiza", "⚠️ %s\nEl vigilante ya pidió otra actualización "
+                         "automáticamente y no ha terminado. Revisa la pestaña Actions de GitHub: la tarea "
+                         "\"Panel cripto\" no está terminando bien o GitHub no la está iniciando." % problem,
+                         a.dry_run) if problem else []
         print("Watchdog: %s." % (problem or "the panel is fresh"))
     elif a.failure:
         errors = deliver("⚠️ Fallo del panel", "⚠️ La actualización automática falló: %s\nEl panel muestra la "

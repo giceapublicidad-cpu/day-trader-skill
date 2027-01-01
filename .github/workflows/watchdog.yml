@@ -1,12 +1,19 @@
-# An independent check that the panel is being rebuilt: if the published dashboard is more than
-# 7 hours old (the panel runs every 4; GitHub can start a run up to about 2 hours late), it sends a
-# notice by Telegram / email. It lives in its own file so a broken panel.yml cannot silence it.
+# An independent check that the panel is being rebuilt. GitHub skips scheduled runs when it is busy (in
+# December 2026 the panel, set for every 4 hours, went up to 11 hours without a run), so:
+#   * every 2 hours, if the published dashboard is more than 5 hours old and no panel run is queued or
+#     running, it starts one (workflow_dispatch);
+#   * only if it is more than 10 hours old (a restart did not help) does it send a notice by Telegram / email.
+# It lives in its own file so a broken panel.yml cannot silence it.
 name: Vigilante del panel
 
 on:
   schedule:
-    - cron: "41 2,8,14,20 * * *"
+    - cron: "11 1-23/2 * * *"
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
 
 jobs:
   watch:
@@ -17,6 +24,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Read the published dashboard
+        run: |
+          mkdir -p site
+          git fetch -q --depth=1 origin panel && git show origin/panel:dashboard.json > site/dashboard.json || true
+      - name: Start the panel if it is late
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python3 trader-timemachine/notify.py --stale 5 --site site; then exit 0; fi
+          busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow panel.yml --json status \
+                 --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$busy" = "0" ]; then
+            gh workflow run panel.yml -R "$GITHUB_REPOSITORY" --ref main && echo "Panel run started."
+          else
+            echo "A panel run is already queued or running ($busy)."
+          fi
       - name: Is the panel fresh?
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -27,7 +50,4 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           ALERT_EMAILS: ${{ secrets.ALERT_EMAILS }}
           ALERT_FROM: ${{ secrets.ALERT_FROM }}
-        run: |
-          mkdir -p site
-          git fetch -q --depth=1 origin panel && git show origin/panel:dashboard.json > site/dashboard.json || true
-          python3 trader-timemachine/notify.py --watchdog 7 --site site
+        run: python3 trader-timemachine/notify.py --watchdog 10 --site site

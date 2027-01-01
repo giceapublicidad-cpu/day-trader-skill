@@ -917,8 +917,11 @@ Reliability:
 - `--partial funds,summary`: the steps marked continue-on-error do not stop the panel, so the failure
   notice never fires for them. The step "Partial failure notice" says which part failed, at most once a
   Mexico City day per part (remembered in `alerts-state.json`).
-- `watchdog.yml` warns when the published panel is more than 7 hours old (it runs every 4; GitHub has
-  started scheduled runs up to about 2 hours late).
+- `watchdog.yml` runs every 2 hours. GitHub skips scheduled runs when it is busy (in December 2026 the
+  panel, set for every 4 hours, went up to 11 hours without one), so when the published panel is more than
+  5 hours old and no panel run is queued or running, the watchdog starts one (workflow_dispatch). It sends
+  the Telegram / email notice only when the panel is more than 10 hours old, that is, when a restart did not
+  help.
 - The panel runs at minute 37, away from the top of the hour, when GitHub delays scheduled runs most.
 - Pages and the daily summary show Mexico City time (UTC-6); the daily crypto candle closes at 18:00 there.
 - Late data: when a coin's last bar is older than the last finished crypto day (yesterday in UTC), the
