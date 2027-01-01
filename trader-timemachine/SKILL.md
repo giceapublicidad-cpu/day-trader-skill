@@ -345,6 +345,22 @@ make the t-statistics somewhat optimistic, 8 signals x 3 groups x 3
 horizons were tested, and an edge that fades for years can come back or
 not. Not financial advice.
 
+**Do sales come before BIGGER moves? (`insider_moves.py`).** Sales did not
+come before a fall; this asks whether the stock moves more than usual
+afterwards (useful for position size or stop distance, not direction).
+Same events, per horizon: volatility after the entry over volatility in the
+60 sessions before the filing, against the same ratio for every liquid
+stock on the same days; and the share of events beyond +/-2 standard
+deviations, against the market's share. Signals: any voluntary sale, sales
+of $1M or more, 3+ sellers in 30 days, plan-only sales (control) and
+purchases (control). It runs on GitHub with the `SEC_USER_AGENT` secret
+(workflow "Investigación (ventas de directivos)", on demand; results on the
+`research-insiders` branch).
+
+```bash
+SEC_USER_AGENT="Name email" python3 "${CLAUDE_SKILL_DIR}/insider_moves.py" backtest
+```
+
 **Watching it going forward (`insider_panel.py`).** Every SEC business day
 the scheduled workflow reads the daily form index, the Form 4s of today's
 1,000 most traded stocks (refreshed weekly) and keeps the open-market
@@ -356,7 +372,8 @@ repository secret `SEC_USER_AGENT` (Settings, Secrets and variables,
 Actions); without it the page is written from the log with a note. The
 page also shows the S&P 500's trend (SPY against its 50- and 200-day
 averages), its return this year and over 12 months, its worst drop and the
-VIX; the purchases that stand out ($1M or more, several insiders, the CEO
+VIX; a "Compras y ventas juntas" section (last 90 days, from the same Form 4s: voluntary sales apart
+from 10b5-1 plan sales, stated as context, not a signal; sales are kept 120 days in the log); the purchases that stand out ($1M or more, several insiders, the CEO
 or CFO: highlighted for attention, NOT because they did better in the
 backtest, they did not); and the cumulative forward record at 20 and 60
 sessions as a curve. To read

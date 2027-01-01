@@ -1,0 +1,45 @@
+# Runs the insider-sales movement study (insider_moves.py) from GitHub's servers, where the
+# SEC_USER_AGENT secret lives, on demand only. The results go to the `research-insiders` branch,
+# replaced each time (the `research` branch is left alone):
+#   insider-moves-report.txt  the report as printed
+#   insider-moves.json        every number, for Claude to read back
+name: Investigación (ventas de directivos)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research-insiders
+  cancel-in-progress: false
+
+jobs:
+  moves:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Insider sales and bigger moves
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          mkdir -p research
+          python3 trader-timemachine/insider_moves.py backtest --cache cache --write research/insider-moves.json \
+            > research/insider-moves-report.txt 2> research/insider-moves-log.txt || true
+          tail -5 research/insider-moves-log.txt
+          cat research/insider-moves-report.txt
+      - name: Publish to the research-insiders branch
+        run: |
+          cd research
+          date -u +"%Y-%m-%d %H:%M UTC" > generated.txt
+          git init -q -b research-insiders
+          git config user.name "research-bot"
+          git config user.email "research-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Insider moves $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" research-insiders
